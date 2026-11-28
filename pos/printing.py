@@ -117,8 +117,8 @@ def generate_barcode_pdf(number, sheets=1, blank=False):
     LABEL_W = 19 * mm
     LABEL_H = (SHEET_H - MARGIN - MARGIN_B) / ROWS
 
-    OFFSET_X = 2 * mm
-    OFFSET_Y = -2 * mm
+    OFFSET_X = 0 * mm
+    OFFSET_Y = 0 * mm
 
     MARGIN_L = (SHEET_W - COLS * LABEL_W) / 2 + OFFSET_X
     MARGIN_T = MARGIN + OFFSET_Y
@@ -156,7 +156,7 @@ def generate_barcode_pdf(number, sheets=1, blank=False):
                 y = MARGIN_T + (ROWS - 1 - row) * LABEL_H
                 if blank:
                     c.setStrokeColorRGB(0, 0, 0)
-                    c.setLineWidth(0.5)
+                    c.setLineWidth(1 * mm)
                     c.rect(x, y, LABEL_W, LABEL_H)
                 else:
                     draw_barcode(c, bc, x, y)

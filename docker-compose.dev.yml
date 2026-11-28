@@ -1,0 +1,43 @@
+# ─── Local development environment ─────────────────────────────────
+# Django dev server + PostgreSQL, source mounted for auto-reload.
+# Usage (from repo root):
+#   docker compose -f docker-compose.dev.yml --env-file .env.dev up --build
+# Then open http://localhost:8000/ or http://<LAN-IP>:8000/
+#
+# Uses a dedicated named volume (postgres_dev_data), so it never touches
+# the stage/prod databases.
+
+services:
+  db:
+    image: postgres:15
+    restart: unless-stopped
+    env_file:
+      - .env.dev
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build: .
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py createcachetable &&
+             python manage.py init_roles &&
+             python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    env_file:
+      - .env.dev
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_dev_data:
