@@ -2,6 +2,7 @@ from django.shortcuts import render, get_object_or_404
 from django.http import JsonResponse
 from django.db import transaction
 from django.db.models import Q
+from django.utils.dateparse import parse_date
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth.decorators import login_required
 from decimal import Decimal, ROUND_HALF_UP
@@ -16,9 +17,12 @@ def despiece_list(request):
     Configs are managed via Django admin.
     """
     q = request.GET.get('q', '')
+    date_from = request.GET.get('date_from', '').strip()
+    date_to = request.GET.get('date_to', '').strip()
+
     configs = DespieceConfig.objects.select_related(
         'source_product', 'destination_product'
-    ).all()
+    ).order_by('-date_created')
 
     if q:
         configs = configs.filter(
@@ -26,6 +30,13 @@ def despiece_list(request):
             Q(source_product__barcode__icontains=q) |
             Q(destination_product__name__icontains=q)
         )
+
+    parsed_from = parse_date(date_from) if date_from else None
+    parsed_to = parse_date(date_to) if date_to else None
+    if parsed_from:
+        configs = configs.filter(date_created__date__gte=parsed_from)
+    if parsed_to:
+        configs = configs.filter(date_created__date__lte=parsed_to)
 
     configs_with_stock = []
     for config in configs:
@@ -37,6 +48,8 @@ def despiece_list(request):
     data = {
         'configs': configs_with_stock,
         'q': q,
+        'date_from': date_from,
+        'date_to': date_to,
         'title': 'Despiece de Productos',
         'entity': 'Despiece',
     }
@@ -215,7 +228,8 @@ def despiece_process(request, pk):
 @role_required('Admin', 'Manager')
 def despiece_source_search(request):
     """AJAX endpoint to search source products by clave, barcode, or name.
-    Excludes products that already have a DespieceConfig (OneToOne source)."""
+    Products that already have a DespieceConfig are still returned but flagged
+    so the UI can warn before attempting to create a duplicate."""
     q = request.GET.get('q', '').strip()
 
     if len(q) < 1:
@@ -227,10 +241,9 @@ def despiece_source_search(request):
         Q(name__icontains=q)
     )
 
-    taken_sources = DespieceConfig.objects.values_list(
+    taken_sources = set(DespieceConfig.objects.values_list(
         'source_product_id', flat=True
-    )
-    products = products.exclude(id__in=taken_sources)
+    ))
     products = products[:20]
 
     results = []
@@ -250,6 +263,7 @@ def despiece_source_search(request):
             'barcode': p.barcode or '',
             'stock': p.stock_ready_to_sale,
             'costo': float(p.costo or 0),
+            'has_despiece': p.id in taken_sources,
         })
 
     return JsonResponse({'results': results})
@@ -394,6 +408,28 @@ def despiece_create(request):
         'barcode': destination.barcode,
         'bundle_price': float(cost_per_piece),
     })
+
+
+@login_required
+@role_required('Admin', 'Manager')
+@csrf_exempt
+@transaction.atomic
+def despiece_delete(request, pk):
+    """
+    Delete a despiece config only. Its conversion logs cascade away, but the
+    auto-created destination product (and its stock) is kept.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+
+    config = get_object_or_404(
+        DespieceConfig.objects.select_related('source_product'),
+        pk=pk
+    )
+    name = config.source_product.compose_name
+    config.delete()
+
+    return JsonResponse({'success': True, 'name': name})
 
 
 @login_required

@@ -35,13 +35,23 @@
         </button>
     </div>
 
-    <!-- Search -->
+    <!-- Search + date filter -->
     <form method="get" class="mb-4">
-        <div class="input-group">
-            <input type="text" name="q" class="form-control" placeholder="Buscar producto origen o destino..." value="{{ q }}">
-            <div class="input-group-append">
-                <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
-                {% if q %}
+        <div class="row">
+            <div class="col-md-4 mb-2">
+                <input type="text" name="q" class="form-control" placeholder="Buscar producto origen o destino..." value="{{ q }}">
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="small text-muted mb-1">Creado desde</label>
+                <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="small text-muted mb-1">Creado hasta</label>
+                <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+            </div>
+            <div class="col-md-2 mb-2 d-flex align-items-end">
+                <button class="btn btn-primary mr-2" type="submit"><i class="fas fa-search"></i></button>
+                {% if q or date_from or date_to %}
                 <a href="{% url 'im:despiece_list' %}" class="btn btn-secondary">Limpiar</a>
                 {% endif %}
             </div>
@@ -60,6 +70,8 @@
                             {{ available_stock }}
                         </span>
                     </small>
+                    <br>
+                    <small class="text-muted"><i class="fas fa-calendar-alt mr-1"></i>Creado: {{ config.date_created|date:"d/m/Y H:i" }}</small>
                     {% if available_stock == 0 %}
                     <br><small class="text-danger"><i class="fas fa-exclamation-triangle"></i> Sin stock para convertir</small>
                     {% endif %}
@@ -117,6 +129,11 @@
                         </button>
                     </div>
                     {% endif %}
+                    <button type="button" class="btn btn-outline-danger btn-sm btn-delete-despiece mt-2"
+                            data-name="{{ config.source_product.compose_name }}"
+                            data-url="{% url 'im:despiece_delete' config.pk %}">
+                        <i class="fas fa-trash mr-1"></i>Eliminar despiece
+                    </button>
                 </div>
             </div>
         </div>
@@ -124,8 +141,8 @@
     {% else %}
     <div class="alert alert-warning">
         <i class="fas fa-info-circle mr-2"></i>
-        {% if q %}
-            No se encontraron configuraciones para "{{ q }}".
+        {% if q or date_from or date_to %}
+            No se encontraron configuraciones con los filtros seleccionados.
         {% else %}
             No hay configuraciones de despiece.
             <a href="/admin/im/despiececonfig/add/" target="_blank" class="alert-link">Crea una en el panel de administración</a>.
@@ -257,15 +274,22 @@
         if (!selected) {
             step2.style.display = 'none';
             submit.disabled = true;
+            setAlert('');
             return;
         }
         step2.style.display = '';
-        submit.disabled = false;
         document.getElementById('dc-source-name').textContent = selected.name;
         document.getElementById('dc-source-stock').textContent = selected.stock;
         var preview = document.getElementById('dc-dest-preview');
         preview.textContent = selected.name.split(' - GRANEL')[0].split(' (')[0] + ' - GRANEL';
         updateCostPreview();
+        if (selected.has_despiece) {
+            submit.disabled = true;
+            setAlert('danger', '<i class="fas fa-exclamation-triangle mr-1"></i>Este producto ya tiene un despiece configurado. Elimínalo antes de crear otro.');
+        } else {
+            submit.disabled = false;
+            setAlert('');
+        }
     }
 
     document.getElementById('dc-units').addEventListener('input', updateCostPreview);
@@ -288,7 +312,11 @@
         },
         templateResult: function(product) {
             if (product.loading) return product.text;
-            return $('<span>' + product.text + '</span>');
+            var $el = $('<span>' + product.text + '</span>');
+            if (product.has_despiece) {
+                $el.append(' <span class="badge badge-warning">YA TIENE DESPIECE</span>');
+            }
+            return $el;
         },
         templateSelection: function(product) {
             return product.text || product.id;
@@ -303,7 +331,8 @@
             clave: data.clave || '',
             barcode: data.barcode || '',
             stock: data.stock || 0,
-            costo: parseFloat(data.costo) || 0
+            costo: parseFloat(data.costo) || 0,
+            has_despiece: !!data.has_despiece
         };
         setAlert('');
         updateStep2();
@@ -315,6 +344,10 @@
     document.getElementById('dc-submit').addEventListener('click', function() {
         var btn = this;
         if (!selected) return;
+        if (selected.has_despiece) {
+            setAlert('danger', '<i class="fas fa-exclamation-triangle mr-1"></i>Este producto ya tiene un despiece configurado. Elimínalo antes de crear otro.');
+            return;
+        }
 
         var units = parseFloat(document.getElementById('dc-units').value);
         var isPrice = document.getElementById('dc-price-opt').checked;
@@ -471,6 +504,42 @@ document.querySelectorAll('.btn-revert-despiece').forEach(btn => {
         .finally(() => {
             btn.disabled = false;
             btn.innerHTML = '<i class="fas fa-undo mr-1"></i>Revertir última conversión';
+        });
+    });
+});
+
+document.querySelectorAll('.btn-delete-despiece').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const name = this.dataset.name;
+        const url = this.dataset.url;
+
+        if (!confirm('¿Eliminar el despiece de "' + name + '"?\n\nSe eliminará la configuración y su historial de conversiones. El producto GRANEL y su stock se conservan.')) {
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            },
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('❌ ' + (data.error || 'Error desconocido'));
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-trash mr-1"></i>Eliminar despiece';
+            }
+        })
+        .catch(err => {
+            alert('❌ Error de conexión: ' + err);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-trash mr-1"></i>Eliminar despiece';
         });
     });
 });
