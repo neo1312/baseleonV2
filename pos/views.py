@@ -338,48 +338,65 @@ def get_product_stock(request):
 @csrf_exempt
 def validate_stock(request):
     """Validate if cart items are still available (batch check)"""
-    if request.method == 'POST':
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Invalid request', 'success': False, 'items': []}, status=400)
+
+    try:
+        data = json.loads(request.body)
+    except (ValueError, TypeError):
+        return JsonResponse({'error': 'Invalid JSON', 'success': False, 'items': []}, status=400)
+
+    items = data.get('items', [])  # List of {product_id, quantity}
+    validation_results = []
+
+    for item in items:
+        product_id = item.get('product_id')
         try:
-            data = json.loads(request.body)
-            items = data.get('items', [])  # List of {product_id, quantity}
-            
-            validation_results = []
-            for item in items:
-                product_id = item.get('product_id')
-                requested_qty = item.get('quantity', 0)
-                
-                try:
-                    product = Product.objects.get(id=product_id)
-                    available = product.stock_ready_to_sale
-                    is_valid = available >= requested_qty
-                    
-                    validation_results.append({
-                        'product_id': product_id,
-                        'product_name': product.name,
-                        'compose_name': product.compose_name,
-                        'requested': requested_qty,
-                        'available': available,  # NOW CORRECT - from InventoryUnit
-                        'valid': is_valid,
-                        'message': f'OK' if is_valid else f'Only {available} available'
-                    })
-                except Product.DoesNotExist:
-                    validation_results.append({
-                        'product_id': product_id,
-                        'valid': False,
-                        'message': 'Product not found'
-                    })
-            
-            # Check if all items are valid
-            all_valid = all(item['valid'] for item in validation_results)
-            
-            return JsonResponse({
-                'success': all_valid,
-                'items': validation_results,
+            requested_qty = int(float(item.get('quantity', 0) or 0))
+        except (TypeError, ValueError):
+            requested_qty = 0
+
+        try:
+            product = Product.objects.get(id=product_id)
+            available = product.stock_ready_to_sale
+            is_valid = available >= requested_qty
+
+            validation_results.append({
+                'product_id': product_id,
+                'product_name': product.name,
+                'compose_name': product.compose_name,
+                'requested': requested_qty,
+                'available': available,  # NOW CORRECT - from InventoryUnit
+                'valid': is_valid,
+                'message': f'OK' if is_valid else f'Only {available} available'
+            })
+        except Product.DoesNotExist:
+            validation_results.append({
+                'product_id': product_id,
+                'product_name': None,
+                'requested': requested_qty,
+                'available': 0,
+                'valid': False,
+                'message': 'Product not found'
             })
         except Exception as e:
-            return JsonResponse({'error': str(e), 'success': False}, status=400)
-    
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+            # One bad item must not break the whole batch.
+            validation_results.append({
+                'product_id': product_id,
+                'product_name': None,
+                'requested': requested_qty,
+                'available': 0,
+                'valid': False,
+                'message': f'Error: {e}'
+            })
+
+    # Check if all items are valid
+    all_valid = all(item['valid'] for item in validation_results)
+
+    return JsonResponse({
+        'success': all_valid,
+        'items': validation_results,
+    })
 
 @csrf_exempt
 def get_product(request):

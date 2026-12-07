@@ -1020,6 +1020,31 @@ function addSelectedReturns() {
 }
 
 // ==================== CHECKOUT ====================
+// POST the cart to the server, retrying a few times on transient
+// network/HTTP/parse failures (weak WiFi, 502/504 from the proxy, etc.).
+function validateStock(items, attempts) {
+  attempts = attempts || 3;
+  return fetch('/pos/validate-stock/', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({items}),
+  })
+  .then(r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  })
+  .then(data => {
+    if (!data || typeof data.success !== 'boolean') throw new Error('Invalid response');
+    return data;
+  })
+  .catch(err => {
+    if (attempts > 1) {
+      return new Promise(resolve => setTimeout(resolve, 500))
+        .then(() => validateStock(items, attempts - 1));
+    }
+    throw err;
+  });
+}
+
 function proceedCheckout() {
   if (Object.keys(cart).length === 0) { showToast('Cart is empty', 'warning'); return; }
   // Skip stock validation for devolucion and cotizacion
@@ -1029,23 +1054,30 @@ function proceedCheckout() {
   }
   const items = Object.values(cart).map(item => ({ product_id: item.id, quantity: item.qty }));
   showLoading(true);
-  fetch('/pos/validate-stock/', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({items}),
-  })
-  .then(r => r.json())
+  validateStock(items)
   .then(data => {
     showLoading(false);
     if (!data.success) {
-      const failures = data.items.filter(i => !i.valid);
-      let msg = 'Stock issues:\n';
-      failures.forEach(f => { msg += '• ' + f.product_name + ': ' + f.message + '\n'; });
-      showToast(msg, 'error');
+      const failures = (data.items || []).filter(i => !i.valid);
+      if (failures.length) {
+        let msg = 'Stock issues:\n';
+        failures.forEach(f => { msg += '• ' + (f.product_name || 'Product') + ': ' + f.message + '\n'; });
+        showToast(msg, 'error');
+      } else {
+        showToast('Could not verify stock: ' + (data.error || 'unknown error'), 'error');
+      }
       return;
     }
     openCheckoutModal();
   })
-  .catch(() => { showLoading(false); showToast('Failed to validate stock', 'error'); });
+  .catch(err => {
+    showLoading(false);
+    console.error('Stock validation failed after retries:', err);
+    // Couldn't reach the server after retries. complete-sale re-checks stock
+    // server-side, so don't block the cashier on a flaky connection.
+    showToast('Could not verify stock (connection issue). Continuing to checkout.', 'warning');
+    openCheckoutModal();
+  });
 }
 
 function openCheckoutModal() {

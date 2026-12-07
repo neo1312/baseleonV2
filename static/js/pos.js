@@ -662,6 +662,32 @@ function isNonSaleMode() {
 }
 
 // CHECKOUT - WITH BACKEND STOCK VALIDATION
+// POST the cart to the server, retrying on transient network/HTTP/parse
+// failures (weak WiFi, 502/504 from the proxy, etc.).
+function validateStock(items, attempts) {
+    attempts = attempts || 3;
+    return fetch('/pos/validate-stock/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({items: items}),
+    })
+    .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+    })
+    .then(data => {
+        if (!data || typeof data.success !== 'boolean') throw new Error('Invalid response');
+        return data;
+    })
+    .catch(err => {
+        if (attempts > 1) {
+            return new Promise(resolve => setTimeout(resolve, 500))
+                .then(() => validateStock(items, attempts - 1));
+        }
+        throw err;
+    });
+}
+
 function proceedCheckout() {
     if (Object.keys(cart).length === 0) {
         alert('⚠️ Cart is empty!');
@@ -681,21 +707,20 @@ function proceedCheckout() {
     }));
     
     // VALIDATE ALL ITEMS AGAINST CURRENT BACKEND STOCK
-    fetch('/pos/validate-stock/', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({items: cartItems}),
-    })
-    .then(r => r.json())
+    validateStock(cartItems)
     .then(data => {
         if (!data.success) {
             // Show which items have stock issues
-            const failures = data.items.filter(item => !item.valid);
-            let msg = '❌ Stock validation failed:\n\n';
-            failures.forEach(item => {
-                msg += `• ${item.product_name}: ${item.message}\n`;
-            });
-            alert(msg);
+            const failures = (data.items || []).filter(item => !item.valid);
+            if (failures.length) {
+                let msg = '❌ Stock validation failed:\n\n';
+                failures.forEach(item => {
+                    msg += `• ${item.product_name || 'Product'}: ${item.message}\n`;
+                });
+                alert(msg);
+            } else {
+                alert('❌ Could not verify stock: ' + (data.error || 'unknown error'));
+            }
             return;
         }
         
@@ -703,8 +728,11 @@ function proceedCheckout() {
         proceedCheckoutModal();
     })
     .catch(err => {
-        console.error('Stock validation error:', err);
-        alert('❌ Failed to validate stock');
+        console.error('Stock validation error after retries:', err);
+        // Couldn't reach the server after retries. complete-sale re-checks
+        // stock server-side, so don't block the cashier on a flaky connection.
+        alert('⚠️ Could not verify stock (connection issue). Continuing to checkout.');
+        proceedCheckoutModal();
     });
 }
 
