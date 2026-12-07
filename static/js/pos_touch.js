@@ -63,17 +63,36 @@ function getCSRFToken() {
 }
 
 // --- SESSION SYNC ---
-function syncCartToSession(extra) {
-  const payload = {
-    cart, saleType, clientId, clientName, clientWallet, saleStarted,
-    ...(extra || {}),
-  };
+// Last cart payload that couldn't be sent while offline (flushed on reconnect).
+let pendingCartPayload = null;
+let reloadWhenOnline = false;
+
+function sendCartPayload(payload) {
   return fetch('/pos/cart/save/', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify(payload),
   }).then(r => { if (!r.ok) console.error('Cart sync fail:', r.status); return r; })
-    .catch(err => console.error('Cart sync error:', err));
+    .catch(err => { pendingCartPayload = payload; console.error('Cart sync error:', err); });
+}
+
+function syncCartToSession(extra) {
+  const payload = {
+    cart, saleType, clientId, clientName, clientWallet, saleStarted,
+    ...(extra || {}),
+  };
+  if (window.POSNet && !POSNet.isOnline()) {
+    pendingCartPayload = payload;
+    return Promise.resolve();
+  }
+  return sendCartPayload(payload);
+}
+
+function flushPendingCartSync() {
+  if (!pendingCartPayload) return;
+  const payload = pendingCartPayload;
+  pendingCartPayload = null;
+  sendCartPayload(payload);
 }
 
 function syncCheckoutState(state) {
@@ -850,6 +869,9 @@ function setMode(mode) {
     enableProductSearch();
     returnSaleData = null;
   }
+  // setMode rewrites body.className, so re-apply the offline flag
+  if (window.POSNet) document.body.classList.toggle('is-offline', !POSNet.isOnline());
+  updateCheckoutButton();
 }
 
 function showReturnChoice() {
@@ -1047,6 +1069,10 @@ function validateStock(items, attempts) {
 
 function proceedCheckout() {
   if (Object.keys(cart).length === 0) { showToast('Cart is empty', 'warning'); return; }
+  if (window.POSNet && !POSNet.isOnline()) {
+    showToast('Sin conexión con el servidor. Revisa la red e intenta de nuevo.', 'error');
+    return;
+  }
   // Skip stock validation for devolucion and cotizacion
   if (currentMode !== 'sale') {
     openCheckoutModal();
@@ -1073,10 +1099,9 @@ function proceedCheckout() {
   .catch(err => {
     showLoading(false);
     console.error('Stock validation failed after retries:', err);
-    // Couldn't reach the server after retries. complete-sale re-checks stock
-    // server-side, so don't block the cashier on a flaky connection.
-    showToast('Could not verify stock (connection issue). Continuing to checkout.', 'warning');
-    openCheckoutModal();
+    // Couldn't reach the server: block the sale and ask to retry once the
+    // connection is back (never sell blind on a dead link).
+    showToast('Sin conexión: no se pudo verificar el stock. Revisa la red e intenta de nuevo.', 'error');
   });
 }
 
@@ -1220,7 +1245,18 @@ function confirmCheckout() {
 function finishSale() {
   clearCheckoutState();
   syncCartToSession({ saleCompleted: { message: 'Gracias por su compra', timestamp: Date.now() / 1000 } })
-    .then(() => { closeCheckout(); broadcastToDisplay('sale_completed'); setTimeout(() => location.reload(), 300); });
+    .then(() => {
+      closeCheckout();
+      broadcastToDisplay('sale_completed');
+      if (window.POSNet && !POSNet.isOnline()) {
+        // The sale is already saved server-side; defer the page reset until
+        // the link is back so the reload doesn't hang on a dead connection.
+        reloadWhenOnline = true;
+        showToast('Venta completada. Se recargará al volver la conexión.', 'warning');
+      } else {
+        setTimeout(() => location.reload(), 300);
+      }
+    });
 }
 
 function doPrintTicket() {
@@ -1504,6 +1540,48 @@ function initMayoreoButton() {
   btn.addEventListener('click', toggleMayoreo);
 }
 
+// ==================== CONNECTION MONITOR ====================
+function checkoutLabel() {
+  if (currentMode === 'devolucion') return '🔄 DEVOLVER';
+  if (currentMode === 'cotizacion') return '📄 COTIZAR';
+  return '💳 COBRAR';
+}
+
+function updateCheckoutButton() {
+  const btn = $('#checkout-btn');
+  if (!btn) return;
+  const online = !window.POSNet || POSNet.isOnline();
+  btn.disabled = !online;
+  btn.textContent = online ? checkoutLabel() : '⚠️ Sin conexión';
+}
+
+function updateConnStatus(state) {
+  const online = (state === 'online');
+  const el = $('#conn-status');
+  if (el) {
+    const clsMap = { online: 'conn-online', offline: 'conn-offline', reconnecting: 'conn-reconnecting' };
+    const labelMap = { online: '● Conectado', offline: '● Sin conexión', reconnecting: '● Reconectando…' };
+    el.className = 'conn-status ' + (clsMap[state] || clsMap.reconnecting);
+    el.textContent = labelMap[state] || labelMap.reconnecting;
+  }
+  document.body.classList.toggle('is-offline', !online);
+  updateCheckoutButton();
+}
+
+function initConnectionMonitor() {
+  if (!window.POSNet) return;
+  POSNet.init({
+    onState: updateConnStatus,
+    onReconnect: function () {
+      console.log('Connection restored — resyncing');
+      flushPendingCartSync();
+      try { refreshSearchStock(); } catch (e) {}
+      if (scannerConnected) { try { initScannerPoll(); } catch (e) {} }
+      if (reloadWhenOnline) { reloadWhenOnline = false; location.reload(); }
+    },
+  });
+}
+
 // ==================== INIT ====================
 document.addEventListener('DOMContentLoaded', function() {
   sessionKey = DISPLAY_SESSION_KEY;
@@ -1522,6 +1600,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Init mayoreo toggle button
   initMayoreoButton();
+
+  // Monitor server reachability / recovery
+  initConnectionMonitor();
 
   // Init mode buttons
   $$('.mode-btn').forEach(btn => {

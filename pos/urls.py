@@ -13,6 +13,7 @@ urlpatterns = [
     path('product/', views.get_product, name='get_product'),
     path('stock/', views.get_product_stock, name='get_stock'),
     path('validate-stock/', views.validate_stock, name='validate_stock'),
+    path('health/', views.health, name='health'),
     path('debug-stock/', views.debug_stock, name='debug_stock'),
     path('complete-sale/', views.complete_sale, name='complete_sale'),
     path('get-sale-for-return/<int:sale_id>/', views.get_sale_for_return, name='get_sale_for_return'),

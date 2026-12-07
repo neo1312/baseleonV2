@@ -8,7 +8,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{{ title }} · Touch</title>
-    <link rel="stylesheet" href="{% static 'css/pos_touch.css' %}?v=11">
+    <link rel="stylesheet" href="{% static 'css/pos_touch.css' %}?v=12">
 </head>
 <body class="pos-touch">
     <div id="toast-container"></div>
@@ -31,6 +31,7 @@
             </div>
         </div>
         <div class="top-actions">
+            <span id="conn-status" class="conn-status conn-online" title="Estado de conexión">● Conectado</span>
             <a href="{% url 'pos:landing' %}" class="top-btn" style="text-decoration:none;">🏠</a>
             <button class="top-btn primary" onclick="openSettings()">📝 New Sale</button>
             <button class="top-btn" id="scanner-toggle" onclick="toggleScannerConnection()" title="Conectar/Desconectar escáner remoto">💻 Local</button>
@@ -231,6 +232,7 @@
     <script>
     const DISPLAY_SESSION_KEY = '{{ session_key|escapejs }}';
     </script>
-    <script src="{% static 'js/pos_touch.js' %}?v=14"></script>
+    <script src="{% static 'js/pos_net.js' %}?v=1"></script>
+    <script src="{% static 'js/pos_touch.js' %}?v=15"></script>
 </body>
 </html>

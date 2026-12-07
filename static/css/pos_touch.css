@@ -92,6 +92,32 @@ html, body {
   white-space: nowrap;
 }
 
+/* CONNECTION STATUS */
+.conn-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #fff;
+  background: #333;
+}
+.conn-status.conn-online { background: #2a7a4a; }
+.conn-status.conn-offline { background: #b02a2a; }
+.conn-status.conn-reconnecting { background: #b8860b; }
+.conn-status.conn-offline,
+.conn-status.conn-reconnecting { animation: conn-pulse 1s ease-in-out infinite; }
+@keyframes conn-pulse { 50% { opacity: 0.55; } }
+
+body.is-offline .cart-action-btn.checkout {
+  background: #b02a2a !important;
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
 .top-actions {
   display: flex;
   gap: 6px;

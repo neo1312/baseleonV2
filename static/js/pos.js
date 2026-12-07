@@ -30,6 +30,24 @@ let searchDebounceTimer = null; // For debouncing live search input
 let currentDespieceConfig = null; // For despiece modal
 
 // Sync cart to server session (for customer display)
+// Last cart payload that couldn't be sent because we were offline.
+let pendingCartPayload = null;
+
+function sendCartPayload(payload) {
+    return fetch('/pos/cart/save/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload),
+    }).then(r => {
+        if (!r.ok) console.error('Cart sync failed:', r.status, r.statusText);
+        return r;
+    }).catch(err => {
+        // Keep it queued so it is retried when the connection comes back.
+        pendingCartPayload = payload;
+        console.error('Cart sync error:', err);
+    });
+}
+
 function syncCartToSession(extra) {
     const payload = {
         cart: cart,
@@ -40,14 +58,18 @@ function syncCartToSession(extra) {
         saleStarted: saleStarted,
         ...(extra || {}),
     };
-    return fetch('/pos/cart/save/', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(payload),
-    }).then(r => {
-        if (!r.ok) console.error('Cart sync failed:', r.status, r.statusText);
-        return r;
-    }).catch(err => console.error('Cart sync error:', err));
+    if (window.POSNet && !POSNet.isOnline()) {
+        pendingCartPayload = payload;
+        return Promise.resolve();
+    }
+    return sendCartPayload(payload);
+}
+
+function flushPendingCartSync() {
+    if (!pendingCartPayload) return;
+    const payload = pendingCartPayload;
+    pendingCartPayload = null;
+    sendCartPayload(payload);
 }
 
 // Sync checkout state to server session (for customer display)
@@ -66,6 +88,46 @@ function clearCheckoutState() {
     fetch('/pos/checkout/clear/', {
         method: 'POST',
     }).catch(err => console.error('Checkout state clear error:', err));
+}
+
+// ── CONNECTION MONITOR ──────────────────────────────────────────────
+function checkoutLabel() {
+    if (currentMode === 'devolucion') return '🔄 DEVOLVER';
+    if (currentMode === 'cotizacion') return '📄 COTIZAR';
+    return '💳 COBRAR';
+}
+
+function updateCheckoutButton() {
+    const btn = document.getElementById('pos-checkout-btn');
+    if (!btn) return;
+    const online = !window.POSNet || POSNet.isOnline();
+    btn.disabled = !online;
+    btn.textContent = online ? checkoutLabel() : '⚠️ Sin conexión';
+}
+
+function updateConnStatus(state) {
+    const online = (state === 'online');
+    const el = document.getElementById('conn-status');
+    if (el) {
+        const clsMap = { online: 'conn-online', offline: 'conn-offline', reconnecting: 'conn-reconnecting' };
+        const labelMap = { online: '● Online', offline: '● Offline', reconnecting: '● Reconnecting…' };
+        el.className = 'conn-status ' + (clsMap[state] || clsMap.reconnecting);
+        el.textContent = labelMap[state] || labelMap.reconnecting;
+    }
+    document.body.classList.toggle('is-offline', !online);
+    updateCheckoutButton();
+}
+
+function initConnectionMonitor() {
+    if (!window.POSNet) return;
+    POSNet.init({
+        onState: updateConnStatus,
+        onReconnect: function () {
+            console.log('Connection restored — resyncing');
+            flushPendingCartSync();
+            try { reloadInventory(); } catch (e) {}
+        },
+    });
 }
 
 // CSRF TOKEN
@@ -165,6 +227,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Enable search immediately (browse products without starting a sale)
     enableSearch();
+
+    // Monitor server reachability / recovery
+    initConnectionMonitor();
 });
 
 function disableSearch() {
@@ -525,6 +590,9 @@ function setMode(mode) {
         hideReturnLookup();
         returnSaleData = null;
     }
+    // setMode rewrites body.className, so re-apply the offline flag
+    if (window.POSNet) document.body.classList.toggle('is-offline', !POSNet.isOnline());
+    updateCheckoutButton();
 }
 
 function showReturnChoice() {
@@ -694,6 +762,11 @@ function proceedCheckout() {
         return;
     }
 
+    if (window.POSNet && !POSNet.isOnline()) {
+        alert('⚠️ Sin conexión con el servidor. Revisa la red e intenta de nuevo.');
+        return;
+    }
+
     // Skip stock validation for devolucion and cotizacion
     if (isNonSaleMode()) {
         proceedCheckoutModal();
@@ -729,10 +802,9 @@ function proceedCheckout() {
     })
     .catch(err => {
         console.error('Stock validation error after retries:', err);
-        // Couldn't reach the server after retries. complete-sale re-checks
-        // stock server-side, so don't block the cashier on a flaky connection.
-        alert('⚠️ Could not verify stock (connection issue). Continuing to checkout.');
-        proceedCheckoutModal();
+        // Couldn't reach the server: block the sale and ask to retry once the
+        // connection is back (never sell blind on a dead link).
+        alert('⚠️ Sin conexión: no se pudo verificar el stock. Revisa la red e intenta de nuevo.');
     });
 }
 

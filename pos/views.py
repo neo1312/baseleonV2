@@ -19,7 +19,7 @@ from django.core.cache import cache
 from django.db.models import Count, Q
 from crm.models import Sale, saleItem, Client, Devolution, devolutionItem, Quote, quoteItem
 from django.utils import timezone
-from django.db import transaction
+from django.db import connection, transaction
 from crm.decorators import role_required
 from pos.models import PrintJob
 from pos import printing
@@ -334,6 +334,24 @@ def get_product_stock(request):
             return JsonResponse({'error': 'Product not found', 'success': False}, status=404)
     
     return JsonResponse({'error': 'Invalid request'}, status=400)
+
+def health(request):
+    """Lightweight reachability/health probe used by the POS connection monitor."""
+    if request.method != 'GET':
+        return JsonResponse({'ok': False, 'error': 'Invalid request'}, status=405)
+
+    db_ok = True
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT 1')
+            cursor.fetchone()
+    except Exception:
+        db_ok = False
+
+    response = JsonResponse({'ok': db_ok, 'db': db_ok, 'ts': time.time()})
+    response['Cache-Control'] = 'no-store'
+    return response
+
 
 @csrf_exempt
 def validate_stock(request):
