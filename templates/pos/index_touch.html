@@ -8,7 +8,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{{ title }} · Touch</title>
-    <link rel="stylesheet" href="{% static 'css/pos_touch.css' %}?v=12">
+    <link rel="stylesheet" href="{% static 'css/pos_touch.css' %}?v=13">
 </head>
 <body class="pos-touch">
     <div id="toast-container"></div>
@@ -36,6 +36,7 @@
             <button class="top-btn primary" onclick="openSettings()">📝 New Sale</button>
             <button class="top-btn" id="scanner-toggle" onclick="toggleScannerConnection()" title="Conectar/Desconectar escáner remoto">💻 Local</button>
             <button class="top-btn" id="toggleMayoreoBtn">💰 Mayoreo</button>
+            <button class="top-btn" id="toggleTransferBtn">🏷️ Transfer</button>
             <button class="top-btn" onclick="openDisplayLink()">🖥️ Display</button>
             <button class="top-btn" id="fullscreen-btn" onclick="toggleFullscreen()">⛶</button>
         </div>
@@ -109,6 +110,7 @@
                 <select id="sale-type-select">
                     <option value="menudeo">Menudeo (Retail)</option>
                     <option value="mayoreo">Mayoreo (Wholesale)</option>
+                    <option value="transfer">Transfer (Costo)</option>
                 </select>
             </div>
             <div class="settings-group">
@@ -233,6 +235,6 @@
     const DISPLAY_SESSION_KEY = '{{ session_key|escapejs }}';
     </script>
     <script src="{% static 'js/pos_net.js' %}?v=1"></script>
-    <script src="{% static 'js/pos_touch.js' %}?v=15"></script>
+    <script src="{% static 'js/pos_touch.js' %}?v=16"></script>
 </body>
 </html>

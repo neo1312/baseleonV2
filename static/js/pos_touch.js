@@ -414,6 +414,7 @@ function renderSearchResults(items) {
     div.dataset.name = p.compose_name || p.name;
     div.dataset.price = p.price || 0;
     div.dataset.price_mayoreo = p.price_mayoreo || 0;
+    div.dataset.price_cost = p.price_cost || 0;
     div.dataset.stock = p.stock || 0;
     div.dataset.granel = p.Granel_Item || false;
     div.dataset.despiece_config_id = p.despiece_config_id || '';
@@ -478,6 +479,7 @@ function renderSearchResults(items) {
         compose_name: this.dataset.name,
         price: parseFloat(this.dataset.price),
         price_mayoreo: parseFloat(this.dataset.price_mayoreo),
+        price_cost: parseFloat(this.dataset.price_cost),
         stock: parseInt(this.dataset.stock),
         granel: this.dataset.granel === 'true',
         Granel_Item: this.dataset.granel === 'true',
@@ -555,7 +557,6 @@ function selectProduct(productData) {
 
 function autoStartSale() {
   if (saleStarted) return;
-  saleType = 'menudeo';
   clientId = null;
   clientName = 'General';
   clientWallet = 0;
@@ -565,6 +566,7 @@ function autoStartSale() {
 function activateSale() {
   saleStarted = true;
   updateSaleTypeDisplay();
+  syncSaleTypeButtons();
   syncCartToSession();
   broadcastToDisplay('sale_started');
   renderCart();
@@ -692,10 +694,19 @@ function addScannedToCart(product, qty) {
     showToast('Only ' + product.stock + ' in stock', 'error');
     return;
   }
-  const price = saleType === 'mayoreo' ? (parseFloat(product.price_mayoreo) || 0) : (parseFloat(product.price) || 0);
+  const price_list = parseFloat(product.price) || 0;
+  const price_mayoreo = parseFloat(product.price_mayoreo) || 0;
+  const price_cost = parseFloat(product.price_cost) || 0;
+  const price = saleType === 'transfer' ? price_cost
+              : saleType === 'mayoreo' ? price_mayoreo
+              : price_list;
   const pid = String(product.id);
   if (cart[pid]) {
     cart[pid].qty += qty;
+    cart[pid].price_list = price_list;
+    cart[pid].price_mayoreo = price_mayoreo;
+    cart[pid].price_cost = price_cost;
+    cart[pid].tipo = saleType;
   } else {
     cart[pid] = {
       id: pid,
@@ -703,6 +714,9 @@ function addScannedToCart(product, qty) {
       name: (product.compose_name || product.name).replace('GRANEL', '').trim(),
       qty: qty,
       price: price,
+      price_list: price_list,
+      price_mayoreo: price_mayoreo,
+      price_cost: price_cost,
       tipo: saleType,
       addedAt: Date.now(),
       is_return: currentMode === 'devolucion',
@@ -832,11 +846,14 @@ function saveSettings() {
   clientWallet = parseFloat(opt?.dataset?.wallet) || 0;
   if (!saleType) { showToast('Select a sale type', 'warning'); return; }
   closeSettings();
+  repriceCart();
+  syncSaleTypeButtons();
   activateSale();
 }
 
 function updateSaleTypeDisplay() {
-  $('#sale-type-display').textContent = saleType === 'mayoreo' ? 'Mayoreo' : 'Menudeo';
+  const labels = { menudeo: 'Menudeo', mayoreo: 'Mayoreo', transfer: 'Transfer' };
+  $('#sale-type-display').textContent = labels[saleType] || 'Menudeo';
   $('#client-display').textContent = clientName || 'General';
 }
 
@@ -1522,22 +1539,53 @@ function updateFullscreenIcon() {
   btn.textContent = !!(document.fullscreenElement || document.webkitFullscreenElement) ? '⛶' : '⛶';
 }
 
-// ==================== MAYOREO TOGGLE ====================
-function initMayoreoButton() {
-  const btn = $('#toggleMayoreoBtn');
-  if (!btn) return;
+// ==================== SALE TYPE (Mayoreo / Transfer) ====================
+function repriceCart() {
+  Object.values(cart).forEach(item => {
+    if (item.is_return) return; // returns keep their original price
+    if (saleType === 'transfer') {
+      item.price = (item.price_cost != null) ? item.price_cost : item.price;
+    } else if (saleType === 'mayoreo') {
+      item.price = (item.price_mayoreo != null) ? item.price_mayoreo : item.price;
+    } else {
+      item.price = (item.price_list != null) ? item.price_list : item.price;
+    }
+    item.tipo = saleType;
+  });
+  renderCart();
+}
 
-  function syncMayoreo() {
-    btn.textContent = saleType === 'mayoreo' ? '💰 Menudeo' : '💰 Mayoreo';
+function syncSaleTypeButtons() {
+  const mayBtn = $('#toggleMayoreoBtn');
+  const trBtn = $('#toggleTransferBtn');
+  if (mayBtn) mayBtn.classList.toggle('sale-type-active', saleType === 'mayoreo');
+  if (trBtn) trBtn.classList.toggle('sale-type-active', saleType === 'transfer');
+}
+
+function setSaleType(type) {
+  saleType = type;
+  if (saleStarted) updateSaleTypeDisplay();
+  repriceCart();
+  syncSaleTypeButtons();
+  syncCartToSession();
+  const labels = { menudeo: 'Menudeo', mayoreo: 'Mayoreo', transfer: 'Transfer' };
+  showToast('Modo: ' + (labels[saleType] || 'Menudeo'), 'info');
+}
+
+function initSaleTypeButtons() {
+  const mayBtn = $('#toggleMayoreoBtn');
+  if (mayBtn) {
+    mayBtn.addEventListener('click', function () {
+      setSaleType(saleType === 'mayoreo' ? 'menudeo' : 'mayoreo');
+    });
   }
-  function toggleMayoreo() {
-    saleType = saleType === 'mayoreo' ? 'menudeo' : 'mayoreo';
-    if (saleStarted) updateSaleTypeDisplay();
-    syncMayoreo();
-    syncCartToSession();
-    showToast('Modo: ' + (saleType === 'mayoreo' ? 'Mayoreo' : 'Menudeo'), 'info');
+  const trBtn = $('#toggleTransferBtn');
+  if (trBtn) {
+    trBtn.addEventListener('click', function () {
+      setSaleType(saleType === 'transfer' ? 'menudeo' : 'transfer');
+    });
   }
-  btn.addEventListener('click', toggleMayoreo);
+  syncSaleTypeButtons();
 }
 
 // ==================== CONNECTION MONITOR ====================
@@ -1599,7 +1647,7 @@ document.addEventListener('DOMContentLoaded', function() {
   initScannerPoll();
 
   // Init mayoreo toggle button
-  initMayoreoButton();
+  initSaleTypeButtons();
 
   // Monitor server reachability / recovery
   initConnectionMonitor();

@@ -157,6 +157,15 @@ body.is-offline .cart-action-btn.checkout {
   background: #1e5e38;
 }
 
+.top-btn.sale-type-active {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
+}
+
+.top-btn.sale-type-active:active {
+  background: var(--accent-hover);
+}
+
 .top-btn.primary:active {
   background: var(--accent-hover);
 }

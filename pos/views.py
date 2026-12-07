@@ -55,6 +55,7 @@ def _get_pos_context(request):
             'compose_name': p.compose_name,
             'price': float(p.priceLista),
             'price_mayoreo': float(p.priceMayoreo),
+            'price_cost': float(p.costo or 0),
             'price_granel': float(granel_price) if granel_price else None,
             'stock': available_stock,
             'granel': p.granel,
@@ -131,6 +132,7 @@ def _product_to_dict(p, stock=None, despiece_map=None, src_stocks=None):
         'compose_name': p.compose_name,
         'price': float(p.priceLista),
         'price_mayoreo': float(p.priceMayoreo),
+        'price_cost': float(p.costo or 0),
         'price_granel': float(granel_price) if granel_price else None,
         'stock': stock if stock is not None else p.stock_ready_to_sale,
         'granel': p.granel,
@@ -540,7 +542,9 @@ def complete_sale(request):
                     product = Product.objects.get(id=item_data['product_id'])
                     quantity = int(item_data['quantity'])
                     
-                    if tipo == 'mayoreo':
+                    if tipo == 'transfer':
+                        price = Decimal(str(product.costo or 0))
+                    elif tipo == 'mayoreo':
                         price = Decimal(str(product.priceMayoreo))
                     else:
                         if product.granel and quantity < int(product.minimo):
@@ -586,7 +590,9 @@ def complete_sale(request):
                     product = Product.objects.get(id=item_data['product_id'])
                     quantity = int(item_data['quantity'])
                     
-                    if tipo == 'mayoreo':
+                    if tipo == 'transfer':
+                        price = Decimal(str(product.costo or 0))
+                    elif tipo == 'mayoreo':
                         price = Decimal(str(product.priceMayoreo))
                     else:
                         if product.granel and quantity < int(product.minimo):

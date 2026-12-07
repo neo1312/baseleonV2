@@ -43,7 +43,8 @@ class Client(models.Model):
 class Sale(models.Model):
     tipos=[
             ('menudeo','menudeo'),
-            ('mayoreo','mayoreo')
+            ('mayoreo','mayoreo'),
+            ('transfer','transfer')
             ]
     payment_methods=[
             ('cash','Cash'),
@@ -169,7 +170,8 @@ class saleItem(models.Model):
 class Quote(models.Model):
     tipos=[
             ('menudeo','menudeo'),
-            ('mayoreo','mayoreo')
+            ('mayoreo','mayoreo'),
+            ('transfer','transfer')
             ]
     #basic fields
     id=models.AutoField(primary_key=True,verbose_name='id')
@@ -298,9 +300,11 @@ def OrderItemSignal(sender, instance, created, **kwargs):
         cliente = Client.objects.get(id=clientId)
         
         # Only apply rewards for "menudeo" (retail) clients and sales
-        # Skip completely for "mayoreo" (wholesale) clients
+        # Skip completely for "mayoreo" (wholesale) clients and "transfer" (at-cost) sales
         if cliente.tipo == 'mayoreo':
             logger.info(f"Skipped reward for mayoreo client {clientId} - rewards only for menudeo clients")
+        elif instance.sale.tipo == 'transfer':
+            logger.info(f"Skipped reward for transfer sale {instance.sale.id} - rewards only for menudeo sales")
         elif instance.sale.monedero == False and instance.sale.tipo != 'mayoreo':
             # Get tier-based reward percentage
             # NOTE: include_current_sale_amount=0 because post_save fires AFTER item is saved to DB
