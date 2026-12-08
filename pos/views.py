@@ -1147,6 +1147,29 @@ def ticket_page(request):
     })
 
 
+def ticket_preview(request):
+    """Return the formatted ticket text so the page can render a preview."""
+    sale_id = request.GET.get('sale_id', '').strip()
+    ticket_type = request.GET.get('ticket_type', 'sale')
+    if not sale_id.isdigit():
+        return JsonResponse({'error': 'sale_id required'}, status=400)
+    if ticket_type not in printing.TICKET_LABELS:
+        return JsonResponse({'error': 'invalid ticket_type'}, status=400)
+
+    store_name = getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
+    try:
+        data = _ticket_json_for(ticket_type, int(sale_id))
+    except (Sale.DoesNotExist, Quote.DoesNotExist, Devolution.DoesNotExist):
+        return JsonResponse({'error': 'not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+    return JsonResponse({
+        'success': True,
+        'preview': printing.format_ticket(data, store_name, ticket_type),
+    })
+
+
 def download_apk(request):
     """Serve the tablet print-bridge APK bundled with the project."""
     path = os.path.join(settings.BASE_DIR, 'static', 'apk', 'ferre-impresora.apk')

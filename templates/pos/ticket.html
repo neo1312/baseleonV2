@@ -20,6 +20,10 @@ input:focus,select:focus{border-color:#888;background:#fff}
 #feedback{padding:12px;border-radius:8px;text-align:center;font-weight:600;font-size:.95rem;display:none}
 #feedback.ok{background:#d4edda;color:#155724;display:block}
 #feedback.err{background:#f8d7da;color:#721c24;display:block}
+.preview-card{gap:8px}
+.preview-head{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:#999;font-weight:600;text-align:center}
+.receipt{font-family:"Courier New",monospace;font-size:.8rem;line-height:1.35;white-space:pre;overflow-x:auto;background:#fcfcfc;border:1px dashed #ccc;border-radius:6px;padding:12px;color:#333;min-height:90px}
+.receipt.empty{color:#aaa;text-align:center;white-space:pre-wrap;display:flex;align-items:center;justify-content:center}
 .footer{text-align:center;font-size:.75rem;color:#aaa}
 </style>
 </head>
@@ -28,6 +32,10 @@ input:focus,select:focus{border-color:#888;background:#fff}
   <div class="header">
     <h1>{{ store_name }}</h1>
     <p>Reimpresión de tickets</p>
+  </div>
+  <div class="card preview-card">
+    <div class="preview-head">Vista previa</div>
+    <pre id="ticket_preview" class="receipt empty">Ingresa un ID para ver la vista previa</pre>
   </div>
   <div class="card">
     <label for="ticket_type">Tipo</label>
@@ -49,6 +57,32 @@ function showFeedback(msg, ok) {
   el.textContent = msg;
   el.className = ok ? 'ok' : 'err';
 }
+var previewEl = document.getElementById('ticket_preview');
+var previewTimer = null;
+function setPreview(msg, empty) {
+  previewEl.textContent = msg;
+  previewEl.className = empty ? 'receipt empty' : 'receipt';
+}
+function loadPreview() {
+  var saleId = document.getElementById('sale_id').value.trim();
+  var ticketType = document.getElementById('ticket_type').value;
+  if (!saleId) { setPreview('Ingresa un ID para ver la vista previa', true); return; }
+  if (!/^[0-9]+$/.test(saleId)) { setPreview('El ID debe ser un número', true); return; }
+  fetch('/pos/ticket/preview/?ticket_type=' + encodeURIComponent(ticketType) + '&sale_id=' + encodeURIComponent(saleId))
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (d.success) { setPreview(d.preview, false); }
+    else if (d.error === 'not found') { setPreview('No se encontró el ticket #' + saleId, true); }
+    else { setPreview('Error: ' + (d.error || 'desconocido'), true); }
+  })
+  .catch(function(err) { setPreview('Error de red: ' + err.message, true); });
+}
+function schedulePreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(loadPreview, 400);
+}
+document.getElementById('sale_id').addEventListener('input', schedulePreview);
+document.getElementById('ticket_type').addEventListener('change', loadPreview);
 function printTicket() {
   var saleId = document.getElementById('sale_id').value.trim();
   var ticketType = document.getElementById('ticket_type').value;
