@@ -161,6 +161,12 @@ def saleGetData(request):
             print("mayoreo")
             print(sale.id)
             print(product.brand)
+        else:
+            # "transfer" (at cost) and any other tipo: use the product cost
+            name = [product.id,product.compose_name,product.costo]
+            print(sale.tipo)
+            print(sale.id)
+            print(product.brand)
         return JsonResponse({'datos':name},safe=False)
 
 @csrf_exempt

@@ -237,10 +237,16 @@ def calculate_report_totals(sales, devolutions, from_datetime=None, to_datetime=
             'dev_no_iva_cost': Decimal('0'),
         }
     }
-    
+
+    # Bucket for at-cost "transfer" sales (and a safe fallback for any tipo
+    # added later) so the report never crashes on an unknown sale type.
+    _empty_bucket = dict(totals['menudeo'])
+    totals['transfer'] = dict(_empty_bucket)
+
     # Process sales
     for sale in sales.prefetch_related('saleitem_set'):
         sale_tipo = sale.tipo
+        totals.setdefault(sale_tipo, dict(_empty_bucket))
         items = sale.saleitem_set.all()
         
         # For POS sales: use total_amount which is the single source of truth
@@ -378,6 +384,7 @@ def calculate_report_totals(sales, devolutions, from_datetime=None, to_datetime=
     # Process devolutions
     for devolution in devolutions.prefetch_related('devolutionitem_set'):
         dev_tipo = devolution.tipo
+        totals.setdefault(dev_tipo, dict(_empty_bucket))
         items = devolution.devolutionitem_set.all()
         
         dev_total = Decimal('0')
@@ -444,7 +451,7 @@ def calculate_report_totals(sales, devolutions, from_datetime=None, to_datetime=
             po.total_received_cost * Decimal('0.16') for po in iva_pos
         )
     # Calculate KPIs for each tipo
-    for tipo in ['menudeo', 'mayoreo']:
+    for tipo in ['menudeo', 'mayoreo', 'transfer']:
         net_sales = totals[tipo]['sales_total'] - totals[tipo]['devolutions_total']
         cost_of_goods = totals[tipo]['sales_cost'] - totals[tipo]['devolutions_cost']
         cost_of_goods_fifo = totals[tipo]['sales_cost_fifo'] - totals[tipo]['devolution_cost_fifo']
@@ -489,7 +496,9 @@ def calculate_report_totals(sales, devolutions, from_datetime=None, to_datetime=
                    'sales_cost_iva', 'sales_cost_no_iva',
                    'sales_cost_fifo_iva',
                    'dev_iva_total', 'dev_iva_base', 'dev_no_iva_total', 'dev_iva_cost', 'dev_no_iva_cost']:
-        totals['combined'][field] = totals['menudeo'][field] + totals['mayoreo'][field]
+        totals['combined'][field] = sum(
+            totals[t][field] for t in ('menudeo', 'mayoreo', 'transfer')
+        )
     
     net_sales = totals['combined']['sales_total'] - totals['combined']['devolutions_total']
     cost_of_goods = totals['combined']['sales_cost'] - totals['combined']['devolutions_cost']
