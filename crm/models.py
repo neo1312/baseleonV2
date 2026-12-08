@@ -299,9 +299,13 @@ def OrderItemSignal(sender, instance, created, **kwargs):
         clientId = instance.sale.client.id
         cliente = Client.objects.get(id=clientId)
         
-        # Only apply rewards for "menudeo" (retail) clients and sales
-        # Skip completely for "mayoreo" (wholesale) clients and "transfer" (at-cost) sales
-        if cliente.tipo == 'mayoreo':
+        # Only apply rewards for "menudeo" (retail) clients and sales.
+        # Skip wholesale ("mayoreo") clients, at-cost ("transfer") sales, and
+        # any unrecognized future sale type (guard: never grant rewards or
+        # touch the wallet for a tipo we don't understand).
+        if instance.sale.tipo not in ('menudeo', 'mayoreo', 'transfer'):
+            logger.warning(f"Unknown sale tipo '{instance.sale.tipo}' on sale {instance.sale.id}; skipping rewards/wallet")
+        elif cliente.tipo == 'mayoreo':
             logger.info(f"Skipped reward for mayoreo client {clientId} - rewards only for menudeo clients")
         elif instance.sale.tipo == 'transfer':
             logger.info(f"Skipped reward for transfer sale {instance.sale.id} - rewards only for menudeo sales")

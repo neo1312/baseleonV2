@@ -450,8 +450,11 @@ def calculate_report_totals(sales, devolutions, from_datetime=None, to_datetime=
         totals['combined']['iva_creditable'] = sum(
             po.total_received_cost * Decimal('0.16') for po in iva_pos
         )
-    # Calculate KPIs for each tipo
-    for tipo in ['menudeo', 'mayoreo', 'transfer']:
+    # Calculate KPIs for every tipo bucket present. Future-proof: any new sale
+    # type gets its own zeroed bucket via setdefault above, so it is scored here
+    # automatically instead of crashing the report.
+    tipo_buckets = [t for t in totals.keys() if t != 'combined']
+    for tipo in tipo_buckets:
         net_sales = totals[tipo]['sales_total'] - totals[tipo]['devolutions_total']
         cost_of_goods = totals[tipo]['sales_cost'] - totals[tipo]['devolutions_cost']
         cost_of_goods_fifo = totals[tipo]['sales_cost_fifo'] - totals[tipo]['devolution_cost_fifo']
@@ -497,7 +500,7 @@ def calculate_report_totals(sales, devolutions, from_datetime=None, to_datetime=
                    'sales_cost_fifo_iva',
                    'dev_iva_total', 'dev_iva_base', 'dev_no_iva_total', 'dev_iva_cost', 'dev_no_iva_cost']:
         totals['combined'][field] = sum(
-            totals[t][field] for t in ('menudeo', 'mayoreo', 'transfer')
+            totals[t][field] for t in tipo_buckets
         )
     
     net_sales = totals['combined']['sales_total'] - totals['combined']['devolutions_total']
