@@ -197,7 +197,7 @@ function confirmDespiece() {
         if (xhr.status >= 200 && xhr.status < 300 && data && data.success) {
             alert('✅ Despiece: ' + data.source_quantity + ' → ' + data.destination_quantity + ' units created');
             closeDespieceModal();
-            location.reload();
+            refreshAfterDespiece();
         } else {
             alert('❌ URL=' + url + ' Status=' + xhr.status + ' Body=' + xhr.responseText.substring(0,200));
         }
@@ -206,6 +206,46 @@ function confirmDespiece() {
         alert('❌ Network error URL=' + url);
     };
     xhr.send(formData);
+}
+
+// After an icon-triggered despiece, refresh stock in place instead of reloading
+// (a reload would wipe the cart). Keep cart items that still have enough stock.
+function refreshAfterDespiece() {
+    const searchInput = document.getElementById('search-input');
+    const query = searchInput ? searchInput.value.trim() : '';
+    if (query) searchProducts(query);
+
+    if (currentMode !== 'sale' || Object.keys(cart).length === 0) {
+        updateCartDisplay();
+        syncCartToSession();
+        return;
+    }
+
+    const ids = Object.keys(cart);
+    let remaining = ids.length;
+    const removed = [];
+    ids.forEach(productId => {
+        fetch(`/pos/stock/?id=${productId}`)
+            .then(r => r.json())
+            .then(data => {
+                const item = cart[productId];
+                if (data && data.success && item && item.qty > data.stock) {
+                    removed.push(item.name || ('#' + productId));
+                    delete cart[productId];
+                }
+            })
+            .catch(() => {})
+            .finally(() => {
+                remaining--;
+                if (remaining === 0) {
+                    updateCartDisplay();
+                    syncCartToSession();
+                    if (removed.length) {
+                        alert('Despiece listo. Quitados por stock insuficiente: ' + removed.join(', '));
+                    }
+                }
+            });
+    });
 }
 
 // Initialize on page load

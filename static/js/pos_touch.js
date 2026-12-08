@@ -1372,13 +1372,48 @@ function confirmDespiece() {
         refreshProductAndAdd(pending.product, pending.qty);
       } else {
         closeDespieceModal();
-        showToast('Reloading...', 'info');
-        setTimeout(() => location.reload(), 500);
+        refreshAfterDespiece();
       }
     } else { showToast('❌ ' + ((data && data.error) || 'Despiece failed'), 'error'); }
   };
   xhr.onerror = function() { showLoading(false); showToast('❌ Network error', 'error'); };
   xhr.send(fd);
+}
+
+// After an icon-triggered despiece, refresh stock in place instead of reloading
+// (a reload would wipe the cart). Keep cart items that still have enough stock.
+function refreshAfterDespiece() {
+  try { refreshSearchStock(); } catch (e) {}
+  if (currentMode !== 'sale' || Object.keys(cart).length === 0) {
+    renderCart();
+    syncCartToSession();
+    return;
+  }
+  const items = Object.values(cart).map(item => ({ product_id: item.id, quantity: item.qty }));
+  validateStock(items)
+  .then(data => {
+    const failures = (data && data.items ? data.items : []).filter(i => !i.valid);
+    const removed = [];
+    failures.forEach(f => {
+      const pid = String(f.product_id);
+      if (cart[pid]) {
+        removed.push(cart[pid].name || ('#' + pid));
+        delete cart[pid];
+      }
+    });
+    renderCart();
+    syncCartToSession();
+    if (removed.length) {
+      showToast('Despiece hecho. Quitados por stock insuficiente: ' + removed.join(', '), 'warning');
+    } else {
+      showToast('Despiece hecho. Carrito conservado.', 'success');
+    }
+  })
+  .catch(() => {
+    // Could not verify stock; leave the cart untouched.
+    renderCart();
+    syncCartToSession();
+  });
 }
 
 // Revert the last conversion of the current despiece config

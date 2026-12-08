@@ -1,11 +1,12 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Sum
 from django.shortcuts import render, redirect
 from django.utils import timezone
 
-from crm.models import CashRegisterSession, CashCount, Sale, Devolution
+from crm.models import CashRegisterSession, CashCount, CashCountCredit, Sale, Devolution
 from crm.decorators import role_required
 
 
@@ -122,41 +123,6 @@ def session_detail(request):
     expected_check = Decimal(str(check_sales))
     total_expected = expected_cash + expected_card + expected_check
 
-    if request.method == 'POST':
-        session.closed_at = now
-        session.status = 'closed'
-        session.effective_date = now.date()
-        session.post_cutoff_cash = Decimal('0')
-
-        count = CashCount(session=session)
-        for field, _ in CashCount.DENOMINATIONS:
-            val = request.POST.get(field, '0')
-            try:
-                setattr(count, field, int(val))
-            except (ValueError, TypeError):
-                setattr(count, field, 0)
-
-        card_val = request.POST.get('counted_card_total', '0')
-        check_val = request.POST.get('counted_check_total', '0')
-        try:
-            count.counted_card_total = Decimal(str(card_val))
-        except:
-            count.counted_card_total = Decimal('0')
-        try:
-            count.counted_check_total = Decimal(str(check_val))
-        except:
-            count.counted_check_total = Decimal('0')
-
-        count.expected_cash_total = expected_cash
-        count.expected_card_total = expected_card
-        count.expected_check_total = expected_check
-        count.notes = request.POST.get('notes', '')
-
-        count.save()
-        session.save()
-
-        return redirect('crm:cash_session_list')
-
     context = {
         'title': 'Arqueo de Caja',
         'session': session,
@@ -167,4 +133,80 @@ def session_detail(request):
         'DENOMINATIONS': CashCount.DENOMINATIONS,
         'carryover': float(session.carryover_amount),
     }
+
+    if request.method == 'POST':
+        amounts = request.POST.getlist('credit_amount')
+        notes = request.POST.getlist('credit_note')
+        submitted_credits = []
+        credit_rows = []
+        credit_total = Decimal('0')
+        errors = []
+
+        for idx, raw_amount in enumerate(amounts):
+            raw_amount = (raw_amount or '').strip()
+            note = (notes[idx] if idx < len(notes) else '').strip()
+            if not raw_amount and not note:
+                continue
+            submitted_credits.append({'amount': raw_amount, 'note': note})
+            if not raw_amount:
+                continue
+            try:
+                amount = Decimal(raw_amount)
+            except (InvalidOperation, ValueError):
+                errors.append(f'Monto de crédito inválido: {raw_amount}')
+                continue
+            if amount <= 0:
+                continue
+            if not note:
+                errors.append(f'El número de nota es obligatorio para el crédito de ${amount:.2f}.')
+                continue
+            credit_rows.append({'amount': amount, 'note_number': note})
+            credit_total += amount
+
+        if errors:
+            context['errors'] = errors
+            context['submitted_credits'] = submitted_credits
+            return render(request, 'crm/cash_register/session_detail.html', context)
+
+        with transaction.atomic():
+            session.closed_at = now
+            session.status = 'closed'
+            session.effective_date = now.date()
+            session.post_cutoff_cash = Decimal('0')
+
+            count = CashCount(session=session)
+            for field, _ in CashCount.DENOMINATIONS:
+                val = request.POST.get(field, '0')
+                try:
+                    setattr(count, field, int(val))
+                except (ValueError, TypeError):
+                    setattr(count, field, 0)
+
+            card_val = request.POST.get('counted_card_total', '0')
+            check_val = request.POST.get('counted_check_total', '0')
+            try:
+                count.counted_card_total = Decimal(str(card_val))
+            except (InvalidOperation, ValueError):
+                count.counted_card_total = Decimal('0')
+            try:
+                count.counted_check_total = Decimal(str(check_val))
+            except (InvalidOperation, ValueError):
+                count.counted_check_total = Decimal('0')
+
+            count.counted_credit_total = credit_total
+            count.expected_cash_total = expected_cash
+            count.expected_card_total = expected_card
+            count.expected_check_total = expected_check
+            count.notes = request.POST.get('notes', '')
+
+            count.save()
+            session.save()
+
+            if credit_rows:
+                CashCountCredit.objects.bulk_create([
+                    CashCountCredit(cash_count=count, **row) for row in credit_rows
+                ])
+
+        return redirect('crm:cash_session_list')
+
     return render(request, 'crm/cash_register/session_detail.html', context)

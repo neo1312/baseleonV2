@@ -42,6 +42,14 @@
     <form method="POST">
     {% csrf_token %}
 
+    {% if errors %}
+    <div class="alert alert-danger" role="alert">
+        <ul class="mb-0">
+            {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
     <!-- Expected amounts -->
     <div class="card mb-4 border-primary">
         <div class="card-header bg-primary text-white">
@@ -188,6 +196,37 @@
         </div>
     </div>
 
+    <!-- Credits -->
+    <div class="card mb-4 border-info">
+        <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-file-invoice-dollar"></i> Créditos</h5>
+            <button type="button" class="btn btn-sm btn-light" id="add-credit-btn">
+                <i class="fas fa-plus"></i> Agregar crédito
+            </button>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-2">
+                Cada crédito requiere monto y número de nota. El total de créditos se suma al dinero entregado.
+            </p>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" id="credit-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 40%;">Monto</th>
+                            <th>Número de nota</th>
+                            <th style="width: 100px;">Subtotal</th>
+                            <th style="width: 60px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="credit-rows"></tbody>
+                </table>
+            </div>
+            <div class="text-end mt-2">
+                <strong>Total créditos: <span id="credit-total">$0.00</span></strong>
+            </div>
+        </div>
+    </div>
+
     <div class="d-grid gap-2 mb-4">
         <button type="submit" class="btn btn-danger btn-lg"
                 onclick="return confirm('¿Confirmar cierre de caja?\n\nSe registrará el arqueo y se cerrará la sesión.')">
@@ -204,6 +243,52 @@ document.querySelectorAll('.denom-input').forEach(input => {
 document.getElementById('counted_card').addEventListener('input', updateTotals);
 document.getElementById('counted_check').addEventListener('input', updateTotals);
 
+const creditRowsEl = document.getElementById('credit-rows');
+const addCreditBtn = document.getElementById('add-credit-btn');
+const initialCredits = [
+    {% for c in submitted_credits %}{ amount: "{{ c.amount|escapejs }}", note: "{{ c.note|escapejs }}" },{% endfor %}
+];
+
+function addCreditRow(amount, note) {
+    const tr = document.createElement('tr');
+    tr.className = 'credit-row';
+    tr.innerHTML =
+        '<td><div class="input-group input-group-sm">' +
+            '<span class="input-group-text">$</span>' +
+            '<input type="number" name="credit_amount" class="form-control credit-amount" step="0.01" min="0" placeholder="0.00">' +
+        '</div></td>' +
+        '<td><input type="text" name="credit_note" class="form-control form-control-sm credit-note" maxlength="100" placeholder="Número de nota"></td>' +
+        '<td class="credit-subtotal">$0.00</td>' +
+        '<td><button type="button" class="btn btn-sm btn-outline-danger remove-credit-btn" title="Quitar">&times;</button></td>';
+
+    const amountInput = tr.querySelector('.credit-amount');
+    const noteInput = tr.querySelector('.credit-note');
+    if (amount !== undefined) amountInput.value = amount;
+    if (note !== undefined) noteInput.value = note;
+
+    amountInput.addEventListener('input', updateTotals);
+    noteInput.addEventListener('input', updateTotals);
+    tr.querySelector('.remove-credit-btn').addEventListener('click', function() {
+        tr.remove();
+        updateTotals();
+    });
+
+    creditRowsEl.appendChild(tr);
+    updateTotals();
+}
+
+addCreditBtn.addEventListener('click', function() {
+    addCreditRow('', '');
+    const rows = creditRowsEl.querySelectorAll('.credit-row');
+    if (rows.length) rows[rows.length - 1].querySelector('.credit-amount').focus();
+});
+
+if (initialCredits.length) {
+    initialCredits.forEach(function(c) { addCreditRow(c.amount, c.note); });
+} else {
+    addCreditRow('', '');
+}
+
 function updateTotals() {
     let cashTotal = 0;
     document.querySelectorAll('.denom-input').forEach(input => {
@@ -216,9 +301,19 @@ function updateTotals() {
     });
     document.getElementById('cash-total').textContent = '$' + cashTotal.toFixed(2);
 
+    let creditTotal = 0;
+    document.querySelectorAll('#credit-rows .credit-row').forEach(row => {
+        const amt = parseFloat(row.querySelector('.credit-amount').value) || 0;
+        if (amt > 0) creditTotal += amt;
+        row.querySelector('.credit-subtotal').textContent = '$' + amt.toFixed(2);
+        const noteInput = row.querySelector('.credit-note');
+        noteInput.required = amt > 0;
+    });
+    document.getElementById('credit-total').textContent = '$' + creditTotal.toFixed(2);
+
     const card = parseFloat(document.getElementById('counted_card').value) || 0;
     const check = parseFloat(document.getElementById('counted_check').value) || 0;
-    const totalCounted = cashTotal + card + check;
+    const totalCounted = cashTotal + card + check + creditTotal;
     document.getElementById('total-counted').textContent = '$' + totalCounted.toFixed(2);
 
     const expectedTotal = {{ total_expected|safe }};
@@ -232,5 +327,19 @@ function updateTotals() {
     const label = diff > 0 ? ' (Sobrante)' : diff < 0 ? ' (Faltante)' : '';
     el.textContent = '$' + sign + diff.toFixed(2) + label;
 }
+
+document.querySelector('form').addEventListener('submit', function(e) {
+    const rows = document.querySelectorAll('#credit-rows .credit-row');
+    for (let i = 0; i < rows.length; i++) {
+        const amt = parseFloat(rows[i].querySelector('.credit-amount').value) || 0;
+        const note = rows[i].querySelector('.credit-note').value.trim();
+        if (amt > 0 && !note) {
+            e.preventDefault();
+            alert('El número de nota es obligatorio para cada crédito con monto.');
+            rows[i].querySelector('.credit-note').focus();
+            return false;
+        }
+    }
+});
 </script>
 {% endblock %}

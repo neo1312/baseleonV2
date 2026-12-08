@@ -902,6 +902,7 @@ class CashCount(models.Model):
 
     counted_card_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     counted_check_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    counted_credit_total = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Créditos entregados')
 
     counted_cash_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     total_counted = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -932,7 +933,10 @@ class CashCount(models.Model):
 
     def save(self, *args, **kwargs):
         self.counted_cash_total = self.calculate_cash_total()
-        self.total_counted = self.counted_cash_total + self.counted_card_total + self.counted_check_total
+        self.total_counted = (
+            self.counted_cash_total + self.counted_card_total
+            + self.counted_check_total + self.counted_credit_total
+        )
         self.cash_difference = self.counted_cash_total - self.expected_cash_total
         self.total_difference = self.total_counted - (
             self.expected_cash_total + self.expected_card_total + self.expected_check_total
@@ -944,6 +948,21 @@ class CashCount(models.Model):
     class Meta:
         verbose_name = 'Cash Count (Arqueo)'
         verbose_name_plural = 'Cash Counts (Arqueos)'
+
+
+class CashCountCredit(models.Model):
+    cash_count = models.ForeignKey(CashCount, on_delete=models.CASCADE, related_name='credits')
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    note_number = models.CharField(max_length=100, verbose_name='Número de nota')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.note_number} - ${self.amount}'
+
+    class Meta:
+        verbose_name = 'Crédito de cierre'
+        verbose_name_plural = 'Créditos de cierre'
+        ordering = ['id']
 
 
 @receiver(post_save, sender=Client)

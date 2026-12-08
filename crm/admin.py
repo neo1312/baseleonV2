@@ -1,5 +1,5 @@
 from django.contrib import admin
-from crm.models import Client,Sale,saleItem,Devolution,devolutionItem,Quote,quoteItem,ClientTier,ClientTierStatus,CashRegisterSession,CashCount,CajaConfig
+from crm.models import Client,Sale,saleItem,Devolution,devolutionItem,Quote,quoteItem,ClientTier,ClientTierStatus,CashRegisterSession,CashCount,CashCountCredit,CajaConfig
 from import_export import resources
 from import_export.admin import ImportExportModelAdmin
 
@@ -226,9 +226,14 @@ class CashRegisterSessionAdmin(admin.ModelAdmin):
     list_filter = ('status',)
     search_fields = ('cashier__username',)
 
+class CashCountCreditInline(admin.TabularInline):
+    model = CashCountCredit
+    extra = 0
+
 class CashCountAdmin(admin.ModelAdmin):
-    list_display = ('session', 'counted_cash_total', 'counted_card_total', 'counted_check_total', 'total_counted', 'counted_at')
+    list_display = ('session', 'counted_cash_total', 'counted_card_total', 'counted_check_total', 'counted_credit_total', 'total_counted', 'counted_at')
     readonly_fields = ('counted_cash_total', 'total_counted', 'cash_difference', 'total_difference')
+    inlines = (CashCountCreditInline,)
 
 class CajaConfigAdmin(admin.ModelAdmin):
     fieldsets = (
