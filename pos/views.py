@@ -903,7 +903,7 @@ def _print_token_ok(request):
 CONSOLIDATED_MAX_TICKETS = 50
 
 
-def _parse_sale_ids(raw):
+def _parse_ids(raw):
     """Parse a comma/space separated list of sale IDs into an ordered list.
 
     Returns (ids, invalid) where invalid holds non-numeric tokens.
@@ -927,38 +927,88 @@ def _parse_sale_ids(raw):
     return ids, invalid
 
 
-def _consolidated_ticket_json(ids):
-    """Combine several completed sales into a single ticket payload.
+def _split_consolidated_value(value):
+    """Read (sale_ids, devolution_ids) from a stored PrintJob value.
 
-    Items for the same product at the same price are merged. Returns
-    (data, missing_ids); missing_ids holds requested IDs that are not
-    completed sales.
+    New jobs use ``sales|devolutions``; older jobs contain sales only.
     """
+    raw = value or ''
+    if '|' in raw:
+        sales_raw, dev_raw = raw.split('|', 1)
+    else:
+        sales_raw, dev_raw = raw, ''
+    sales, _ = _parse_ids(sales_raw)
+    devolutions, _ = _parse_ids(dev_raw)
+    return sales, devolutions
+
+
+def _consolidated_ticket_json(ids, dev_ids=None):
+    """Combine completed sales and subtract devolutions into one ticket payload.
+
+    Items for the same product at the same price are merged and returned
+    quantities are subtracted (net quantities). Returns (data, missing) where
+    missing is a dict with 'sales' and 'devolutions' lists.
+    """
+    dev_ids = dev_ids or []
     sales = list(
         Sale.objects.filter(id__in=ids, status='completed')
         .select_related('client')
         .prefetch_related('saleitem_set__product')
     )
     found = {sale.id: sale for sale in sales}
-    missing = [i for i in ids if i not in found]
+    missing_sales = [i for i in ids if i not in found]
     ordered = [found[i] for i in ids if i in found]
+
+    devolutions = list(
+        Devolution.objects.filter(id__in=dev_ids)
+        .select_related('client')
+        .prefetch_related('devolutionitem_set__product', 'devolutionitem_set__sale_item__product')
+    )
+    found_dev = {dev.id: dev for dev in devolutions}
+    missing_dev = [i for i in dev_ids if i not in found_dev]
 
     combined = {}
     order = []
+
+    def line_for(key, product, price, fallback_name):
+        if key not in combined:
+            combined[key] = {
+                'name': product.compose_name if product else fallback_name,
+                'price': price,
+                'quantity': 0.0,
+                'item_total': 0.0,
+            }
+            order.append(key)
+        return combined[key]
+
     for sale in ordered:
         for item in sale.saleitem_set.all():
             price = float(item.price)
             key = (item.product_id, price)
-            if key not in combined:
-                combined[key] = {
-                    'name': item.product.compose_name if item.product else 'Deleted Product',
-                    'price': price,
-                    'quantity': 0.0,
-                    'item_total': 0.0,
-                }
-                order.append(key)
-            combined[key]['quantity'] += float(item.quantity)
-            combined[key]['item_total'] += price * float(item.quantity)
+            line = line_for(key, item.product, price, 'Deleted Product')
+            line['quantity'] += float(item.quantity)
+
+    returns_total = 0.0
+    for dev in devolutions:
+        for item in dev.devolutionitem_set.all():
+            sale_item = item.sale_item
+            if sale_item is not None:
+                key = (sale_item.product_id, float(sale_item.price))
+                product = sale_item.product or item.product
+            else:
+                key = (item.product_id, float(item.precioUnitario))
+                product = item.product
+            line = line_for(key, product, float(key[1]), 'Deleted Product')
+            line['quantity'] -= float(item.quantity)
+            returns_total += float(item.get_total)
+
+    items = []
+    for key in order:
+        line = combined[key]
+        if abs(line['quantity']) < 1e-9:
+            continue
+        line['item_total'] = line['price'] * line['quantity']
+        items.append(line)
 
     clients = {sale.client.name for sale in ordered if sale.client}
     if len(clients) == 1:
@@ -969,14 +1019,15 @@ def _consolidated_ticket_json(ids):
         client = 'Público en general'
 
     dates = [sale.date_created for sale in ordered if sale.date_created]
+    dates += [dev.date_created for dev in devolutions if dev.date_created]
     data = {
         'sale_id': ', '.join(str(i) for i in ids),
-        'total': sum(float(sale.total_amount or 0) for sale in ordered),
+        'total': sum(float(sale.total_amount or 0) for sale in ordered) - returns_total,
         'client': client,
         'date': min(dates) if dates else None,
-        'items': [combined[key] for key in order],
+        'items': items,
     }
-    return data, missing
+    return data, {'sales': missing_sales, 'devolutions': missing_dev}
 
 
 def _ticket_json_for(ticket_type, pk):
@@ -1043,12 +1094,13 @@ def _serialize_job(job):
     if job.job_type != PrintJob.JOB_TICKET:
         raise ValueError('unsupported job type: {}'.format(job.job_type))
     if job.ticket_type == printing.CONSOLIDATED_TYPE:
-        ids, _ = _parse_sale_ids(job.value)
-        data, missing = _consolidated_ticket_json(ids)
-        if missing:
-            raise ValueError('sales not found: {}'.format(', '.join(str(i) for i in missing)))
+        ids, dev_ids = _split_consolidated_value(job.value)
+        data, missing = _consolidated_ticket_json(ids, dev_ids)
+        missing_ids = missing['sales'] + missing['devolutions']
+        if missing_ids:
+            raise ValueError('tickets not found: {}'.format(', '.join(str(i) for i in missing_ids)))
         raw = printing.build_consolidated_ticket_bytes(data)
-        filename = 'ticket_consolidated_{}.bin'.format('_'.join(str(i) for i in ids))
+        filename = 'ticket_consolidated_{}.bin'.format('_'.join(str(i) for i in ids + dev_ids))
         return filename, base64.b64encode(raw).decode('ascii')
     data = _ticket_json_for(job.ticket_type, job.ref_id)
     raw = printing.build_ticket_bytes(data, job.ticket_type)
@@ -1070,14 +1122,18 @@ def create_print_job(request):
     ticket_type = data.get('ticket_type', 'sale')
 
     if ticket_type == printing.CONSOLIDATED_TYPE:
-        ids, invalid = _parse_sale_ids(data.get('sale_ids'))
-        if invalid:
-            return JsonResponse({'error': 'invalid sale_ids'}, status=400)
+        ids, invalid = _parse_ids(data.get('sale_ids'))
+        dev_ids, invalid_dev = _parse_ids(data.get('devolution_ids'))
+        if invalid or invalid_dev:
+            return JsonResponse({'error': 'invalid ids'}, status=400)
         if len(ids) < 2:
             return JsonResponse({'error': 'at least two sale_ids required'}, status=400)
-        value = ','.join(str(i) for i in ids)
-        if len(ids) > CONSOLIDATED_MAX_TICKETS or len(value) > 255:
-            return JsonResponse({'error': 'too many sale_ids'}, status=400)
+        value = '{}|{}'.format(
+            ','.join(str(i) for i in ids),
+            ','.join(str(i) for i in dev_ids),
+        )
+        if len(ids) + len(dev_ids) > CONSOLIDATED_MAX_TICKETS or len(value) > 255:
+            return JsonResponse({'error': 'too many tickets'}, status=400)
         job = PrintJob.objects.create(
             job_type=PrintJob.JOB_TICKET,
             ticket_type=printing.CONSOLIDATED_TYPE,
@@ -1276,25 +1332,31 @@ def ticket_preview(request):
 
 def ticket_consolidated_preview(request):
     """Preview several sales combined into a single ticket."""
-    ids, invalid = _parse_sale_ids(request.GET.get('ids', ''))
-    if invalid:
+    ids, invalid = _parse_ids(request.GET.get('ids', ''))
+    dev_ids, invalid_dev = _parse_ids(request.GET.get('dev_ids', ''))
+    if invalid or invalid_dev:
+        bad = invalid + invalid_dev
         return JsonResponse(
-            {'error': 'IDs invalidos: {}'.format(', '.join(invalid))}, status=400
+            {'error': 'IDs invalidos: {}'.format(', '.join(bad))}, status=400
         )
     if len(ids) < 2:
         return JsonResponse({'error': 'Ingresa al menos dos tickets'}, status=400)
-    if len(ids) > CONSOLIDATED_MAX_TICKETS:
+    if len(ids) + len(dev_ids) > CONSOLIDATED_MAX_TICKETS:
         return JsonResponse(
             {'error': 'Maximo {} tickets'.format(CONSOLIDATED_MAX_TICKETS)}, status=400
         )
 
-    data, missing = _consolidated_ticket_json(ids)
-    if missing:
+    data, missing = _consolidated_ticket_json(ids, dev_ids)
+    if missing['sales'] or missing['devolutions']:
+        parts = []
+        if missing['sales']:
+            parts.append('Ventas no encontradas o no completadas: {}'.format(
+                ', '.join(str(i) for i in missing['sales'])))
+        if missing['devolutions']:
+            parts.append('Devoluciones no encontradas: {}'.format(
+                ', '.join(str(i) for i in missing['devolutions'])))
         return JsonResponse(
-            {'error': 'missing',
-             'missing': missing,
-             'message': 'No encontrados o no completados: {}'.format(
-                 ', '.join(str(i) for i in missing))},
+            {'error': 'missing', 'missing': missing, 'message': '; '.join(parts)},
             status=404,
         )
 

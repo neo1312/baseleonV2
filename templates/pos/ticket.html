@@ -56,6 +56,8 @@ input:focus,select:focus{border-color:#888;background:#fff}
   <div class="card">
     <label for="consolidated_ids">IDs de tickets (separados por coma)</label>
     <input type="text" id="consolidated_ids" autocomplete="off" placeholder="Ej. 1954, 1955, 1960">
+    <label for="consolidated_dev_ids">IDs de devoluciones (opcional)</label>
+    <input type="text" id="consolidated_dev_ids" autocomplete="off" placeholder="Ej. 300, 301">
     <button class="btn" onclick="printConsolidated()">Imprimir consolidado</button>
     <div id="consolidated_feedback"></div>
   </div>
@@ -121,8 +123,8 @@ function setConsolidatedPreview(msg, empty) {
   consolidatedEl.textContent = msg;
   consolidatedEl.className = empty ? 'receipt empty' : 'receipt';
 }
-function parseConsolidatedIds() {
-  var raw = document.getElementById('consolidated_ids').value.trim();
+function parseIdList(elementId) {
+  var raw = document.getElementById(elementId).value.trim();
   if (!raw) { return []; }
   return raw.split(/[,\s]+/).filter(function(x) { return x !== ''; });
 }
@@ -130,15 +132,18 @@ function invalidConsolidatedIds(ids) {
   return ids.filter(function(x) { return !/^[0-9]+$/.test(x); });
 }
 function loadConsolidatedPreview() {
-  var ids = parseConsolidatedIds();
+  var ids = parseIdList('consolidated_ids');
+  var devIds = parseIdList('consolidated_dev_ids');
   if (ids.length === 0) {
     setConsolidatedPreview('Ingresa IDs de tickets para ver la vista previa', true);
     return;
   }
-  var bad = invalidConsolidatedIds(ids);
+  var bad = invalidConsolidatedIds(ids).concat(invalidConsolidatedIds(devIds));
   if (bad.length) { setConsolidatedPreview('IDs invalidos: ' + bad.join(', '), true); return; }
   if (ids.length < 2) { setConsolidatedPreview('Ingresa al menos dos tickets', true); return; }
-  fetch('/pos/ticket/consolidated/preview/?ids=' + encodeURIComponent(ids.join(',')))
+  var url = '/pos/ticket/consolidated/preview/?ids=' + encodeURIComponent(ids.join(','));
+  if (devIds.length) { url += '&dev_ids=' + encodeURIComponent(devIds.join(',')); }
+  fetch(url)
   .then(function(r) { return r.json(); })
   .then(function(d) {
     if (d.success) { setConsolidatedPreview(d.preview, false); }
@@ -151,9 +156,10 @@ function scheduleConsolidatedPreview() {
   consolidatedTimer = setTimeout(loadConsolidatedPreview, 400);
 }
 function printConsolidated() {
-  var ids = parseConsolidatedIds();
+  var ids = parseIdList('consolidated_ids');
+  var devIds = parseIdList('consolidated_dev_ids');
   if (ids.length < 2) { showConsolidatedFeedback('Ingresa al menos dos tickets', false); return; }
-  var bad = invalidConsolidatedIds(ids);
+  var bad = invalidConsolidatedIds(ids).concat(invalidConsolidatedIds(devIds));
   if (bad.length) { showConsolidatedFeedback('IDs invalidos: ' + bad.join(', '), false); return; }
   fetch('/pos/print-jobs/', {
     method: 'POST',
@@ -161,7 +167,8 @@ function printConsolidated() {
     body: JSON.stringify({
       job_type: 'ticket',
       ticket_type: 'consolidated',
-      sale_ids: ids.map(function(x) { return parseInt(x, 10); })
+      sale_ids: ids.map(function(x) { return parseInt(x, 10); }),
+      devolution_ids: devIds.map(function(x) { return parseInt(x, 10); })
     })
   })
   .then(function(r) { return r.json(); })
@@ -172,6 +179,7 @@ function printConsolidated() {
   .catch(function(err) { showConsolidatedFeedback('Error de red: ' + err.message, false); });
 }
 document.getElementById('consolidated_ids').addEventListener('input', scheduleConsolidatedPreview);
+document.getElementById('consolidated_dev_ids').addEventListener('input', scheduleConsolidatedPreview);
 </script>
 </body>
 </html>

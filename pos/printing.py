@@ -35,6 +35,12 @@ def title_case(text):
     return ' '.join(w.capitalize() for w in text.split())
 
 
+def _money(value):
+    amount = float(value or 0)
+    sign = '-' if amount < 0 else ''
+    return '{}${:.0f}'.format(sign, abs(amount))
+
+
 def _format_date(raw):
     if hasattr(raw, 'strftime'):
         try:
@@ -117,12 +123,12 @@ def format_consolidated_ticket(sale_data, store_name):
     for item in s.get('items', []):
         name = title_case(item.get('name', ''))[:w]
         qty = f"{float(item.get('quantity', 0)):.0f}".rjust(8)
-        price = f"${float(item.get('price', 0)):.0f}".rjust(10)
-        total = f"${float(item.get('item_total', 0)):.0f}".rjust(12)
+        price = _money(item.get('price', 0)).rjust(10)
+        total = _money(item.get('item_total', 0)).rjust(12)
         lines.append(name)
         lines.append(f"{qty} {price} {total}")
     lines.append('-' * w)
-    total_str = f"${float(s.get('total', 0)):.0f}"
+    total_str = _money(s.get('total', 0))
     lines.append(f"{'TOTAL:':>19}  {total_str:>11}")
     lines.append('')
     lines.append('Gracias por su compra!'.center(w))
