@@ -31,7 +31,7 @@ input:focus,select:focus{border-color:#888;background:#fff}
 <div class="container">
   <div class="header">
     <h1>{{ store_name }}</h1>
-    <p>Reimpresión de tickets</p>
+    <p>Reimpresión y consolidación de tickets</p>
   </div>
   <div class="card preview-card">
     <div class="preview-head">Vista previa</div>
@@ -48,6 +48,16 @@ input:focus,select:focus{border-color:#888;background:#fff}
     <input type="number" id="sale_id" inputmode="numeric" autocomplete="off" placeholder="Ej. 1954">
     <button class="btn" onclick="printTicket()">Imprimir ticket</button>
     <div id="feedback"></div>
+  </div>
+  <div class="card preview-card">
+    <div class="preview-head">Consolidar tickets</div>
+    <pre id="consolidated_preview" class="receipt empty">Ingresa IDs de tickets para ver la vista previa</pre>
+  </div>
+  <div class="card">
+    <label for="consolidated_ids">IDs de tickets (separados por coma)</label>
+    <input type="text" id="consolidated_ids" autocomplete="off" placeholder="Ej. 1954, 1955, 1960">
+    <button class="btn" onclick="printConsolidated()">Imprimir consolidado</button>
+    <div id="consolidated_feedback"></div>
   </div>
   <div class="footer">Ferreteria - Sistema de tickets</div>
 </div>
@@ -100,6 +110,68 @@ function printTicket() {
   })
   .catch(function(err) { showFeedback('Error de red: ' + err.message, false); });
 }
+var consolidatedEl = document.getElementById('consolidated_preview');
+var consolidatedTimer = null;
+function showConsolidatedFeedback(msg, ok) {
+  var el = document.getElementById('consolidated_feedback');
+  el.textContent = msg;
+  el.className = ok ? 'ok' : 'err';
+}
+function setConsolidatedPreview(msg, empty) {
+  consolidatedEl.textContent = msg;
+  consolidatedEl.className = empty ? 'receipt empty' : 'receipt';
+}
+function parseConsolidatedIds() {
+  var raw = document.getElementById('consolidated_ids').value.trim();
+  if (!raw) { return []; }
+  return raw.split(/[,\s]+/).filter(function(x) { return x !== ''; });
+}
+function invalidConsolidatedIds(ids) {
+  return ids.filter(function(x) { return !/^[0-9]+$/.test(x); });
+}
+function loadConsolidatedPreview() {
+  var ids = parseConsolidatedIds();
+  if (ids.length === 0) {
+    setConsolidatedPreview('Ingresa IDs de tickets para ver la vista previa', true);
+    return;
+  }
+  var bad = invalidConsolidatedIds(ids);
+  if (bad.length) { setConsolidatedPreview('IDs invalidos: ' + bad.join(', '), true); return; }
+  if (ids.length < 2) { setConsolidatedPreview('Ingresa al menos dos tickets', true); return; }
+  fetch('/pos/ticket/consolidated/preview/?ids=' + encodeURIComponent(ids.join(',')))
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (d.success) { setConsolidatedPreview(d.preview, false); }
+    else { setConsolidatedPreview(d.message || d.error || 'Error', true); }
+  })
+  .catch(function(err) { setConsolidatedPreview('Error de red: ' + err.message, true); });
+}
+function scheduleConsolidatedPreview() {
+  clearTimeout(consolidatedTimer);
+  consolidatedTimer = setTimeout(loadConsolidatedPreview, 400);
+}
+function printConsolidated() {
+  var ids = parseConsolidatedIds();
+  if (ids.length < 2) { showConsolidatedFeedback('Ingresa al menos dos tickets', false); return; }
+  var bad = invalidConsolidatedIds(ids);
+  if (bad.length) { showConsolidatedFeedback('IDs invalidos: ' + bad.join(', '), false); return; }
+  fetch('/pos/print-jobs/', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      job_type: 'ticket',
+      ticket_type: 'consolidated',
+      sale_ids: ids.map(function(x) { return parseInt(x, 10); })
+    })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (d.success) { showConsolidatedFeedback('Consolidado enviado a la cola (# ' + d.job_id + ')', true); }
+    else { showConsolidatedFeedback('Error: ' + (d.error || 'desconocido'), false); }
+  })
+  .catch(function(err) { showConsolidatedFeedback('Error de red: ' + err.message, false); });
+}
+document.getElementById('consolidated_ids').addEventListener('input', scheduleConsolidatedPreview);
 </script>
 </body>
 </html>

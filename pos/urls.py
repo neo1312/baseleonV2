@@ -36,6 +36,7 @@ urlpatterns = [
     path('label-pdf/', views.label_pdf, name='label_pdf'),
     path('ticket/', views.ticket_page, name='ticket'),
     path('ticket/preview/', views.ticket_preview, name='ticket_preview'),
+    path('ticket/consolidated/preview/', views.ticket_consolidated_preview, name='ticket_consolidated_preview'),
     path('download-apk/', views.download_apk, name='download_apk'),
 ]
 

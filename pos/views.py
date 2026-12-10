@@ -900,6 +900,85 @@ def _print_token_ok(request):
     return hmac.compare_digest(supplied, required)
 
 
+CONSOLIDATED_MAX_TICKETS = 50
+
+
+def _parse_sale_ids(raw):
+    """Parse a comma/space separated list of sale IDs into an ordered list.
+
+    Returns (ids, invalid) where invalid holds non-numeric tokens.
+    """
+    if isinstance(raw, (list, tuple)):
+        parts = [str(p) for p in raw]
+    else:
+        parts = re.split(r'[,\s]+', str(raw or ''))
+    ids = []
+    invalid = []
+    for part in parts:
+        part = part.strip()
+        if not part:
+            continue
+        if not part.isdigit():
+            invalid.append(part)
+            continue
+        value = int(part)
+        if value not in ids:
+            ids.append(value)
+    return ids, invalid
+
+
+def _consolidated_ticket_json(ids):
+    """Combine several completed sales into a single ticket payload.
+
+    Items for the same product at the same price are merged. Returns
+    (data, missing_ids); missing_ids holds requested IDs that are not
+    completed sales.
+    """
+    sales = list(
+        Sale.objects.filter(id__in=ids, status='completed')
+        .select_related('client')
+        .prefetch_related('saleitem_set__product')
+    )
+    found = {sale.id: sale for sale in sales}
+    missing = [i for i in ids if i not in found]
+    ordered = [found[i] for i in ids if i in found]
+
+    combined = {}
+    order = []
+    for sale in ordered:
+        for item in sale.saleitem_set.all():
+            price = float(item.price)
+            key = (item.product_id, price)
+            if key not in combined:
+                combined[key] = {
+                    'name': item.product.compose_name if item.product else 'Deleted Product',
+                    'price': price,
+                    'quantity': 0.0,
+                    'item_total': 0.0,
+                }
+                order.append(key)
+            combined[key]['quantity'] += float(item.quantity)
+            combined[key]['item_total'] += price * float(item.quantity)
+
+    clients = {sale.client.name for sale in ordered if sale.client}
+    if len(clients) == 1:
+        client = clients.pop()
+    elif clients:
+        client = 'Varios'
+    else:
+        client = 'Público en general'
+
+    dates = [sale.date_created for sale in ordered if sale.date_created]
+    data = {
+        'sale_id': ', '.join(str(i) for i in ids),
+        'total': sum(float(sale.total_amount or 0) for sale in ordered),
+        'client': client,
+        'date': min(dates) if dates else None,
+        'items': [combined[key] for key in order],
+    }
+    return data, missing
+
+
 def _ticket_json_for(ticket_type, pk):
     """Same shape as the crm *_ticket_json endpoints, for server-side formatting."""
     if ticket_type == 'sale':
@@ -963,6 +1042,14 @@ def _serialize_job(job):
     """Return (filename, base64 ESC/POS bytes) for a ticket job."""
     if job.job_type != PrintJob.JOB_TICKET:
         raise ValueError('unsupported job type: {}'.format(job.job_type))
+    if job.ticket_type == printing.CONSOLIDATED_TYPE:
+        ids, _ = _parse_sale_ids(job.value)
+        data, missing = _consolidated_ticket_json(ids)
+        if missing:
+            raise ValueError('sales not found: {}'.format(', '.join(str(i) for i in missing)))
+        raw = printing.build_consolidated_ticket_bytes(data)
+        filename = 'ticket_consolidated_{}.bin'.format('_'.join(str(i) for i in ids))
+        return filename, base64.b64encode(raw).decode('ascii')
     data = _ticket_json_for(job.ticket_type, job.ref_id)
     raw = printing.build_ticket_bytes(data, job.ticket_type)
     filename = 'ticket_{}_{}.bin'.format(job.ticket_type, job.ref_id)
@@ -981,6 +1068,23 @@ def create_print_job(request):
 
     sale_id = data.get('sale_id')
     ticket_type = data.get('ticket_type', 'sale')
+
+    if ticket_type == printing.CONSOLIDATED_TYPE:
+        ids, invalid = _parse_sale_ids(data.get('sale_ids'))
+        if invalid:
+            return JsonResponse({'error': 'invalid sale_ids'}, status=400)
+        if len(ids) < 2:
+            return JsonResponse({'error': 'at least two sale_ids required'}, status=400)
+        value = ','.join(str(i) for i in ids)
+        if len(ids) > CONSOLIDATED_MAX_TICKETS or len(value) > 255:
+            return JsonResponse({'error': 'too many sale_ids'}, status=400)
+        job = PrintJob.objects.create(
+            job_type=PrintJob.JOB_TICKET,
+            ticket_type=printing.CONSOLIDATED_TYPE,
+            value=value,
+        )
+        return JsonResponse({'success': True, 'job_id': job.id})
+
     if sale_id in (None, ''):
         return JsonResponse({'error': 'sale_id required'}, status=400)
     if ticket_type not in printing.TICKET_LABELS:
@@ -1167,6 +1271,37 @@ def ticket_preview(request):
     return JsonResponse({
         'success': True,
         'preview': printing.format_ticket(data, store_name, ticket_type),
+    })
+
+
+def ticket_consolidated_preview(request):
+    """Preview several sales combined into a single ticket."""
+    ids, invalid = _parse_sale_ids(request.GET.get('ids', ''))
+    if invalid:
+        return JsonResponse(
+            {'error': 'IDs invalidos: {}'.format(', '.join(invalid))}, status=400
+        )
+    if len(ids) < 2:
+        return JsonResponse({'error': 'Ingresa al menos dos tickets'}, status=400)
+    if len(ids) > CONSOLIDATED_MAX_TICKETS:
+        return JsonResponse(
+            {'error': 'Maximo {} tickets'.format(CONSOLIDATED_MAX_TICKETS)}, status=400
+        )
+
+    data, missing = _consolidated_ticket_json(ids)
+    if missing:
+        return JsonResponse(
+            {'error': 'missing',
+             'missing': missing,
+             'message': 'No encontrados o no completados: {}'.format(
+                 ', '.join(str(i) for i in missing))},
+            status=404,
+        )
+
+    store_name = getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
+    return JsonResponse({
+        'success': True,
+        'preview': printing.format_consolidated_ticket(data, store_name),
     })
 
 

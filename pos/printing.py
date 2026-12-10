@@ -21,6 +21,8 @@ TICKET_LABELS = {
     'devolution': 'Devolucion',
 }
 
+CONSOLIDATED_TYPE = 'consolidated'
+
 
 def clean_text(text):
     text = unicodedata.normalize('NFKD', str(text or '')).encode('ascii', 'ignore').decode('ascii')
@@ -92,6 +94,51 @@ def build_ticket_bytes(sale_data, ticket_type='sale', store_name=None):
         store_name = getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
     text = format_ticket(sale_data, store_name, ticket_type)
     # This printer has no auto-cutter: finish with paper feed only.
+    return INIT + ALIGN_LEFT + _encode(text) + b'\n\n\n'
+
+
+def format_consolidated_ticket(sale_data, store_name):
+    """Format several sales as a single combined ticket."""
+    s = sale_data
+    store = clean_text(store_name)
+    w = LINE_WIDTH
+    lines = []
+    lines.append('')
+    lines.append(store.center(w))
+    lines.append('')
+    lines.append('-' * w)
+    lines.append('CONSOLIDADO'.center(w))
+    lines.append(f"Tickets: {s.get('sale_id', '')}")
+    lines.append(f"Fecha: {_format_date(s.get('date'))}")
+    lines.append(f"Cliente: {s.get('client', '')}")
+    lines.append('-' * w)
+    lines.append(f"{'Cantidad':>8} {'Precio':>10} {'Total':>12}")
+    lines.append('-' * w)
+    for item in s.get('items', []):
+        name = title_case(item.get('name', ''))[:w]
+        qty = f"{float(item.get('quantity', 0)):.0f}".rjust(8)
+        price = f"${float(item.get('price', 0)):.0f}".rjust(10)
+        total = f"${float(item.get('item_total', 0)):.0f}".rjust(12)
+        lines.append(name)
+        lines.append(f"{qty} {price} {total}")
+    lines.append('-' * w)
+    total_str = f"${float(s.get('total', 0)):.0f}"
+    lines.append(f"{'TOTAL:':>19}  {total_str:>11}")
+    lines.append('')
+    lines.append('Gracias por su compra!'.center(w))
+    lines.append('')
+    lines.append('Devoluciones maximo tres dias'.center(w))
+    lines.append('despues de la compra, presente'.center(w))
+    lines.append('ticket y producto en buen estado'.center(w))
+    lines.append('')
+    return '\n'.join(lines)
+
+
+def build_consolidated_ticket_bytes(sale_data, store_name=None):
+    """Return the ESC/POS byte stream for a consolidated ticket."""
+    if store_name is None:
+        store_name = getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
+    text = format_consolidated_ticket(sale_data, store_name)
     return INIT + ALIGN_LEFT + _encode(text) + b'\n\n\n'
 
 
