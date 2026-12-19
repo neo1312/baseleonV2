@@ -1330,6 +1330,33 @@ def ticket_preview(request):
     })
 
 
+def ticket_pdf(request):
+    """Generate a PDF of a single ticket."""
+    sale_id = request.GET.get('sale_id', '').strip()
+    ticket_type = request.GET.get('ticket_type', 'sale')
+    if not sale_id.isdigit():
+        return JsonResponse({'error': 'sale_id required'}, status=400)
+    if ticket_type not in printing.TICKET_LABELS:
+        return JsonResponse({'error': 'invalid ticket_type'}, status=400)
+
+    store_name = getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
+    try:
+        data = _ticket_json_for(ticket_type, int(sale_id))
+    except (Sale.DoesNotExist, Quote.DoesNotExist, Devolution.DoesNotExist):
+        return JsonResponse({'error': 'not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+    try:
+        buf = printing.generate_ticket_pdf(data, store_name, ticket_type)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+    filename = 'ticket_{}_{}.pdf'.format(ticket_type, sale_id)
+    return FileResponse(buf, as_attachment=True, filename=filename,
+                        content_type='application/pdf')
+
+
 def ticket_consolidated_preview(request):
     """Preview several sales combined into a single ticket."""
     ids, invalid = _parse_ids(request.GET.get('ids', ''))
@@ -1365,6 +1392,49 @@ def ticket_consolidated_preview(request):
         'success': True,
         'preview': printing.format_consolidated_ticket(data, store_name),
     })
+
+
+def ticket_consolidated_pdf(request):
+    """Generate a PDF of several sales combined into a single ticket."""
+    ids, invalid = _parse_ids(request.GET.get('ids', ''))
+    dev_ids, invalid_dev = _parse_ids(request.GET.get('dev_ids', ''))
+    if invalid or invalid_dev:
+        bad = invalid + invalid_dev
+        return JsonResponse(
+            {'error': 'IDs invalidos: {}'.format(', '.join(bad))}, status=400
+        )
+    if len(ids) < 2:
+        return JsonResponse({'error': 'Ingresa al menos dos tickets'}, status=400)
+    if len(ids) + len(dev_ids) > CONSOLIDATED_MAX_TICKETS:
+        return JsonResponse(
+            {'error': 'Maximo {} tickets'.format(CONSOLIDATED_MAX_TICKETS)}, status=400
+        )
+
+    data, missing = _consolidated_ticket_json(ids, dev_ids)
+    if missing['sales'] or missing['devolutions']:
+        parts = []
+        if missing['sales']:
+            parts.append('Ventas no encontradas o no completadas: {}'.format(
+                ', '.join(str(i) for i in missing['sales'])))
+        if missing['devolutions']:
+            parts.append('Devoluciones no encontradas: {}'.format(
+                ', '.join(str(i) for i in missing['devolutions'])))
+        return JsonResponse(
+            {'error': 'missing', 'missing': missing, 'message': '; '.join(parts)},
+            status=404,
+        )
+
+    store_name = getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
+    try:
+        buf = printing.generate_consolidated_ticket_pdf(data, store_name)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+    filename = 'ticket_consolidado_{}.pdf'.format(
+        '_'.join(str(i) for i in ids + dev_ids)
+    )
+    return FileResponse(buf, as_attachment=True, filename=filename,
+                        content_type='application/pdf')
 
 
 def download_apk(request):

@@ -148,6 +148,72 @@ def build_consolidated_ticket_bytes(sale_data, store_name=None):
     return INIT + ALIGN_LEFT + _encode(text) + b'\n\n\n'
 
 
+# ─── Ticket PDF (58mm receipt-style) ─────────────────────────────────
+
+def _wrap_receipt_lines(text):
+    """Split text into receipt-width lines, preserving leading/trailing spaces."""
+    lines = []
+    for raw in str(text).split('\n'):
+        if not raw:
+            lines.append('')
+            continue
+        for start in range(0, len(raw), LINE_WIDTH):
+            lines.append(raw[start:start + LINE_WIDTH])
+    return lines
+
+
+def _receipt_pdf(text):
+    """Return a BytesIO with the receipt text rendered as a 58mm PDF."""
+    from io import BytesIO
+    from reportlab.pdfgen import canvas
+    from reportlab.lib.units import mm
+
+    FONT_NAME = 'Courier'
+    FONT_SIZE = 7
+    LEADING = 9
+    MARGIN_X = 4 * mm
+    MARGIN_Y = 6 * mm
+    PAGE_W = 58 * mm
+    MAX_PAGE_H = 297 * mm
+    MIN_PAGE_H = 80 * mm
+
+    lines = _wrap_receipt_lines(text)
+    content_h = MARGIN_Y * 2 + len(lines) * LEADING
+    if content_h <= MAX_PAGE_H:
+        pages = [lines]
+        page_h = max(MIN_PAGE_H, content_h)
+    else:
+        per_page = max(1, int((MAX_PAGE_H - MARGIN_Y * 2) // LEADING))
+        pages = [lines[i:i + per_page] for i in range(0, len(lines), per_page)]
+        page_h = MAX_PAGE_H
+
+    buf = BytesIO()
+    c = canvas.Canvas(buf, pagesize=(PAGE_W, page_h))
+    c.setTitle('Ticket')
+    for page_index, page_lines in enumerate(pages):
+        if page_index > 0:
+            c.showPage()
+        c.setFont(FONT_NAME, FONT_SIZE)
+        y = page_h - MARGIN_Y - FONT_SIZE
+        for line in page_lines:
+            if line:
+                c.drawString(MARGIN_X, y, line)
+            y -= LEADING
+    c.save()
+    buf.seek(0)
+    return buf
+
+
+def generate_ticket_pdf(sale_data, store_name, ticket_type='sale'):
+    """Return a BytesIO with a single ticket rendered as PDF."""
+    return _receipt_pdf(format_ticket(sale_data, store_name, ticket_type))
+
+
+def generate_consolidated_ticket_pdf(sale_data, store_name):
+    """Return a BytesIO with a consolidated ticket rendered as PDF."""
+    return _receipt_pdf(format_consolidated_ticket(sale_data, store_name))
+
+
 # ─── Label sheet PDF (A4 letter-style, 14 x 16 = 224 labels) ───────
 # Ported from the old local server so labels are generated as a PDF file
 # (printed on a normal printer), NOT sent to the thermal ticket printer.

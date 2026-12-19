@@ -17,6 +17,8 @@ input[type=text],input[type=number],select{width:100%;padding:14px;font-size:1.1
 input:focus,select:focus{border-color:#888;background:#fff}
 .btn{width:100%;padding:14px;font-size:1.05rem;border:none;border-radius:8px;cursor:pointer;color:#fff;font-weight:600;background:#2a7a4a}
 .btn:active{opacity:.85}
+.btn-pdf{background:#555}
+.btn-pdf:disabled{opacity:.4;cursor:not-allowed}
 #feedback{padding:12px;border-radius:8px;text-align:center;font-weight:600;font-size:.95rem;display:none}
 #feedback.ok{background:#d4edda;color:#155724;display:block}
 #feedback.err{background:#f8d7da;color:#721c24;display:block}
@@ -36,6 +38,7 @@ input:focus,select:focus{border-color:#888;background:#fff}
   <div class="card preview-card">
     <div class="preview-head">Vista previa</div>
     <pre id="ticket_preview" class="receipt empty">Ingresa un ID para ver la vista previa</pre>
+    <button class="btn btn-pdf" id="ticket_pdf_btn" onclick="downloadTicketPdf()">Descargar PDF</button>
   </div>
   <div class="card">
     <label for="ticket_type">Tipo</label>
@@ -52,6 +55,7 @@ input:focus,select:focus{border-color:#888;background:#fff}
   <div class="card preview-card">
     <div class="preview-head">Consolidar tickets</div>
     <pre id="consolidated_preview" class="receipt empty">Ingresa IDs de tickets para ver la vista previa</pre>
+    <button class="btn btn-pdf" id="consolidated_pdf_btn" onclick="downloadConsolidatedPdf()">Descargar PDF</button>
   </div>
   <div class="card">
     <label for="consolidated_ids">IDs de tickets (separados por coma)</label>
@@ -180,6 +184,62 @@ function printConsolidated() {
 }
 document.getElementById('consolidated_ids').addEventListener('input', scheduleConsolidatedPreview);
 document.getElementById('consolidated_dev_ids').addEventListener('input', scheduleConsolidatedPreview);
+function fetchPdf(url) {
+  return fetch(url).then(function(r) {
+    var ct = r.headers.get('Content-Type') || '';
+    if (!r.ok || ct.indexOf('application/pdf') === -1) {
+      return r.json().then(function(d) {
+        throw new Error(d.message || d.error || 'desconocido');
+      }, function() {
+        throw new Error('HTTP ' + r.status);
+      });
+    }
+    return r.blob();
+  });
+}
+function savePdfBlob(blob, filename) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+}
+function downloadTicketPdf() {
+  var saleId = document.getElementById('sale_id').value.trim();
+  var ticketType = document.getElementById('ticket_type').value;
+  if (!saleId) { showFeedback('Ingresa el ID del ticket', false); return; }
+  if (!/^[0-9]+$/.test(saleId)) { showFeedback('El ID debe ser un número', false); return; }
+  var btn = document.getElementById('ticket_pdf_btn');
+  btn.disabled = true;
+  fetchPdf('/pos/ticket/pdf/?ticket_type=' + encodeURIComponent(ticketType) + '&sale_id=' + encodeURIComponent(saleId))
+  .then(function(blob) {
+    savePdfBlob(blob, 'ticket_' + ticketType + '_' + saleId + '.pdf');
+    showFeedback('PDF generado', true);
+  })
+  .catch(function(err) { showFeedback('Error: ' + err.message, false); })
+  .finally(function() { btn.disabled = false; });
+}
+function downloadConsolidatedPdf() {
+  var ids = parseIdList('consolidated_ids');
+  var devIds = parseIdList('consolidated_dev_ids');
+  if (ids.length < 2) { showConsolidatedFeedback('Ingresa al menos dos tickets', false); return; }
+  var bad = invalidConsolidatedIds(ids).concat(invalidConsolidatedIds(devIds));
+  if (bad.length) { showConsolidatedFeedback('IDs invalidos: ' + bad.join(', '), false); return; }
+  var url = '/pos/ticket/consolidated/pdf/?ids=' + encodeURIComponent(ids.join(','));
+  if (devIds.length) { url += '&dev_ids=' + encodeURIComponent(devIds.join(',')); }
+  var btn = document.getElementById('consolidated_pdf_btn');
+  btn.disabled = true;
+  fetchPdf(url)
+  .then(function(blob) {
+    savePdfBlob(blob, 'ticket_consolidado_' + ids.concat(devIds).join('_') + '.pdf');
+    showConsolidatedFeedback('PDF generado', true);
+  })
+  .catch(function(err) { showConsolidatedFeedback('Error: ' + err.message, false); })
+  .finally(function() { btn.disabled = false; });
+}
 </script>
 </body>
 </html>
