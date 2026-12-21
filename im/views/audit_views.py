@@ -412,11 +412,12 @@ def audit_apply_adjustments(request, audit_id):
         if apply_adjustments:
             for item in approved_items:
                 if item.discrepancy != 0 and item.product:
+                    adjustment_reason = item.adjustment_reason or 'other'
                     # Create adjustment transaction
                     adjustment = AdjustmentTransaction.objects.create(
                         audit_item=item,
                         product=item.product,
-                        adjustment_reason=item.adjustment_reason,
+                        adjustment_reason=adjustment_reason,
                         quantity_adjusted=item.discrepancy,
                         unit_cost=item.product.costo or Decimal('0'),
                         recorded_by=str(request.user),
@@ -455,7 +456,7 @@ def audit_apply_adjustments(request, audit_id):
                             'correction': 'retired_correction',
                             'other': 'retired_other',
                         }
-                        retirement_status = reason_to_status.get(item.adjustment_reason, 'retired_other')
+                        retirement_status = reason_to_status.get(adjustment_reason, 'retired_other')
                         
                         for unit in units_to_retire:
                             unit.status = retirement_status
@@ -463,6 +464,7 @@ def audit_apply_adjustments(request, audit_id):
                             unit.save()
                     
                     item.adjustment_status = 'applied'
+                    item.adjustment_reason = adjustment_reason
                     item.approved_by = str(request.user)
                     item.save()
             
