@@ -871,6 +871,7 @@ function closeSettings() {
 
 function saveSettings() {
   const selectedType = $('#sale-type-select').value;
+  const prevSaleType = saleType;
   const sel = $('#client-select');
   clientId = sel.value || null;
   const opt = sel.options[sel.selectedIndex];
@@ -880,6 +881,16 @@ function saveSettings() {
   const startSale = () => {
     closeSettings();
     saleType = selectedType;
+    if (prevSaleType === 'transfer' && saleType !== 'transfer') {
+      if (Object.keys(cart).length) {
+        cart = {};
+        lastAddedId = null;
+        renderCart();
+        syncCartToSession();
+        showToast('Carrito vaciado al salir de transferencia', 'info');
+      }
+      reloadCatalogForSource();
+    }
     repriceCart();
     syncSaleTypeButtons();
     applyTransferVisual();
@@ -903,7 +914,19 @@ function setMode(mode) {
   currentMode = mode;
   returnMode = null;
   returnSaleData = null;
+  if (mode !== 'sale' && saleType === 'transfer') {
+    saleType = 'menudeo';
+    if (Object.keys(cart).length) {
+      cart = {};
+      lastAddedId = null;
+      renderCart();
+      syncCartToSession();
+    }
+    reloadCatalogForSource();
+  }
   document.body.className = document.body.className.replace(/mode-\w+/g, '').trim() + ' mode-' + mode;
+  syncSaleTypeButtons();
+  applyTransferVisual();
   $$('.mode-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === mode));
 
   // Clear product search
@@ -1191,17 +1214,17 @@ function openCheckoutModal() {
   if (pmLabel) pmLabel.style.display = (currentMode === 'sale' && !isTransfer) ? 'block' : 'none';
   const cashArea = $('#cash-payment-area');
   if (cashArea) cashArea.style.display = 'none';
+  const confirmBtn = $('#confirm-checkout-btn');
+  if (confirmBtn) {
+    if (isTransfer) confirmBtn.textContent = '✓ Aprobar transferencia';
+    else if (currentMode === 'devolucion') confirmBtn.textContent = '🔄 Devolver';
+    else if (currentMode === 'cotizacion') confirmBtn.textContent = '📄 Cotizar';
+    else confirmBtn.textContent = '💳 Cobrar';
+  }
 
   if (currentMode !== 'sale' || isTransfer) {
     // Hide payment methods, show confirm button with mode label
     $$('.payment-methods').forEach(el => el.style.display = 'none');
-    const confirmBtn = $('#confirm-checkout-btn');
-    if (confirmBtn) {
-      if (isTransfer) confirmBtn.textContent = '✓ Aprobar transferencia';
-      else if (currentMode === 'devolucion') confirmBtn.textContent = '🔄 Devolver';
-      else if (currentMode === 'cotizacion') confirmBtn.textContent = '📄 Cotizar';
-      else confirmBtn.textContent = '💳 Cobrar';
-    }
     return;
   }
 
@@ -1816,6 +1839,7 @@ function storeOptionLabel(store) {
 function applyTransferVisual() {
   const active = saleType === 'transfer';
   document.body.classList.toggle('transfer-mode', active);
+  if (typeof updateCheckoutButton === 'function') updateCheckoutButton();
   const banner = document.getElementById('transfer-banner');
   if (!banner) return;
   if (!active) {
