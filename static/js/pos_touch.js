@@ -1172,24 +1172,27 @@ function openCheckoutModal() {
   $('#checkout-modal').classList.add('show');
   let totalAmount = 0;
   Object.values(cart).forEach(item => { totalAmount += item.qty * item.price; });
-  const titles = { sale: '💳 Cobrar', devolucion: '🔄 Devolución', cotizacion: '📄 Cotización' };
+  const isTransfer = currentMode === 'sale' && saleType === 'transfer';
+  let title = titles[currentMode] || '💳 Cobrar';
+  if (isTransfer) title = '🏷️ Aprobar transferencia';
   const titleEl = $('#chk-mode-title');
-  if (titleEl) titleEl.textContent = titles[currentMode] || '💳 Cobrar';
+  if (titleEl) titleEl.textContent = title;
   $('#chk-total').textContent = '$' + totalAmount.toFixed(2);
   window.currentTotal = totalAmount;
 
-  // Show/hide payment section based on mode
-  const pmSection = $('.pm-section');
-  if (pmSection) pmSection.style.display = (currentMode === 'sale') ? 'block' : 'none';
+  // Show/hide payment section based on mode (transfers have no payment, only approval)
+  const pmLabel = $('.pm-label');
+  if (pmLabel) pmLabel.style.display = (currentMode === 'sale' && !isTransfer) ? 'block' : 'none';
   const cashArea = $('#cash-payment-area');
   if (cashArea) cashArea.style.display = 'none';
 
-  if (currentMode !== 'sale') {
+  if (currentMode !== 'sale' || isTransfer) {
     // Hide payment methods, show confirm button with mode label
     $$('.payment-methods').forEach(el => el.style.display = 'none');
     const confirmBtn = $('#confirm-checkout-btn');
     if (confirmBtn) {
-      if (currentMode === 'devolucion') confirmBtn.textContent = '🔄 Devolver';
+      if (isTransfer) confirmBtn.textContent = '✓ Aprobar transferencia';
+      else if (currentMode === 'devolucion') confirmBtn.textContent = '🔄 Devolver';
       else if (currentMode === 'cotizacion') confirmBtn.textContent = '📄 Cotizar';
       else confirmBtn.textContent = '💳 Cobrar';
     }
@@ -1248,7 +1251,7 @@ function setupNumpad(numpadId, displayId, onValueChange) {
 function confirmCheckout() {
   const totalAmount = window.currentTotal;
 
-  if (currentMode === 'sale') {
+  if (currentMode === 'sale' && saleType !== 'transfer') {
     const paymentMethod = window.selectedPayment || 'cash';
     if (paymentMethod === 'cash') {
       const cashText = $('#cash-amount-display').textContent.replace('$', '');
@@ -1277,7 +1280,7 @@ function confirmCheckout() {
     mode: currentMode,
   };
 
-  if (currentMode === 'sale') {
+  if (currentMode === 'sale' && saleType !== 'transfer') {
     saleData.payment_method = window.selectedPayment || 'cash';
   }
   if (saleType === 'transfer') {
