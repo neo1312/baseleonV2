@@ -10,6 +10,7 @@ urlpatterns = [
     path('search/', views.search_products, name='search'),
     path('search-index/', views.search_index, name='search_index'),
     path('search-stock/', views.search_stock, name='search_stock'),
+    path('transfer-info/', views.transfer_info, name='transfer_info'),
     path('product/', views.get_product, name='get_product'),
     path('stock/', views.get_product_stock, name='get_stock'),
     path('validate-stock/', views.validate_stock, name='validate_stock'),

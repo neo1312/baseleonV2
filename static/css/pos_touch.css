@@ -1612,4 +1612,35 @@ body.mode-cotizacion .ci-checkout:hover {
   font-size: 13px;
 }
 
-
+/* === TRANSFER MODE WARNING THEME === */
+.transfer-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 6px 14px;
+  background: #fef3c7;
+  color: #7c2d12;
+  border-bottom: 2px solid #f59e0b;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+  z-index: 99;
+}
+.transfer-banner-title {
+  background: #b45309;
+  color: #fff;
+  padding: 3px 10px;
+  border-radius: 14px;
+  letter-spacing: 0.4px;
+}
+body.transfer-mode .pos-top-bar { background: #b45309; }
+body.transfer-mode .pos-top-bar .brand span { color: #fde68a; }
+body.transfer-mode .sale-badge { background: #7c2d12; }
+body.transfer-mode.pos-touch { background: #fff7ed; }
+body.transfer-mode .pos-left-panel,
+body.transfer-mode .pos-cart-section { background: #fff7ed; }
+body.transfer-mode .cart-action-btn.checkout { background: #b45309; }
+body.transfer-mode .cart-action-btn.checkout:hover { background: #92400e; }
+body.transfer-mode .search-input { border-color: #f59e0b; }
+body.transfer-mode .pos-top-bar { box-shadow: 0 2px 0 #f59e0b; }

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transferencia #{{ order.id }} - {{ local_profile.name }}</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f0f0f0; color: #222; padding: 18px; }
+    .ticket { width: 100%; max-width: 760px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+    .store-head { text-align: center; border-bottom: 2px solid #222; padding-bottom: 10px; margin-bottom: 14px; }
+    .store-head h1 { font-size: 1.35rem; margin-bottom: 4px; }
+    .store-head .store-id { font-size: .95rem; color: #555; }
+    .order-title { text-align: center; font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; }
+    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; font-size: .88rem; margin-bottom: 14px; }
+    .meta .label { font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: 8px; }
+    th, td { border: 1px solid #bbb; padding: 5px 6px; text-align: left; }
+    th { background: #eee; font-size: .75rem; text-transform: uppercase; }
+    td.num, th.num { text-align: right; }
+    td.center, th.center { text-align: center; }
+    tfoot td { font-weight: 700; }
+    .skipped { color: #a61b1b; }
+    .transferred { color: #1e6b3a; }
+    .actions { text-align: center; margin: 18px auto 0; }
+    .btn { padding: 10px 22px; border: none; border-radius: 6px; background: #b45309; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+    @media print {
+        body { background: #fff; padding: 0; }
+        .ticket { box-shadow: none; border-radius: 0; max-width: none; padding: 6mm; }
+        .actions { display: none; }
+    }
+</style>
+</head>
+<body>
+<div class="ticket">
+    <div class="store-head">
+        <h1>{{ local_profile.name }}</h1>
+        <div class="store-id">ID: {{ local_profile.id }}</div>
+    </div>
+
+    <div class="order-title">ORDEN DE TRANSFERENCIA #{{ order.id }}</div>
+
+    <div class="meta">
+        <div><span class="label">Fecha:</span> {{ order.date_created|date:"Y-m-d H:i" }}</div>
+        <div><span class="label">Estado:</span> {{ order.get_status_display }}</div>
+        <div><span class="label">Origen:</span> {{ source_profile.name }} ({{ source_profile.id }})</div>
+        <div><span class="label">Destino:</span> {{ target_profile.name }} ({{ target_profile.id }})</div>
+        <div><span class="label">Creado por:</span> {{ order.created_by|default:"-" }}</div>
+        <div><span class="label">Dirección:</span> {{ order.get_direction_display }}</div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Producto</th>
+                <th>Código</th>
+                <th class="center">Cant.</th>
+                <th class="num">Costo</th>
+                <th class="center">Estado</th>
+                <th>Motivo</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for line in lines %}
+            <tr>
+                <td>{{ line.name|default:line.target_product_name }}</td>
+                <td>{{ line.barcode }}</td>
+                <td class="center">{{ line.quantity }}</td>
+                <td class="num">${{ line.cost|floatformat:2 }}</td>
+                <td class="center">
+                    {% if line.status == 'transferred' %}
+                        <span class="transferred">Transferido</span>
+                    {% else %}
+                        <span class="skipped">Omitido</span>
+                    {% endif %}
+                </td>
+                <td>{{ line.reason|default:"" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="center">Sin lineas</td></tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="4">Transferidas: {{ report.transferred_lines|default:order.total_items }} linea(s) · {{ report.transferred_units|default:order.total_units }} unidad(es)</td>
+                <td colspan="2" class="num">Total costo: ${{ order.total_cost|floatformat:2 }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="actions">
+        <button class="btn" onclick="window.print()">🖶 Imprimir</button>
+    </div>
+</div>
+{% if auto_print %}
+<script>
+window.addEventListener('load', function() { setTimeout(function() { window.print(); }, 300); });
+</script>
+{% endif %}
+</body>
+</html>

@@ -1298,6 +1298,38 @@ class Alarm(models.Model):
         ordering = ['-created_at']
 
 
+class StoreProfile(models.Model):
+    """Per-instance store data (single row, pk=1)."""
+    store_id = models.CharField(max_length=100, blank=True, default='', verbose_name='Store ID')
+    name = models.CharField(max_length=200, blank=True, default='', verbose_name='Store Name')
+    address = models.CharField(max_length=300, blank=True, default='', verbose_name='Address')
+    admin_name = models.CharField(max_length=200, blank=True, default='', verbose_name='General Admin Name')
+    phone = models.CharField(max_length=100, blank=True, default='', verbose_name='Phone')
+    last_updated = models.DateTimeField(auto_now=True, verbose_name='Last Updated')
+
+    def __str__(self):
+        return self.name or self.store_id or 'Store Profile'
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj = cls.objects.filter(pk=1).first()
+        if obj is None:
+            obj = cls.objects.create(
+                pk=1,
+                store_id=getattr(settings, 'INSTANCE_ID', '') or '',
+                name=getattr(settings, 'STORE_NAME', '') or 'Ferreteria Leon',
+            )
+        return obj
+
+    class Meta:
+        verbose_name = 'Store Profile'
+        verbose_name_plural = 'Store Profile'
+
+
 class TransferOrder(models.Model):
     """Inter-instance product transfer order (outgoing on source, incoming on target)."""
     DIRECTION_CHOICES = [

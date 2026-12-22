@@ -19,6 +19,7 @@ from django.utils import timezone
 from im.models import (
     InventoryUnit,
     Product,
+    StoreProfile,
     TransferOrder,
     TransferOrderItem,
 )
@@ -52,14 +53,38 @@ def names_match(source_name, target_name):
     return bool(src_tokens & tgt_tokens)
 
 
+def store_profile_dict():
+    """Return this instance's store profile (DB config with env fallbacks)."""
+    profile = StoreProfile.load()
+    fallback_id = getattr(settings, 'INSTANCE_ID', '') or ''
+    fallback_name = getattr(settings, 'STORE_NAME', '') or ''
+    store_id = (profile.store_id or fallback_id or profile.name or 'instance').strip()
+    name = (profile.name or fallback_name or store_id).strip()
+    return {
+        'id': store_id[:100],
+        'name': name[:200],
+        'address': (profile.address or '').strip()[:300],
+        'admin_name': (profile.admin_name or '').strip()[:200],
+        'phone': (profile.phone or '').strip()[:100],
+    }
+
+
+def sanitize_profile(raw, fallback_id='', fallback_name=''):
+    raw = raw if isinstance(raw, dict) else {}
+    store_id = str(raw.get('id') or raw.get('store_id') or fallback_id or 'unknown')[:100]
+    name = str(raw.get('name') or fallback_name or store_id)[:200]
+    return {
+        'id': store_id,
+        'name': name,
+        'address': str(raw.get('address') or '')[:300],
+        'admin_name': str(raw.get('admin_name') or '')[:200],
+        'phone': str(raw.get('phone') or '')[:100],
+    }
+
+
 def instance_identity():
-    instance_id = getattr(settings, 'INSTANCE_ID', '') or ''
-    store_name = getattr(settings, 'STORE_NAME', '') or ''
-    if not instance_id:
-        instance_id = store_name or 'instance'
-    if not store_name:
-        store_name = instance_id
-    return instance_id, store_name
+    profile = store_profile_dict()
+    return profile['id'], profile['name']
 
 
 def _clean_line(raw):
@@ -135,7 +160,8 @@ def _serialize_line(result):
 
 def preflight_transfer(payload):
     """Validate items against the local database without changing anything."""
-    local_id, local_name = instance_identity()
+    local_profile = store_profile_dict()
+    local_id, local_name = local_profile['id'], local_profile['name']
     items = payload.get('items') if isinstance(payload, dict) else None
     if not isinstance(items, list) or not items:
         raise TransferError('No items received')
@@ -146,6 +172,7 @@ def preflight_transfer(payload):
         'success': True,
         'instance_id': local_id,
         'instance_name': local_name,
+        'profile': local_profile,
         'transfer_id': str(payload.get('transfer_id') or ''),
         'items': serialized,
         'accepted': accepted,
@@ -190,7 +217,8 @@ def _create_ready_units(product, quantity, cost, order_item, has_iva):
 @transaction.atomic
 def apply_incoming_transfer(payload):
     """Apply a transfer on the target instance (idempotent by transfer UUID)."""
-    local_id, local_name = instance_identity()
+    local_profile = store_profile_dict()
+    local_id, local_name = local_profile['id'], local_profile['name']
     if not isinstance(payload, dict):
         raise TransferError('Invalid payload')
 
@@ -206,6 +234,7 @@ def apply_incoming_transfer(payload):
             'duplicate': True,
             'instance_id': local_id,
             'instance_name': local_name,
+            'profile': local_profile,
             'transfer_id': str(transfer_uuid),
             'order_id': existing.id,
             'report': existing.report,
@@ -217,6 +246,11 @@ def apply_incoming_transfer(payload):
 
     source_instance = str(payload.get('source_instance') or 'unknown')[:100]
     source_name = str(payload.get('source_name') or source_instance)[:200]
+    source_profile = sanitize_profile(
+        payload.get('source_profile'), source_instance, source_name
+    )
+    source_instance = source_profile['id']
+    source_name = source_profile['name']
     created_by = str(payload.get('created_by') or '')[:150]
 
     order = TransferOrder.objects.create(
@@ -311,6 +345,8 @@ def apply_incoming_transfer(payload):
         'source_name': source_name,
         'target_instance': local_id,
         'target_name': local_name,
+        'source_profile': source_profile,
+        'target_profile': local_profile,
         'date': now_iso,
         'lines': report_lines,
         'transferred_lines': transferred_lines,
@@ -332,6 +368,7 @@ def apply_incoming_transfer(payload):
         'duplicate': False,
         'instance_id': local_id,
         'instance_name': local_name,
+        'profile': local_profile,
         'transfer_id': str(transfer_uuid),
         'order_id': order.id,
         'report': report,
@@ -375,6 +412,18 @@ def _post_peer(path, payload):
         raise TransferError(f'Could not reach peer instance: {exc}')
 
 
+def fetch_peer_profile():
+    """Ask the peer instance for its store profile."""
+    response = _post_peer('/im/api/transfer/info/', {})
+    if not response.get('success'):
+        raise TransferError(response.get('error') or 'Peer info failed')
+    return sanitize_profile(
+        response.get('profile'),
+        response.get('instance_id') or '',
+        response.get('instance_name') or '',
+    )
+
+
 @transaction.atomic
 def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash',
                               wallet_discount=Decimal('0'), has_client_id=False):
@@ -395,7 +444,8 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
             raise ValueError(f'Insufficient stock for {product.compose_name}')
         resolved.append((product, quantity))
 
-    source_instance, source_name = instance_identity()
+    local_profile = store_profile_dict()
+    source_instance, source_name = local_profile['id'], local_profile['name']
     transfer_uuid = uuid.uuid4()
     payload_items = [{
         'barcode': product.barcode,
@@ -408,6 +458,7 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
         'transfer_id': str(transfer_uuid),
         'source_instance': source_instance,
         'source_name': source_name,
+        'source_profile': local_profile,
         'created_by': str(user) if user is not None else '',
         'items': payload_items,
     }
@@ -424,6 +475,11 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
     report_lines = report.get('lines') or []
     if len(report_lines) != len(resolved):
         raise TransferError('Peer returned an unexpected transfer report')
+    target_profile = sanitize_profile(
+        received.get('profile') or report.get('target_profile'),
+        received.get('instance_id') or report.get('target_instance') or 'peer',
+        received.get('instance_name') or report.get('target_name') or '',
+    )
 
     transferred = []
     line_results = []
@@ -487,8 +543,8 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
         status='completed',
         source_instance=source_instance,
         source_name=source_name,
-        target_instance=received.get('instance_id') or report.get('target_instance') or 'peer',
-        target_name=received.get('instance_name') or report.get('target_name') or '',
+        target_instance=target_profile['id'],
+        target_name=target_profile['name'],
         created_by=str(user) if user is not None else '',
         sale=sale,
         total_items=len(transferred),
@@ -512,6 +568,12 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
     # Keep the source report consistent with what was actually transferred locally.
     final_report = dict(report)
     final_report['lines'] = line_results
+    final_report['source_instance'] = source_instance
+    final_report['source_name'] = source_name
+    final_report['target_instance'] = target_profile['id']
+    final_report['target_name'] = target_profile['name']
+    final_report['source_profile'] = local_profile
+    final_report['target_profile'] = target_profile
     final_report['transferred_lines'] = len(transferred)
     final_report['transferred_units'] = total_quantity
     final_report['skipped_lines'] = len(line_results) - len(transferred)

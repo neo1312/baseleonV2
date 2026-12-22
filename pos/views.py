@@ -23,7 +23,19 @@ from django.db import connection, transaction
 from crm.decorators import role_required, user_has_role
 from pos.models import PrintJob
 from pos import printing
-from im.transfer_service import TransferError, execute_outgoing_transfer
+from im.transfer_service import (
+    TransferError,
+    execute_outgoing_transfer,
+    fetch_peer_profile,
+    store_profile_dict,
+)
+
+
+def _store_name():
+    try:
+        return store_profile_dict()['name']
+    except Exception:
+        return getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
 
 def _get_pos_context(request):
     """Shared helper to build POS context data."""
@@ -168,6 +180,26 @@ def pos_index_touch(request):
         **_get_pos_context(request),
     }
     return render(request, 'pos/index_touch.html', context)
+
+
+@login_required(login_url='/login/')
+def transfer_info(request):
+    """Admin-only: store profile for this instance and the peer instance."""
+    if not user_has_role(request.user, 'Admin'):
+        return JsonResponse({'error': 'Transfer is only available to Admin users'}, status=403)
+    source = store_profile_dict()
+    target = None
+    target_error = ''
+    try:
+        target = fetch_peer_profile()
+    except TransferError as exc:
+        target_error = str(exc)
+    return JsonResponse({
+        'success': True,
+        'source': source,
+        'target': target,
+        'target_error': target_error,
+    })
 
 def _norm_text(s):
     """Normalize text for search: lowercase + strip accents."""
@@ -1245,7 +1277,7 @@ def print_ping(request):
         return JsonResponse({'error': 'unauthorized'}, status=401)
     return JsonResponse({
         'ok': True,
-        'store': getattr(settings, 'STORE_NAME', 'Ferreteria Leon'),
+        'store': _store_name(),
     })
 
 
@@ -1281,7 +1313,7 @@ def fail_print_job(request, job_id):
 def label_page(request):
     """Page to generate a barcode label sheet PDF."""
     return render(request, 'pos/label.html', {
-        'store_name': getattr(settings, 'STORE_NAME', 'Ferreteria Leon'),
+        'store_name': _store_name(),
     })
 
 
@@ -1324,7 +1356,7 @@ def label_pdf(request):
 def ticket_page(request):
     """Page to reprint a ticket by ID (sale / quote / devolution)."""
     return render(request, 'pos/ticket.html', {
-        'store_name': getattr(settings, 'STORE_NAME', 'Ferreteria Leon'),
+        'store_name': _store_name(),
     })
 
 
@@ -1337,7 +1369,7 @@ def ticket_preview(request):
     if ticket_type not in printing.TICKET_LABELS:
         return JsonResponse({'error': 'invalid ticket_type'}, status=400)
 
-    store_name = getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
+    store_name = _store_name()
     try:
         data = _ticket_json_for(ticket_type, int(sale_id))
     except (Sale.DoesNotExist, Quote.DoesNotExist, Devolution.DoesNotExist):
@@ -1360,7 +1392,7 @@ def ticket_pdf(request):
     if ticket_type not in printing.TICKET_LABELS:
         return JsonResponse({'error': 'invalid ticket_type'}, status=400)
 
-    store_name = getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
+    store_name = _store_name()
     try:
         data = _ticket_json_for(ticket_type, int(sale_id))
     except (Sale.DoesNotExist, Quote.DoesNotExist, Devolution.DoesNotExist):
@@ -1408,7 +1440,7 @@ def ticket_consolidated_preview(request):
             status=404,
         )
 
-    store_name = getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
+    store_name = _store_name()
     return JsonResponse({
         'success': True,
         'preview': printing.format_consolidated_ticket(data, store_name),
@@ -1445,7 +1477,7 @@ def ticket_consolidated_pdf(request):
             status=404,
         )
 
-    store_name = getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
+    store_name = _store_name()
     try:
         buf = printing.generate_consolidated_ticket_pdf(data, store_name)
     except Exception as e:

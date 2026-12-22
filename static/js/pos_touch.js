@@ -6,6 +6,8 @@
 // --- STATE ---
 let cart = {};
 let saleType = 'menudeo';
+let transferInfoCache = null;
+let lastTransferOrderId = null;
 let clientId = null;
 let clientName = null;
 let clientWallet = 0;
@@ -838,17 +840,26 @@ function closeSettings() {
 }
 
 function saveSettings() {
-  saleType = $('#sale-type-select').value;
+  const selectedType = $('#sale-type-select').value;
   const sel = $('#client-select');
   clientId = sel.value || null;
   const opt = sel.options[sel.selectedIndex];
   clientName = opt ? opt.text : 'General';
   clientWallet = parseFloat(opt?.dataset?.wallet) || 0;
-  if (!saleType) { showToast('Select a sale type', 'warning'); return; }
-  closeSettings();
-  repriceCart();
-  syncSaleTypeButtons();
-  activateSale();
+  if (!selectedType) { showToast('Select a sale type', 'warning'); return; }
+  const startSale = () => {
+    closeSettings();
+    saleType = selectedType;
+    repriceCart();
+    syncSaleTypeButtons();
+    applyTransferVisual();
+    activateSale();
+  };
+  if (selectedType === 'transfer' && saleType !== 'transfer') {
+    requestTransferMode(startSale);
+  } else {
+    startSale();
+  }
 }
 
 function updateSaleTypeDisplay() {
@@ -1277,6 +1288,7 @@ function escapeHtml(value) {
 function showTransferReport(data) {
   const report = data.transfer_report || {};
   const orderId = report.local_order_id || data.transfer_order_id || '-';
+  lastTransferOrderId = orderId !== '-' ? orderId : null;
   const sourceLabel = report.source_name || report.source_instance || 'Origen';
   const targetLabel = report.target_name || report.target_instance || 'Destino';
   $('#transfer-report-summary').textContent =
@@ -1284,6 +1296,24 @@ function showTransferReport(data) {
     ' · ' + (report.transferred_lines || 0) + ' linea(s), ' +
     (report.transferred_units || 0) + ' unidad(es) · Costo total: $' +
     Number(report.total_cost || 0).toFixed(2);
+
+  const storesEl = $('#transfer-report-stores');
+  if (storesEl) {
+    const src = report.source_profile || { id: report.source_instance || '', name: report.source_name || '' };
+    const tgt = report.target_profile || { id: report.target_instance || '', name: report.target_name || '' };
+    const card = (title, p) => {
+      const lines = [
+        '<strong>' + title + '</strong>',
+        escapeHtml((p.id || '') + ' - ' + (p.name || '')),
+        p.address ? 'Dir: ' + escapeHtml(p.address) : '',
+        p.admin_name ? 'Admin: ' + escapeHtml(p.admin_name) : '',
+        p.phone ? 'Tel: ' + escapeHtml(p.phone) : '',
+      ].filter(Boolean);
+      return '<div style="border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;line-height:1.45;">' +
+        lines.join('<br>') + '</div>';
+    };
+    storesEl.innerHTML = card('Origen', src) + card('Destino', tgt);
+  }
 
   const body = $('#transfer-report-body');
   const lines = report.lines || [];
@@ -1305,6 +1335,11 @@ function showTransferReport(data) {
     }).join('');
   }
   $('#transfer-report-modal').classList.add('show');
+}
+
+function printTransferReport() {
+  if (!lastTransferOrderId) { showToast('No hay orden para imprimir', 'warning'); return; }
+  window.open('/im/transfer/' + lastTransferOrderId + '/ticket/?print=1', '_blank');
 }
 
 function closeTransferReport() {
@@ -1655,9 +1690,75 @@ function setSaleType(type) {
   if (saleStarted) updateSaleTypeDisplay();
   repriceCart();
   syncSaleTypeButtons();
+  applyTransferVisual();
   syncCartToSession();
   const labels = { menudeo: 'Menudeo', mayoreo: 'Mayoreo', transfer: 'Transfer' };
   showToast('Modo: ' + (labels[saleType] || 'Menudeo'), 'info');
+}
+
+function applyTransferVisual() {
+  const active = saleType === 'transfer';
+  document.body.classList.toggle('transfer-mode', active);
+  const banner = document.getElementById('transfer-banner');
+  if (!banner) return;
+  if (!active) {
+    banner.style.display = 'none';
+    return;
+  }
+  const info = transferInfoCache || {};
+  const src = info.source || {};
+  const tgt = info.target || {};
+  const srcText = (src.id || '?') + ' - ' + (src.name || 'Origen');
+  const tgtText = tgt.id ? ((tgt.id || '?') + ' - ' + (tgt.name || 'Destino')) : 'Destino no disponible';
+  const routeEl = document.getElementById('transfer-banner-route');
+  const contactEl = document.getElementById('transfer-banner-contact');
+  if (routeEl) routeEl.textContent = 'Origen: ' + srcText + ' → Destino: ' + tgtText;
+  if (contactEl) {
+    const contact = [];
+    if (src.admin_name) contact.push('Admin origen: ' + src.admin_name);
+    if (src.phone) contact.push('Tel: ' + src.phone);
+    if (tgt.admin_name) contact.push('Admin destino: ' + tgt.admin_name);
+    if (tgt.phone) contact.push('Tel destino: ' + tgt.phone);
+    contactEl.textContent = contact.join(' · ');
+  }
+  banner.style.display = 'flex';
+}
+
+function requestTransferMode(onConfirm) {
+  const proceed = (data) => {
+    transferInfoCache = data || {};
+    const src = data.source || {};
+    const tgt = data.target || null;
+    const srcText = (src.id || '?') + ' - ' + (src.name || 'Origen');
+    let msg = '⚠️ YOU ARE ABOUT TO TRANSFER PRODUCTS\n\nOrigen: ' + srcText;
+    if (tgt) {
+      msg += '\nDestino: ' + (tgt.id || '?') + ' - ' + (tgt.name || 'Destino');
+    } else {
+      msg += '\nDestino: no disponible' + (data.target_error ? ' (' + data.target_error + ')' : '');
+    }
+    if (src.admin_name || src.phone) {
+      msg += '\nAdmin origen: ' + (src.admin_name || '-') + (src.phone ? ' · Tel: ' + src.phone : '');
+    }
+    if (tgt && (tgt.admin_name || tgt.phone)) {
+      msg += '\nAdmin destino: ' + (tgt.admin_name || '-') + (tgt.phone ? ' · Tel: ' + tgt.phone : '');
+    }
+    if (src.address) msg += '\nDirección origen: ' + src.address;
+    if (tgt && tgt.address) msg += '\nDirección destino: ' + tgt.address;
+    msg += '\n\n¿Continuar?';
+    showConfirm(msg, () => {
+      if (onConfirm) onConfirm();
+    });
+  };
+  fetch('/pos/transfer-info/', { headers: { 'Accept': 'application/json' } })
+    .then(r => r.json())
+    .then(data => {
+      if (!data || !data.success) {
+        showToast('Error: ' + ((data && data.error) || 'No se pudo cargar la transferencia'), 'error');
+        return;
+      }
+      proceed(data);
+    })
+    .catch(() => proceed({ source: {}, target: null, target_error: 'Sin conexión' }));
 }
 
 function initSaleTypeButtons() {
@@ -1670,10 +1771,15 @@ function initSaleTypeButtons() {
   const trBtn = $('#toggleTransferBtn');
   if (trBtn) {
     trBtn.addEventListener('click', function () {
-      setSaleType(saleType === 'transfer' ? 'menudeo' : 'transfer');
+      if (saleType === 'transfer') {
+        setSaleType('menudeo');
+      } else {
+        requestTransferMode(() => setSaleType('transfer'));
+      }
     });
   }
   syncSaleTypeButtons();
+  applyTransferVisual();
 }
 
 // ==================== CONNECTION MONITOR ====================

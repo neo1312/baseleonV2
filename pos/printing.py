@@ -94,10 +94,18 @@ def _encode(text):
     return text.encode('cp437', errors='replace')
 
 
+def _default_store_name():
+    try:
+        from im.transfer_service import store_profile_dict
+        return store_profile_dict()['name']
+    except Exception:
+        return getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
+
+
 def build_ticket_bytes(sale_data, ticket_type='sale', store_name=None):
     """Return the full ESC/POS byte stream for a ticket."""
     if store_name is None:
-        store_name = getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
+        store_name = _default_store_name()
     text = format_ticket(sale_data, store_name, ticket_type)
     # This printer has no auto-cutter: finish with paper feed only.
     return INIT + ALIGN_LEFT + _encode(text) + b'\n\n\n'
@@ -143,7 +151,7 @@ def format_consolidated_ticket(sale_data, store_name):
 def build_consolidated_ticket_bytes(sale_data, store_name=None):
     """Return the ESC/POS byte stream for a consolidated ticket."""
     if store_name is None:
-        store_name = getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
+        store_name = _default_store_name()
     text = format_consolidated_ticket(sale_data, store_name)
     return INIT + ALIGN_LEFT + _encode(text) + b'\n\n\n'
 

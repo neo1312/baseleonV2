@@ -368,6 +368,20 @@ def transfer_order_detail_json(request, order_id):
     else:
         direction_label = 'OUTGOING'
         counterpart = order.target_name or order.target_instance or '-'
+    source_profile = report.get('source_profile') or {
+        'id': order.source_instance or '-',
+        'name': order.source_name or '-',
+        'address': '',
+        'admin_name': '',
+        'phone': '',
+    }
+    target_profile = report.get('target_profile') or {
+        'id': order.target_instance or '-',
+        'name': order.target_name or '-',
+        'address': '',
+        'admin_name': '',
+        'phone': '',
+    }
     return JsonResponse({
         'id': order.id,
         'uuid': str(order.uuid),
@@ -386,6 +400,8 @@ def transfer_order_detail_json(request, order_id):
         'total_cost': float(order.total_cost or 0),
         'transferred_lines': report.get('transferred_lines', order.total_items),
         'skipped_lines': report.get('skipped_lines', 0),
+        'source_profile': source_profile,
+        'target_profile': target_profile,
         'lines': lines,
     })
 

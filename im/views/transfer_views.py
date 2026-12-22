@@ -4,13 +4,17 @@ import json
 import logging
 
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, render
 from django.views.decorators.csrf import csrf_exempt
 
+from im.models import TransferOrder
 from im.transfer_service import (
     TransferError,
     apply_incoming_transfer,
     preflight_transfer,
+    store_profile_dict,
 )
 
 logger = logging.getLogger(__name__)
@@ -31,6 +35,21 @@ def _parse_json_body(request):
     except (ValueError, UnicodeDecodeError):
         return None
     return data if isinstance(data, dict) else None
+
+
+@csrf_exempt
+def transfer_info_api(request):
+    if request.method not in ('GET', 'POST'):
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    if not _token_ok(request):
+        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+    profile = store_profile_dict()
+    return JsonResponse({
+        'success': True,
+        'instance_id': profile['id'],
+        'instance_name': profile['name'],
+        'profile': profile,
+    })
 
 
 @csrf_exempt
@@ -67,3 +86,46 @@ def transfer_receive_api(request):
     except Exception:
         logger.exception('Transfer receive failed')
         return JsonResponse({'error': 'Internal server error'}, status=500)
+
+
+@login_required(login_url='/login/')
+def transfer_ticket_page(request, order_id):
+    """Printable transfer order ticket (header shows only store name + ID)."""
+    order = get_object_or_404(TransferOrder, id=order_id)
+    report = order.report or {}
+    lines = report.get('lines') or []
+    if not lines:
+        lines = [{
+            'barcode': item.barcode,
+            'name': item.product_name,
+            'target_product_name': item.target_product_name,
+            'quantity': item.quantity,
+            'cost': float(item.cost or 0),
+            'status': item.status,
+            'reason': item.reason,
+            'line_total': float(item.line_total or 0),
+        } for item in order.items.all()]
+    local_profile = store_profile_dict()
+    source_profile = report.get('source_profile') or {
+        'id': order.source_instance,
+        'name': order.source_name,
+        'address': '',
+        'admin_name': '',
+        'phone': '',
+    }
+    target_profile = report.get('target_profile') or {
+        'id': order.target_instance,
+        'name': order.target_name,
+        'address': '',
+        'admin_name': '',
+        'phone': '',
+    }
+    return render(request, 'transfer/ticket.html', {
+        'order': order,
+        'lines': lines,
+        'local_profile': local_profile,
+        'source_profile': source_profile,
+        'target_profile': target_profile,
+        'report': report,
+        'auto_print': request.GET.get('print') == '1',
+    })

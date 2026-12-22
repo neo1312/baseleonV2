@@ -9,7 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{{ title }} · Touch</title>
-    <link rel="stylesheet" href="{% static 'css/pos_touch.css' %}?v=13">
+    <link rel="stylesheet" href="{% static 'css/pos_touch.css' %}?v=14">
 </head>
 <body class="pos-touch">
     <div id="toast-container"></div>
@@ -17,6 +17,13 @@
 
     <div id="loading-overlay" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(255,255,255,0.7);align-items:center;justify-content:center;">
         <div style="font-size:40px;animation:pulse 1s infinite;">⏳</div>
+    </div>
+
+    <!-- TRANSFER WARNING BANNER -->
+    <div id="transfer-banner" class="transfer-banner" style="display:none;">
+        <span class="transfer-banner-title">⚠️ MODO TRANSFERENCIA</span>
+        <span id="transfer-banner-route"></span>
+        <span id="transfer-banner-contact"></span>
     </div>
 
     <!-- TOP BAR -->
@@ -188,7 +195,7 @@
     <div id="confirm-modal" class="touch-modal">
         <div class="touch-modal-content" style="max-width:380px;">
             <h2>Confirm</h2>
-            <p style="font-size:18px;text-align:center;padding:16px 0;" id="confirm-message"></p>
+            <p style="font-size:18px;text-align:center;padding:16px 0;white-space:pre-line;" id="confirm-message"></p>
             <div class="modal-actions">
                 <button class="modal-btn secondary" id="confirm-no">No</button>
                 <button class="modal-btn primary" id="confirm-yes">Yes</button>
@@ -227,6 +234,7 @@
     <div id="transfer-report-modal" class="touch-modal">
         <div class="touch-modal-content" style="max-width:780px;">
             <h2 style="margin-bottom:8px;">🏷️ Reporte de Transferencia</h2>
+            <div id="transfer-report-stores" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;font-size:13px;"></div>
             <p id="transfer-report-summary" style="font-size:15px;color:var(--text-muted);margin-bottom:12px;"></p>
             <div style="max-height:360px;overflow-y:auto;border:1px solid #ddd;border-radius:8px;">
                 <table style="width:100%;font-size:14px;border-collapse:collapse;">
@@ -244,6 +252,7 @@
                 </table>
             </div>
             <div class="modal-actions">
+                <button class="modal-btn secondary" onclick="printTransferReport()">🖶 Imprimir</button>
                 <button class="modal-btn primary" onclick="closeTransferReport()">Cerrar</button>
             </div>
         </div>
@@ -266,6 +275,6 @@
     const DISPLAY_SESSION_KEY = '{{ session_key|escapejs }}';
     </script>
     <script src="{% static 'js/pos_net.js' %}?v=1"></script>
-    <script src="{% static 'js/pos_touch.js' %}?v=17"></script>
+    <script src="{% static 'js/pos_touch.js' %}?v=18"></script>
 </body>
 </html>

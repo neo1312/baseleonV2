@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils import timezone
-from im.models import Product, Category, Cost, Margin, Brand, InventoryUnit, ABCConfiguration, ProductABCMetrics, ForecastConfiguration, DemandForecast, ProductProvider, ProductGroup, InventoryAudit, AuditItem, AdjustmentTransaction, DespieceConfig, DespieceLog, AlarmConfig, Alarm, TransferOrder, TransferOrderItem
+from im.models import Product, Category, Cost, Margin, Brand, InventoryUnit, ABCConfiguration, ProductABCMetrics, ForecastConfiguration, DemandForecast, ProductProvider, ProductGroup, InventoryAudit, AuditItem, AdjustmentTransaction, DespieceConfig, DespieceLog, AlarmConfig, Alarm, StoreProfile, TransferOrder, TransferOrderItem
 from import_export import resources
 from import_export.admin import ImportExportModelAdmin
 
@@ -633,6 +633,18 @@ class DespieceConfigAdmin(admin.ModelAdmin):
 
 admin.site.register(AlarmConfig)
 admin.site.register(Alarm)
+
+
+@admin.register(StoreProfile)
+class StoreProfileAdmin(admin.ModelAdmin):
+    list_display = ('store_id', 'name', 'address', 'admin_name', 'phone', 'last_updated')
+    readonly_fields = ('last_updated',)
+
+    def has_add_permission(self, request):
+        return not StoreProfile.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(TransferOrder)

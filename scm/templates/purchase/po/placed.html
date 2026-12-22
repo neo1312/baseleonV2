@@ -343,6 +343,10 @@
                     <div class="col-md-3"><strong>Creado por:</strong> <span id="trDetailCreatedBy"></span></div>
                     <div class="col-md-3"><strong>Costo total:</strong> <span id="trDetailTotalCost"></span></div>
                 </div>
+                <div class="row mb-3">
+                    <div class="col-md-6" id="trDetailSourceCard"></div>
+                    <div class="col-md-6" id="trDetailTargetCard"></div>
+                </div>
                 <div class="alert alert-light border mb-3">
                     <span id="trDetailSummary"></span>
                 </div>
@@ -359,6 +363,10 @@
                     </thead>
                     <tbody id="trDetailItems"></tbody>
                 </table>
+            </div>
+            <div class="modal-footer">
+                <a id="trDetailPrint" href="#" target="_blank" class="btn btn-primary"><i class="fas fa-print"></i> Imprimir ticket</a>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
             </div>
         </div>
     </div>
@@ -390,6 +398,21 @@ document.querySelectorAll('.btn-view-transfer').forEach(function(btn) {
                 document.getElementById('trDetailSummary').textContent =
                     'Transferidas: ' + order.transferred_lines + ' linea(s) · ' +
                     order.total_units + ' unidad(es) · Omitidas: ' + order.skipped_lines;
+
+                function profileCard(title, p) {
+                    p = p || {};
+                    var rows = [
+                        '<div><strong>' + escapeTransferHtml(title) + '</strong></div>',
+                        '<div>' + escapeTransferHtml((p.id || '') + ' - ' + (p.name || '')) + '</div>',
+                    ];
+                    if (p.address) rows.push('<div><small><strong>Dirección:</strong> ' + escapeTransferHtml(p.address) + '</small></div>');
+                    if (p.admin_name) rows.push('<div><small><strong>Admin:</strong> ' + escapeTransferHtml(p.admin_name) + '</small></div>');
+                    if (p.phone) rows.push('<div><small><strong>Tel:</strong> ' + escapeTransferHtml(p.phone) + '</small></div>');
+                    return '<div class="border rounded p-2" style="font-size:13px;line-height:1.5;">' + rows.join('') + '</div>';
+                }
+                document.getElementById('trDetailSourceCard').innerHTML = profileCard('Origen', order.source_profile);
+                document.getElementById('trDetailTargetCard').innerHTML = profileCard('Destino', order.target_profile);
+                document.getElementById('trDetailPrint').href = '/im/transfer/' + order.id + '/ticket/?print=1';
 
                 var itemsHtml = '';
                 (order.lines || []).forEach(function(item) {
