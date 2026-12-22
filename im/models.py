@@ -5,6 +5,7 @@ from datetime import  timedelta, date
 from django.utils import timezone
 from decimal import Decimal
 import math
+import uuid
 from django.db.models.functions import Lower
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -547,6 +548,14 @@ class InventoryUnit(models.Model):
         null=True,
         blank=True,
         related_name='inventory_units'
+    )
+    transfer_item = models.ForeignKey(
+        'im.TransferOrderItem',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_units',
+        help_text='Incoming transfer line that created this unit'
     )
     
     date_created = models.DateTimeField(blank=True, null=True)
@@ -1287,4 +1296,82 @@ class Alarm(models.Model):
         verbose_name = 'Alarma'
         verbose_name_plural = 'Alarmas'
         ordering = ['-created_at']
+
+
+class TransferOrder(models.Model):
+    """Inter-instance product transfer order (outgoing on source, incoming on target)."""
+    DIRECTION_CHOICES = [
+        ('outgoing', 'Outgoing'),
+        ('incoming', 'Incoming'),
+    ]
+    STATUS_CHOICES = [
+        ('completed', 'Completed'),
+        ('failed', 'Failed'),
+    ]
+
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name='Transfer UUID')
+    direction = models.CharField(max_length=10, choices=DIRECTION_CHOICES, verbose_name='Direction')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='completed', verbose_name='Status')
+    source_instance = models.CharField(max_length=100, blank=True, default='', verbose_name='Source Instance ID')
+    source_name = models.CharField(max_length=200, blank=True, default='', verbose_name='Source Instance Name')
+    target_instance = models.CharField(max_length=100, blank=True, default='', verbose_name='Target Instance ID')
+    target_name = models.CharField(max_length=200, blank=True, default='', verbose_name='Target Instance Name')
+    created_by = models.CharField(max_length=150, blank=True, default='', verbose_name='Created By')
+    sale = models.ForeignKey(
+        'crm.Sale', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='transfer_orders', verbose_name='Source Sale'
+    )
+    total_items = models.PositiveIntegerField(default=0, verbose_name='Transferred Lines')
+    total_units = models.PositiveIntegerField(default=0, verbose_name='Transferred Units')
+    total_cost = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('0.00'), verbose_name='Total Cost')
+    report = models.JSONField(default=dict, blank=True, verbose_name='Report')
+    date_created = models.DateTimeField(auto_now_add=True, verbose_name='Date')
+
+    def __str__(self):
+        return f'Transfer {self.uuid} ({self.get_direction_display()})'
+
+    @property
+    def counterpart_label(self):
+        if self.direction == 'incoming':
+            return self.source_name or self.source_instance or 'Unknown source'
+        return self.target_name or self.target_instance or 'Unknown target'
+
+    class Meta:
+        verbose_name = 'Transfer Order'
+        verbose_name_plural = 'Transfer Orders'
+        ordering = ['-date_created']
+
+
+class TransferOrderItem(models.Model):
+    STATUS_CHOICES = [
+        ('transferred', 'Transferred'),
+        ('skipped', 'Skipped'),
+    ]
+
+    order = models.ForeignKey(
+        TransferOrder, on_delete=models.CASCADE, related_name='items', verbose_name='Transfer Order'
+    )
+    barcode = models.CharField(max_length=500, verbose_name='Barcode')
+    product = models.ForeignKey(
+        Product, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='transfer_items', verbose_name='Product'
+    )
+    product_name = models.CharField(max_length=500, blank=True, default='', verbose_name='Product Name')
+    target_product_name = models.CharField(max_length=500, blank=True, default='', verbose_name='Target Product Name')
+    quantity = models.PositiveIntegerField(default=0, verbose_name='Quantity')
+    cost = models.DecimalField(max_digits=14, decimal_places=6, default=Decimal('0.000000'), verbose_name='Unit Cost')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='skipped', verbose_name='Status')
+    reason = models.CharField(max_length=500, blank=True, default='', verbose_name='Reason')
+
+    def __str__(self):
+        return f'{self.barcode} x{self.quantity} ({self.status})'
+
+    @property
+    def line_total(self):
+        return (self.cost or Decimal('0')) * self.quantity
+
+    class Meta:
+        verbose_name = 'Transfer Order Item'
+        verbose_name_plural = 'Transfer Order Items'
+        ordering = ['id']
 

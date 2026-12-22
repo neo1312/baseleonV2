@@ -78,6 +78,7 @@ if [ ! -d /app/baseleonV2/.git ]; then
 fi
 cd /app/baseleonV2
 git pull
+docker network create ferre_internal 2>/dev/null || true
 "
 		for inst in "${SELECTED[@]}"; do
 			port="${inst%%|*}"

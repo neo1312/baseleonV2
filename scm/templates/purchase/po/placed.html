@@ -60,6 +60,7 @@
                     
                     {% if purchase_orders %}
                     <div class="table-fit">
+                        <h5 class="mt-2 mb-2">Purchase Orders</h5>
                         <table class="table table-striped table-hover table-fit">
                              <thead class="table-dark">
                                  <tr>
@@ -136,9 +137,62 @@
                             </tbody>
                         </table>
                     </div>
-                    {% else %}
+                    {% endif %}
+
+                    {% if transfer_orders %}
+                    <div class="table-fit mt-3">
+                        <h5 class="mt-2 mb-2">Transfer Orders</h5>
+                        <table class="table table-striped table-hover table-fit">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Order #</th>
+                                    <th>Type</th>
+                                    <th>Origin / Destination</th>
+                                    <th>Status</th>
+                                    <th>Items</th>
+                                    <th>Units</th>
+                                    <th>Total Cost</th>
+                                    <th>Order Date</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for to in transfer_orders %}
+                                <tr>
+                                    <td><strong>#{{ to.id }}</strong></td>
+                                    <td>
+                                        <span class="badge badge-info">TRANSFER</span>
+                                        {% if to.direction == 'incoming' %}
+                                            <span class="badge badge-success">INCOMING</span>
+                                        {% else %}
+                                            <span class="badge badge-warning">OUTGOING</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if to.direction == 'incoming' %}From:{% else %}To:{% endif %}
+                                        <strong>{{ to.counterpart_label }}</strong>
+                                        <br><small class="text-muted">{{ to.source_instance }} → {{ to.target_instance }}</small>
+                                    </td>
+                                    <td><span class="badge badge-pill badge-secondary">{{ to.get_status_display|upper }}</span></td>
+                                    <td><span class="badge badge-secondary">{{ to.total_items }} items</span></td>
+                                    <td><span class="badge badge-secondary">{{ to.total_units }} units</span></td>
+                                    <td class="text-end"><strong>${{ to.total_cost|floatformat:2 }}</strong></td>
+                                    <td>{{ to.date_created|date:"M d, Y H:i" }}</td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-info btn-view-transfer" data-order-id="{{ to.id }}" title="Ver detalle">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+
+                    {% if not purchase_orders and not transfer_orders %}
                     <div class="alert alert-info">
-                        <i class="fas fa-info-circle"></i> No active purchase orders.
+                        <i class="fas fa-info-circle"></i> No active orders.
                         <a href="{% url 'scm:po_instant_create' %}" class="alert-link">Create one now</a>
                     </div>
                     {% endif %}
@@ -267,6 +321,95 @@
         </div>
     </div>
 </div>
+
+<!-- Transfer Order Detail Modal -->
+<div class="modal fade" id="transferDetailModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="fas fa-exchange-alt"></i> Detalle de Transferencia</h5>
+                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Orden #:</strong> <span id="trDetailId"></span></div>
+                    <div class="col-md-3"><strong>Tipo:</strong> <span id="trDetailDirection"></span></div>
+                    <div class="col-md-3"><strong>Estado:</strong> <span id="trDetailStatus"></span></div>
+                    <div class="col-md-3"><strong>Fecha:</strong> <span id="trDetailDate"></span></div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Origen:</strong> <span id="trDetailSource"></span></div>
+                    <div class="col-md-3"><strong>Destino:</strong> <span id="trDetailTarget"></span></div>
+                    <div class="col-md-3"><strong>Creado por:</strong> <span id="trDetailCreatedBy"></span></div>
+                    <div class="col-md-3"><strong>Costo total:</strong> <span id="trDetailTotalCost"></span></div>
+                </div>
+                <div class="alert alert-light border mb-3">
+                    <span id="trDetailSummary"></span>
+                </div>
+                <table class="table table-sm table-bordered">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Producto</th>
+                            <th>Código</th>
+                            <th class="text-center">Cant.</th>
+                            <th class="text-right">Costo Unit.</th>
+                            <th class="text-center">Estado</th>
+                            <th>Motivo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trDetailItems"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function escapeTransferHtml(value) {
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+document.querySelectorAll('.btn-view-transfer').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        var orderId = this.getAttribute('data-order-id');
+        fetch('/po/transfer-detail-json/' + orderId + '/')
+            .then(function(r) { return r.json(); })
+            .then(function(order) {
+                document.getElementById('trDetailId').textContent = '#' + order.id;
+                document.getElementById('trDetailDirection').textContent = order.direction_label;
+                document.getElementById('trDetailStatus').textContent = order.status;
+                document.getElementById('trDetailDate').textContent = order.date;
+                document.getElementById('trDetailSource').textContent = order.source + ' (' + order.source_instance + ')';
+                document.getElementById('trDetailTarget').textContent = order.target + ' (' + order.target_instance + ')';
+                document.getElementById('trDetailCreatedBy').textContent = order.created_by;
+                document.getElementById('trDetailTotalCost').textContent = '$' + Number(order.total_cost || 0).toFixed(2);
+                document.getElementById('trDetailSummary').textContent =
+                    'Transferidas: ' + order.transferred_lines + ' linea(s) · ' +
+                    order.total_units + ' unidad(es) · Omitidas: ' + order.skipped_lines;
+
+                var itemsHtml = '';
+                (order.lines || []).forEach(function(item) {
+                    var ok = item.status === 'transferred';
+                    itemsHtml += '<tr>' +
+                        '<td>' + escapeTransferHtml(item.name || item.target_product_name || '') + '</td>' +
+                        '<td>' + escapeTransferHtml(item.barcode || '') + '</td>' +
+                        '<td class="text-center">' + escapeTransferHtml(item.quantity) + '</td>' +
+                        '<td class="text-right">$' + Number(item.cost || 0).toFixed(2) + '</td>' +
+                        '<td class="text-center"><span class="badge ' + (ok ? 'badge-success' : 'badge-danger') + '">' +
+                            (ok ? 'Transferido' : 'Omitido') + '</span></td>' +
+                        '<td>' + escapeTransferHtml(item.reason || '') + '</td>' +
+                        '</tr>';
+                });
+                document.getElementById('trDetailItems').innerHTML = itemsHtml;
+                $('#transferDetailModal').modal('show');
+            });
+    });
+});
+</script>
 
 <script>
 document.querySelectorAll('.btn-view-po').forEach(function(btn) {

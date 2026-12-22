@@ -12,7 +12,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv("SECRET_KEY")
 DEBUG =  os.getenv("DEBUG") == "True"
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "").split(",")
+ALLOWED_HOSTS = [h for h in os.getenv("ALLOWED_HOSTS", "").split(",") if h]
+# Internal Docker network aliases used for inter-instance transfer API calls.
+for _internal_host in ('sistema1', 'sistema2'):
+    if _internal_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_internal_host)
 
 # CSRF & Security settings
 CSRF_TRUSTED_ORIGINS = os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if os.getenv("CSRF_TRUSTED_ORIGINS") else []
@@ -138,6 +142,16 @@ STORE_NAME = os.getenv('STORE_NAME', 'Ferreteria Leon')
 PRINT_API_TOKEN = os.getenv('PRINT_API_TOKEN', '')
 # Seconds before a queued job is considered stale.
 PRINT_TTL_SECONDS = int(os.getenv('PRINT_TTL_SECONDS', '300'))
+
+# ─── Inter-instance product transfer ───────────────────────────────
+# Identifier of this instance (e.g. sistema1 / sistema2).
+INSTANCE_ID = os.getenv('INSTANCE_ID', '')
+# Base URL of the peer instance's Django app (internal Docker network).
+PEER_TRANSFER_URL = os.getenv('PEER_TRANSFER_URL', '').rstrip('/')
+# Shared secret sent as X-Transfer-Token between instances.
+TRANSFER_API_TOKEN = os.getenv('TRANSFER_API_TOKEN', '')
+# HTTP timeout (seconds) for peer transfer calls.
+TRANSFER_HTTP_TIMEOUT = int(os.getenv('TRANSFER_HTTP_TIMEOUT', '30'))
 
 # Barcode scanner WebSocket bridge
 CACHES = {

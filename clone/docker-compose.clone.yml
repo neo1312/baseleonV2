@@ -37,6 +37,11 @@ services:
       db:
         condition: service_healthy
     restart: always
+    networks:
+      default: {}
+      ferre_internal:
+        aliases:
+          - sistema2
 
   nginx:
     image: nginx:stable-alpine
@@ -52,3 +57,7 @@ services:
 volumes:
   postgres_clone_data:
   static_clone:
+
+networks:
+  ferre_internal:
+    external: true

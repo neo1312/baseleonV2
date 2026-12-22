@@ -1247,6 +1247,12 @@ function confirmCheckout() {
   .then(data => {
     showLoading(false);
     if (data.success) {
+      if (saleType === 'transfer' && data.transfer_report) {
+        showToast('✅ ' + (data.message || 'Transferencia completada'), 'success');
+        refreshSearchStock();
+        showTransferReport(data);
+        return;
+      }
       const labels = { sale: 'Sale', devolucion: 'Devolución', cotizacion: 'Cotización' };
       const label = labels[currentMode] || 'Sale';
       showToast('✅ ' + label + ' #' + data.sale_id + ' completed! $' + data.total, 'success');
@@ -1257,6 +1263,53 @@ function confirmCheckout() {
     } else { showToast('Error: ' + data.error, 'error'); }
   })
   .catch(() => { showLoading(false); showToast('Failed to complete ' + currentMode, 'error'); });
+}
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function showTransferReport(data) {
+  const report = data.transfer_report || {};
+  const orderId = report.local_order_id || data.transfer_order_id || '-';
+  const sourceLabel = report.source_name || report.source_instance || 'Origen';
+  const targetLabel = report.target_name || report.target_instance || 'Destino';
+  $('#transfer-report-summary').textContent =
+    'Orden #' + orderId + ' · ' + sourceLabel + ' → ' + targetLabel +
+    ' · ' + (report.transferred_lines || 0) + ' linea(s), ' +
+    (report.transferred_units || 0) + ' unidad(es) · Costo total: $' +
+    Number(report.total_cost || 0).toFixed(2);
+
+  const body = $('#transfer-report-body');
+  const lines = report.lines || [];
+  if (!lines.length) {
+    body.innerHTML = '<tr><td colspan="6" style="padding:12px;text-align:center;color:#888;">Sin lineas</td></tr>';
+  } else {
+    body.innerHTML = lines.map(line => {
+      const ok = line.status === 'transferred';
+      const color = ok ? '#2a7a4a' : '#c0392b';
+      const label = ok ? 'Transferido' : 'Omitido';
+      return '<tr style="border-top:1px solid #eee;">' +
+        '<td style="padding:8px;">' + escapeHtml(line.name || line.target_product_name || '') + '</td>' +
+        '<td style="padding:8px;">' + escapeHtml(line.barcode || '') + '</td>' +
+        '<td style="padding:8px;text-align:center;">' + escapeHtml(line.quantity) + '</td>' +
+        '<td style="padding:8px;text-align:right;">$' + Number(line.cost || 0).toFixed(2) + '</td>' +
+        '<td style="padding:8px;text-align:center;color:' + color + ';font-weight:600;">' + label + '</td>' +
+        '<td style="padding:8px;color:#666;">' + escapeHtml(line.reason || '') + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+  $('#transfer-report-modal').classList.add('show');
+}
+
+function closeTransferReport() {
+  $('#transfer-report-modal').classList.remove('show');
+  finishSale();
 }
 
 function finishSale() {

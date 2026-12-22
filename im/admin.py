@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils import timezone
-from im.models import Product, Category, Cost, Margin, Brand, InventoryUnit, ABCConfiguration, ProductABCMetrics, ForecastConfiguration, DemandForecast, ProductProvider, ProductGroup, InventoryAudit, AuditItem, AdjustmentTransaction, DespieceConfig, DespieceLog, AlarmConfig, Alarm
+from im.models import Product, Category, Cost, Margin, Brand, InventoryUnit, ABCConfiguration, ProductABCMetrics, ForecastConfiguration, DemandForecast, ProductProvider, ProductGroup, InventoryAudit, AuditItem, AdjustmentTransaction, DespieceConfig, DespieceLog, AlarmConfig, Alarm, TransferOrder, TransferOrderItem
 from import_export import resources
 from import_export.admin import ImportExportModelAdmin
 
@@ -633,4 +633,19 @@ class DespieceConfigAdmin(admin.ModelAdmin):
 
 admin.site.register(AlarmConfig)
 admin.site.register(Alarm)
+
+
+@admin.register(TransferOrder)
+class TransferOrderAdmin(admin.ModelAdmin):
+    list_display = ('id', 'uuid', 'direction', 'status', 'source_instance', 'target_instance', 'total_items', 'total_units', 'total_cost', 'date_created')
+    list_filter = ('direction', 'status')
+    search_fields = ('uuid', 'source_instance', 'target_instance')
+    readonly_fields = ('uuid', 'date_created')
+
+
+@admin.register(TransferOrderItem)
+class TransferOrderItemAdmin(admin.ModelAdmin):
+    list_display = ('id', 'order', 'barcode', 'product_name', 'quantity', 'cost', 'status', 'reason')
+    list_filter = ('status',)
+    search_fields = ('barcode', 'product_name', 'target_product_name')
 

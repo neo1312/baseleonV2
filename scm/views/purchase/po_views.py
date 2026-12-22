@@ -15,7 +15,7 @@ from decimal import Decimal
 from django.db.models import Q
 from django.db import transaction
 from scm.models import Provider, PurchaseOrder, PurchaseOrderItem
-from im.models import Product, DemandForecast, ProductProvider, InventoryUnit
+from im.models import Product, DemandForecast, ProductProvider, InventoryUnit, TransferOrder
 from scm.po_operations import (
     create_po_from_manual,
     create_po_from_forecast,
@@ -317,15 +317,77 @@ def po_placed_orders(request):
             po.iva_received = Decimal('0')
             po.invoice_total = po.total_received_cost
 
+    # Transfer orders between instances (shown alongside purchase orders)
+    transfer_orders = TransferOrder.objects.filter(status='completed').order_by('-date_created')
+    if status_filter and status_filter != 'completed':
+        transfer_orders = transfer_orders.none()
+    if date_from:
+        try:
+            from_date_t = datetime.strptime(date_from, '%Y-%m-%d').date()
+            transfer_orders = transfer_orders.filter(date_created__date__gte=from_date_t)
+        except ValueError:
+            pass
+    if date_to:
+        try:
+            to_date_t = datetime.strptime(date_to, '%Y-%m-%d').date() + timedelta(days=1)
+            transfer_orders = transfer_orders.filter(date_created__date__lt=to_date_t)
+        except ValueError:
+            pass
+
     context = {
         'title': 'Placed Orders',
         'purchase_orders': pos,
+        'transfer_orders': transfer_orders,
         'date_from': date_from,
         'date_to': date_to,
         'status_filter': status_filter,
     }
     
     return render(request, 'purchase/po/placed.html', context)
+
+
+def transfer_order_detail_json(request, order_id):
+    """Detail payload for a transfer order (outgoing or incoming)."""
+    order = get_object_or_404(TransferOrder, id=order_id)
+    report = order.report or {}
+    lines = report.get('lines') or []
+    if not lines:
+        lines = [{
+            'barcode': item.barcode,
+            'name': item.product_name,
+            'target_product_name': item.target_product_name,
+            'quantity': item.quantity,
+            'cost': float(item.cost or 0),
+            'status': item.status,
+            'reason': item.reason,
+            'line_total': float(item.line_total or 0),
+        } for item in order.items.all()]
+    if order.direction == 'incoming':
+        direction_label = 'INCOMING'
+        counterpart = order.source_name or order.source_instance or '-'
+    else:
+        direction_label = 'OUTGOING'
+        counterpart = order.target_name or order.target_instance or '-'
+    return JsonResponse({
+        'id': order.id,
+        'uuid': str(order.uuid),
+        'direction': order.direction,
+        'direction_label': direction_label,
+        'source': order.source_name or order.source_instance or '-',
+        'source_instance': order.source_instance or '-',
+        'target': order.target_name or order.target_instance or '-',
+        'target_instance': order.target_instance or '-',
+        'counterpart': counterpart,
+        'status': order.get_status_display(),
+        'date': timezone.localtime(order.date_created).strftime('%b %d, %Y %H:%M'),
+        'created_by': order.created_by or '-',
+        'total_items': order.total_items,
+        'total_units': order.total_units,
+        'total_cost': float(order.total_cost or 0),
+        'transferred_lines': report.get('transferred_lines', order.total_items),
+        'skipped_lines': report.get('skipped_lines', 0),
+        'lines': lines,
+    })
 
 
 @csrf_exempt

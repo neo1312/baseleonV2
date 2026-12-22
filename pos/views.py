@@ -20,9 +20,10 @@ from django.db.models import Count, Q
 from crm.models import Sale, saleItem, Client, Devolution, devolutionItem, Quote, quoteItem
 from django.utils import timezone
 from django.db import connection, transaction
-from crm.decorators import role_required
+from crm.decorators import role_required, user_has_role
 from pos.models import PrintJob
 from pos import printing
+from im.transfer_service import TransferError, execute_outgoing_transfer
 
 def _get_pos_context(request):
     """Shared helper to build POS context data."""
@@ -488,6 +489,11 @@ def complete_sale(request):
                 )
             
             tipo = data.get('tipo', 'menudeo')
+            if tipo == 'transfer' and not user_has_role(request.user, 'Admin'):
+                return JsonResponse(
+                    {'error': 'Transfer mode is only available to Admin users'},
+                    status=403,
+                )
             total_quantity = 0
             total_amount = Decimal('0')
             
@@ -577,7 +583,20 @@ def complete_sale(request):
             else:  # mode == 'sale' (default)
                 payment_method = data.get('payment_method', 'cash')
                 wallet_discount = Decimal(str(data.get('wallet_discount', 0)))
-                
+
+                if tipo == 'transfer':
+                    # Admin-only inter-instance transfer: target validates/applies,
+                    # then the source records a sale at cost for transferred lines only.
+                    result = execute_outgoing_transfer(
+                        request.user,
+                        client,
+                        items,
+                        payment_method=payment_method,
+                        wallet_discount=wallet_discount,
+                        has_client_id=bool(client_id),
+                    )
+                    return JsonResponse(result)
+
                 sale = Sale.objects.create(
                     client=client,
                     payment_method=payment_method,
@@ -635,6 +654,8 @@ def complete_sale(request):
             
         except Product.DoesNotExist:
             return JsonResponse({'error': 'Product not found'}, status=404)
+        except TransferError as e:
+            return JsonResponse({'error': str(e)}, status=502)
         except ValueError as e:
             return JsonResponse({'error': str(e)}, status=400)
         except Exception as e:

@@ -1,4 +1,5 @@
 {% load static %}
+{% load role_tags %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -36,7 +37,9 @@
             <button class="top-btn primary" onclick="openSettings()">📝 New Sale</button>
             <button class="top-btn" id="scanner-toggle" onclick="toggleScannerConnection()" title="Conectar/Desconectar escáner remoto">💻 Local</button>
             <button class="top-btn" id="toggleMayoreoBtn">💰 Mayoreo</button>
+            {% if request.user|has_role:"Admin" %}
             <button class="top-btn" id="toggleTransferBtn">🏷️ Transfer</button>
+            {% endif %}
             <button class="top-btn" onclick="openDisplayLink()">🖥️ Display</button>
             <button class="top-btn" id="fullscreen-btn" onclick="toggleFullscreen()">⛶</button>
         </div>
@@ -110,7 +113,9 @@
                 <select id="sale-type-select">
                     <option value="menudeo">Menudeo (Retail)</option>
                     <option value="mayoreo">Mayoreo (Wholesale)</option>
+                    {% if request.user|has_role:"Admin" %}
                     <option value="transfer">Transfer (Costo)</option>
+                    {% endif %}
                 </select>
             </div>
             <div class="settings-group">
@@ -218,6 +223,32 @@
         </div>
     </div>
 
+    <!-- TRANSFER REPORT MODAL -->
+    <div id="transfer-report-modal" class="touch-modal">
+        <div class="touch-modal-content" style="max-width:780px;">
+            <h2 style="margin-bottom:8px;">🏷️ Reporte de Transferencia</h2>
+            <p id="transfer-report-summary" style="font-size:15px;color:var(--text-muted);margin-bottom:12px;"></p>
+            <div style="max-height:360px;overflow-y:auto;border:1px solid #ddd;border-radius:8px;">
+                <table style="width:100%;font-size:14px;border-collapse:collapse;">
+                    <thead style="background:#f4f4f4;">
+                        <tr>
+                            <th style="padding:8px;text-align:left;">Producto</th>
+                            <th style="padding:8px;text-align:left;">Código</th>
+                            <th style="padding:8px;text-align:center;">Cant.</th>
+                            <th style="padding:8px;text-align:right;">Costo</th>
+                            <th style="padding:8px;text-align:center;">Estado</th>
+                            <th style="padding:8px;text-align:left;">Motivo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transfer-report-body"></tbody>
+                </table>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn primary" onclick="closeTransferReport()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- PRINT MODAL -->
     <div id="print-modal" class="touch-modal">
         <div class="touch-modal-content" style="text-align:center;">
@@ -235,6 +266,6 @@
     const DISPLAY_SESSION_KEY = '{{ session_key|escapejs }}';
     </script>
     <script src="{% static 'js/pos_net.js' %}?v=1"></script>
-    <script src="{% static 'js/pos_touch.js' %}?v=16"></script>
+    <script src="{% static 'js/pos_touch.js' %}?v=17"></script>
 </body>
 </html>
