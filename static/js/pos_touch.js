@@ -1136,9 +1136,10 @@ function proceedCheckout() {
     openCheckoutModal();
     return;
   }
-  // Remote-source transfer stock is validated by the source instance on checkout.
-  if (saleType === 'transfer' && currentRemoteSourceId()) {
-    openCheckoutModal();
+  const isTransfer = saleType === 'transfer';
+  // Remote-source transfer stock is validated by the source instance on approval.
+  if (isTransfer && currentRemoteSourceId()) {
+    openTransferApproval();
     return;
   }
   const items = Object.values(cart).map(item => ({ product_id: item.id, quantity: item.qty }));
@@ -1157,7 +1158,8 @@ function proceedCheckout() {
       }
       return;
     }
-    openCheckoutModal();
+    if (isTransfer) openTransferApproval();
+    else openCheckoutModal();
   })
   .catch(err => {
     showLoading(false);
@@ -1221,7 +1223,77 @@ function openCheckoutModal() {
 
 function closeCheckout() {
   $('#checkout-modal').classList.remove('show');
+  $('#transfer-approval-modal').classList.remove('show');
   clearCheckoutState();
+}
+
+function openTransferApproval() {
+  let totalAmount = 0;
+  Object.values(cart).forEach(item => { totalAmount += item.qty * item.price; });
+  window.currentTransferTotal = totalAmount;
+  $('#transfer-approval-total').textContent = '$' + totalAmount.toFixed(2);
+  const src = getStoreById(transferSourceId) || { id: transferSourceId || '?', name: 'Origen' };
+  const tgt = getStoreById(transferTargetId) || { id: transferTargetId || '?', name: 'Destino' };
+  $('#transfer-approval-route').textContent =
+    'Origen: ' + (src.id || '?') + ' - ' + (src.name || '') +
+    '  →  Destino: ' + (tgt.id || '?') + ' - ' + (tgt.name || '');
+  $('#transfer-approval-modal').classList.add('show');
+}
+
+function closeTransferApproval() {
+  $('#transfer-approval-modal').classList.remove('show');
+}
+
+function confirmTransferApproval() {
+  const totalAmount = window.currentTransferTotal || 0;
+  const items = Object.values(cart).map(item => ({
+    product_id: item.id,
+    quantity: item.qty,
+    price: item.price,
+    sale_item_id: item.sale_item_id || null,
+    sat: item.sat || false,
+  }));
+  const saleData = {
+    items,
+    tipo: 'transfer',
+    client_id: clientId || null,
+    total_amount: totalAmount,
+    mode: 'sale',
+    transfer_source_id: transferSourceId || localStoreId || null,
+    transfer_target_id: transferTargetId || null,
+  };
+  closeTransferApproval();
+  submitSalePayload(saleData);
+}
+
+function submitSalePayload(saleData) {
+  const saleIsTransfer = saleData.tipo === 'transfer' && saleData.mode === 'sale';
+  const saleMode = saleData.mode || 'sale';
+  showLoading(true);
+  fetch('/pos/complete-sale/', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(saleData),
+  })
+  .then(r => r.json())
+  .then(data => {
+    showLoading(false);
+    if (data.success) {
+      if (saleIsTransfer && data.transfer_report) {
+        showToast('✅ ' + (data.message || 'Transferencia completada'), 'success');
+        refreshSearchStock();
+        showTransferReport(data);
+        return;
+      }
+      const labels = { sale: 'Sale', devolucion: 'Devolución', cotizacion: 'Cotización' };
+      const label = labels[saleMode] || 'Sale';
+      showToast('✅ ' + label + ' #' + data.sale_id + ' completed! $' + data.total, 'success');
+      refreshSearchStock();
+      window.lastSaleId = data.sale_id;
+      $('#print-sale-info').textContent = label + ' #' + data.sale_id + ' — Total: $' + data.total.toFixed(2);
+      $('#print-modal').classList.add('show');
+    } else { showToast('Error: ' + data.error, 'error'); }
+  })
+  .catch(() => { showLoading(false); showToast('Failed to complete ' + saleMode, 'error'); });
 }
 
 function selectPaymentMethod(method) {
@@ -1291,31 +1363,7 @@ function confirmCheckout() {
     saleData.original_sale_id = returnSaleData.sale_id;
   }
 
-  showLoading(true);
-  fetch('/pos/complete-sale/', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(saleData),
-  })
-  .then(r => r.json())
-  .then(data => {
-    showLoading(false);
-    if (data.success) {
-      if (saleType === 'transfer' && data.transfer_report) {
-        showToast('✅ ' + (data.message || 'Transferencia completada'), 'success');
-        refreshSearchStock();
-        showTransferReport(data);
-        return;
-      }
-      const labels = { sale: 'Sale', devolucion: 'Devolución', cotizacion: 'Cotización' };
-      const label = labels[currentMode] || 'Sale';
-      showToast('✅ ' + label + ' #' + data.sale_id + ' completed! $' + data.total, 'success');
-      refreshSearchStock();
-      window.lastSaleId = data.sale_id;
-      $('#print-sale-info').textContent = label + ' #' + data.sale_id + ' — Total: $' + data.total.toFixed(2);
-      $('#print-modal').classList.add('show');
-    } else { showToast('Error: ' + data.error, 'error'); }
-  })
-  .catch(() => { showLoading(false); showToast('Failed to complete ' + currentMode, 'error'); });
+  submitSalePayload(saleData);
 }
 
 function escapeHtml(value) {
