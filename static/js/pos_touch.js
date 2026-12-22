@@ -1164,9 +1164,12 @@ function proceedCheckout() {
   .catch(err => {
     showLoading(false);
     console.error('Stock validation failed after retries:', err);
-    // Couldn't reach the server: block the sale and ask to retry once the
-    // connection is back (never sell blind on a dead link).
-    showToast('Sin conexión: no se pudo verificar el stock. Revisa la red e intenta de nuevo.', 'error');
+    const offline = window.POSNet && !POSNet.isOnline();
+    if (offline) {
+      showToast('Sin conexión: no se pudo verificar el stock. Revisa la red e intenta de nuevo.', 'error');
+    } else {
+      showToast('Error al verificar stock: ' + ((err && err.message) || 'error desconocido'), 'error');
+    }
   });
 }
 
@@ -1174,6 +1177,7 @@ function openCheckoutModal() {
   $('#checkout-modal').classList.add('show');
   let totalAmount = 0;
   Object.values(cart).forEach(item => { totalAmount += item.qty * item.price; });
+  const titles = { sale: '💳 Cobrar', devolucion: '🔄 Devolución', cotizacion: '📄 Cotización' };
   const isTransfer = currentMode === 'sale' && saleType === 'transfer';
   let title = titles[currentMode] || '💳 Cobrar';
   if (isTransfer) title = '🏷️ Aprobar transferencia';
