@@ -7,6 +7,11 @@
 let cart = {};
 let saleType = 'menudeo';
 let transferInfoCache = null;
+let transferStores = [];
+let localStoreId = null;
+let transferSourceId = null;
+let transferTargetId = null;
+let pendingTransferCallback = null;
 let lastTransferOrderId = null;
 let clientId = null;
 let clientName = null;
@@ -351,25 +356,42 @@ function localSearch(q) {
   return scored.map(x => x[1]).slice(0, 50);
 }
 
+function currentRemoteSourceId() {
+  if (saleType !== 'transfer') return null;
+  if (!transferSourceId || !localStoreId) return null;
+  return transferSourceId !== localStoreId ? transferSourceId : null;
+}
+
 function loadSearchIndex() {
-  fetch('/pos/search-index/')
+  const remoteSourceId = currentRemoteSourceId();
+  const url = remoteSourceId
+    ? '/pos/transfer/catalog/?source_id=' + encodeURIComponent(remoteSourceId)
+    : '/pos/search-index/';
+  fetch(url)
     .then(r => r.json())
     .then(items => {
       searchIndex = Array.isArray(items) ? items : [];
+      if (!Array.isArray(items) && items && items.error) {
+        showToast('No se pudo cargar catálogo: ' + items.error, 'error');
+      }
       searchIndexById = {};
       searchIndex.forEach(p => { searchIndexById[p.id] = p; });
       clearTimeout(searchStockTimer);
       searchStockTimer = setTimeout(refreshSearchStock, 60000);
     })
-    .catch(() => { searchIndex = []; });
+    .catch(() => { searchIndex = []; searchIndexById = {}; });
 }
 
 function refreshSearchStock() {
   clearTimeout(searchStockTimer);
-  fetch('/pos/search-stock/')
+  const remoteSourceId = currentRemoteSourceId();
+  const url = remoteSourceId
+    ? '/pos/transfer/stock/?source_id=' + encodeURIComponent(remoteSourceId)
+    : '/pos/search-stock/';
+  fetch(url)
     .then(r => r.json())
     .then(map => {
-      if (map) {
+      if (map && !map.error) {
         Object.keys(map).forEach(id => {
           const p = searchIndexById[id];
           if (p) p.stock = map[id];
@@ -393,7 +415,11 @@ function fetchSearchResults(q) {
   if (searchFetchCtrl) searchFetchCtrl.abort();
   const ctrl = new AbortController();
   searchFetchCtrl = ctrl;
-  fetch('/pos/search/?q=' + encodeURIComponent(q), { signal: ctrl.signal })
+  const remoteSourceId = currentRemoteSourceId();
+  const url = remoteSourceId
+    ? '/pos/transfer/search/?source_id=' + encodeURIComponent(remoteSourceId) + '&q=' + encodeURIComponent(q)
+    : '/pos/search/?q=' + encodeURIComponent(q);
+  fetch(url, { signal: ctrl.signal })
     .then(r => r.json())
     .then(items => {
       if (ctrl.signal.aborted) return;
@@ -658,7 +684,11 @@ function lookupBarcode(code) {
   lastScannedCode = code;
   lastScannedTime = now;
 
-  fetch('/pos/scan/?q=' + encodeURIComponent(code))
+  const remoteSourceId = currentRemoteSourceId();
+  const scanUrl = remoteSourceId
+    ? '/pos/transfer/scan/?source_id=' + encodeURIComponent(remoteSourceId) + '&q=' + encodeURIComponent(code)
+    : '/pos/scan/?q=' + encodeURIComponent(code);
+  fetch(scanUrl)
     .then(r => r.json().catch(() => null))
     .then(data => {
       if (!data || data.error) {
@@ -1106,6 +1136,11 @@ function proceedCheckout() {
     openCheckoutModal();
     return;
   }
+  // Remote-source transfer stock is validated by the source instance on checkout.
+  if (saleType === 'transfer' && currentRemoteSourceId()) {
+    openCheckoutModal();
+    return;
+  }
   const items = Object.values(cart).map(item => ({ product_id: item.id, quantity: item.qty }));
   showLoading(true);
   validateStock(items)
@@ -1244,6 +1279,10 @@ function confirmCheckout() {
 
   if (currentMode === 'sale') {
     saleData.payment_method = window.selectedPayment || 'cash';
+  }
+  if (saleType === 'transfer') {
+    saleData.transfer_source_id = transferSourceId || localStoreId || null;
+    saleData.transfer_target_id = transferTargetId || null;
   }
   if (currentMode === 'devolucion' && returnSaleData) {
     saleData.original_sale_id = returnSaleData.sale_id;
@@ -1686,14 +1725,36 @@ function syncSaleTypeButtons() {
 }
 
 function setSaleType(type) {
+  const prev = saleType;
   saleType = type;
   if (saleStarted) updateSaleTypeDisplay();
   repriceCart();
   syncSaleTypeButtons();
   applyTransferVisual();
   syncCartToSession();
+  if (prev === 'transfer' && type !== 'transfer') {
+    if (Object.keys(cart).length) {
+      cart = {};
+      lastAddedId = null;
+      renderCart();
+      syncCartToSession();
+      showToast('Carrito vaciado al salir de transferencia', 'info');
+    }
+    reloadCatalogForSource();
+  }
   const labels = { menudeo: 'Menudeo', mayoreo: 'Mayoreo', transfer: 'Transfer' };
   showToast('Modo: ' + (labels[saleType] || 'Menudeo'), 'info');
+}
+
+function getStoreById(storeId) {
+  return (transferStores || []).find(s => s.id === storeId) || null;
+}
+
+function storeOptionLabel(store) {
+  if (!store) return '';
+  let label = (store.id || '?') + ' - ' + (store.name || store.id || '?');
+  if (!store.is_local && !store.reachable) label += ' (no disponible)';
+  return label;
 }
 
 function applyTransferVisual() {
@@ -1706,8 +1767,8 @@ function applyTransferVisual() {
     return;
   }
   const info = transferInfoCache || {};
-  const src = info.source || {};
-  const tgt = info.target || {};
+  const src = getStoreById(transferSourceId) || info.source || {};
+  const tgt = getStoreById(transferTargetId) || info.target || {};
   const srcText = (src.id || '?') + ' - ' + (src.name || 'Origen');
   const tgtText = tgt.id ? ((tgt.id || '?') + ' - ' + (tgt.name || 'Destino')) : 'Destino no disponible';
   const routeEl = document.getElementById('transfer-banner-route');
@@ -1724,41 +1785,190 @@ function applyTransferVisual() {
   banner.style.display = 'flex';
 }
 
+function renderStoreInfoCard(title, store) {
+  if (!store) return '<div class="border rounded p-2" style="border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;line-height:1.45;">' +
+    '<strong>' + escapeHtml(title) + '</strong><br><span style="color:#888;">No seleccionado</span></div>';
+  const rows = [
+    '<strong>' + escapeHtml(title) + '</strong>',
+    escapeHtml((store.id || '?') + ' - ' + (store.name || store.id || '')),
+  ];
+  if (store.address) rows.push('Dir: ' + escapeHtml(store.address));
+  if (store.admin_name) rows.push('Admin: ' + escapeHtml(store.admin_name));
+  if (store.phone) rows.push('Tel: ' + escapeHtml(store.phone));
+  if (!store.is_local && !store.reachable) {
+    rows.push('<span style="color:#b91c1c;">' + escapeHtml(store.error || 'No disponible') + '</span>');
+  }
+  return '<div style="border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;line-height:1.45;">' +
+    rows.join('<br>') + '</div>';
+}
+
+function updateTransferSetupCards() {
+  const srcSel = $('#transfer-source-select');
+  const tgtSel = $('#transfer-target-select');
+  const src = getStoreById(srcSel ? srcSel.value : '');
+  const tgt = getStoreById(tgtSel ? tgtSel.value : '');
+  const wrap = $('#transfer-setup-stores');
+  if (wrap) {
+    wrap.innerHTML = renderStoreInfoCard('Origen', src) + renderStoreInfoCard('Destino', tgt);
+  }
+  const warn = $('#transfer-setup-warning');
+  const btn = $('#transfer-setup-continue');
+  let valid = !!(src && tgt && src.id !== tgt.id);
+  let message = '';
+  if (!tgt && transferStores.length < 2) {
+    message = 'No hay otra instancia configurada. Agrega peers en Admin → Peer Instances.';
+  } else if (src && tgt && src.id === tgt.id) {
+    message = 'El origen y el destino deben ser diferentes.';
+  } else if (src && !src.reachable) {
+    message = 'La instancia origen no está disponible.';
+  } else if (tgt && !tgt.reachable) {
+    message = 'La instancia destino no está disponible: ' + (tgt.error || 'sin conexión');
+  } else if (src && tgt) {
+    message = 'Se transferirán productos de ' + (src.id + ' - ' + src.name) +
+      ' hacia ' + (tgt.id + ' - ' + tgt.name) + '.';
+  }
+  if (warn) warn.textContent = message;
+  if (btn) btn.disabled = !valid || !src.reachable || !tgt.reachable;
+}
+
+function renderTransferSetup() {
+  const srcSel = $('#transfer-source-select');
+  const tgtSel = $('#transfer-target-select');
+  if (!srcSel || !tgtSel) return;
+  const prevSource = transferSourceId || localStoreId || ((transferStores[0] || {}).id || '');
+  const prevTarget = transferTargetId || '';
+  srcSel.innerHTML = transferStores.map(function(store) {
+    return '<option value="' + escapeHtml(store.id) + '">' + escapeHtml(storeOptionLabel(store)) + '</option>';
+  }).join('');
+  if (transferStores.some(function(s) { return s.id === prevSource; })) {
+    srcSel.value = prevSource;
+  }
+  const targets = transferStores.filter(function(s) { return s.id !== srcSel.value; });
+  tgtSel.innerHTML = targets.length
+    ? targets.map(function(store) {
+        return '<option value="' + escapeHtml(store.id) + '">' + escapeHtml(storeOptionLabel(store)) + '</option>';
+      }).join('')
+    : '<option value="">-- Sin destino --</option>';
+  if (targets.some(function(s) { return s.id === prevTarget; })) {
+    tgtSel.value = prevTarget;
+  } else if (targets.length) {
+    tgtSel.value = targets[0].id;
+  }
+  transferSourceId = srcSel.value || transferSourceId;
+  transferTargetId = tgtSel.value || null;
+  updateTransferSetupCards();
+}
+
+function onTransferSetupChange() {
+  const srcSel = $('#transfer-source-select');
+  const tgtSel = $('#transfer-target-select');
+  if (!srcSel || !tgtSel) return;
+  const currentTarget = tgtSel.value;
+  const targets = transferStores.filter(function(s) { return s.id !== srcSel.value; });
+  tgtSel.innerHTML = targets.length
+    ? targets.map(function(store) {
+        return '<option value="' + escapeHtml(store.id) + '">' + escapeHtml(storeOptionLabel(store)) + '</option>';
+      }).join('')
+    : '<option value="">-- Sin destino --</option>';
+  if (targets.some(function(s) { return s.id === currentTarget; })) {
+    tgtSel.value = currentTarget;
+  } else if (targets.length) {
+    tgtSel.value = targets[0].id;
+  }
+  updateTransferSetupCards();
+}
+
+function closeTransferSetup() {
+  $('#transfer-setup-modal').classList.remove('show');
+  pendingTransferCallback = null;
+}
+
+function reloadCatalogForSource() {
+  clearTimeout(searchStockTimer);
+  searchIndex = [];
+  searchIndexById = {};
+  searchQuery = '';
+  selectedProductId = null;
+  selectedProductData = null;
+  qtyValue = '1';
+  const input = $('#search-input');
+  if (input) input.value = '';
+  updateSearchInput();
+  clearSearchResults();
+  loadSearchIndex();
+}
+
+function confirmTransferSetup() {
+  const srcSel = $('#transfer-source-select');
+  const tgtSel = $('#transfer-target-select');
+  const src = getStoreById(srcSel ? srcSel.value : '');
+  const tgt = getStoreById(tgtSel ? tgtSel.value : '');
+  if (!src || !tgt || src.id === tgt.id) {
+    showToast('Selecciona origen y destino diferentes', 'warning');
+    return;
+  }
+  if (!src.reachable || !tgt.reachable) {
+    showToast('La instancia seleccionada no está disponible', 'error');
+    return;
+  }
+  const oldSource = transferSourceId;
+  transferSourceId = src.id;
+  transferTargetId = tgt.id;
+  transferInfoCache = { source: src, target: tgt };
+  $('#transfer-setup-modal').classList.remove('show');
+  const sourceIsRemote = transferSourceId !== localStoreId;
+  if (Object.keys(cart).length && oldSource !== transferSourceId && (oldSource || sourceIsRemote)) {
+    cart = {};
+    lastAddedId = null;
+    renderCart();
+    syncCartToSession();
+    showToast('Carrito vaciado por cambio de origen', 'info');
+  }
+  const callback = pendingTransferCallback;
+  pendingTransferCallback = null;
+  if (callback) {
+    callback();
+  } else {
+    saleType = 'transfer';
+    if (saleStarted) updateSaleTypeDisplay();
+    repriceCart();
+    syncSaleTypeButtons();
+    applyTransferVisual();
+    syncCartToSession();
+  }
+  reloadCatalogForSource();
+}
+
+function openTransferSetup() {
+  pendingTransferCallback = null;
+  fetchTransferInfoAndOpenSetup();
+}
+
 function requestTransferMode(onConfirm) {
-  const proceed = (data) => {
-    transferInfoCache = data || {};
-    const src = data.source || {};
-    const tgt = data.target || null;
-    const srcText = (src.id || '?') + ' - ' + (src.name || 'Origen');
-    let msg = '⚠️ YOU ARE ABOUT TO TRANSFER PRODUCTS\n\nOrigen: ' + srcText;
-    if (tgt) {
-      msg += '\nDestino: ' + (tgt.id || '?') + ' - ' + (tgt.name || 'Destino');
-    } else {
-      msg += '\nDestino: no disponible' + (data.target_error ? ' (' + data.target_error + ')' : '');
-    }
-    if (src.admin_name || src.phone) {
-      msg += '\nAdmin origen: ' + (src.admin_name || '-') + (src.phone ? ' · Tel: ' + src.phone : '');
-    }
-    if (tgt && (tgt.admin_name || tgt.phone)) {
-      msg += '\nAdmin destino: ' + (tgt.admin_name || '-') + (tgt.phone ? ' · Tel: ' + tgt.phone : '');
-    }
-    if (src.address) msg += '\nDirección origen: ' + src.address;
-    if (tgt && tgt.address) msg += '\nDirección destino: ' + tgt.address;
-    msg += '\n\n¿Continuar?';
-    showConfirm(msg, () => {
-      if (onConfirm) onConfirm();
-    });
-  };
+  pendingTransferCallback = onConfirm || null;
+  fetchTransferInfoAndOpenSetup();
+}
+
+function fetchTransferInfoAndOpenSetup() {
   fetch('/pos/transfer-info/', { headers: { 'Accept': 'application/json' } })
     .then(r => r.json())
     .then(data => {
       if (!data || !data.success) {
+        pendingTransferCallback = null;
         showToast('Error: ' + ((data && data.error) || 'No se pudo cargar la transferencia'), 'error');
         return;
       }
-      proceed(data);
+      transferStores = Array.isArray(data.stores) ? data.stores : [];
+      localStoreId = data.local_id || (data.source && data.source.id) || null;
+      if (!transferSourceId) transferSourceId = localStoreId;
+      if (!transferTargetId && data.target) transferTargetId = data.target.id;
+      renderTransferSetup();
+      $('#transfer-setup-modal').classList.add('show');
     })
-    .catch(() => proceed({ source: {}, target: null, target_error: 'Sin conexión' }));
+    .catch(() => {
+      pendingTransferCallback = null;
+      showToast('Sin conexión al cargar datos de transferencia', 'error');
+    });
 }
 
 function initSaleTypeButtons() {

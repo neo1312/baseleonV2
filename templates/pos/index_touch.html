@@ -9,7 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{{ title }} · Touch</title>
-    <link rel="stylesheet" href="{% static 'css/pos_touch.css' %}?v=14">
+    <link rel="stylesheet" href="{% static 'css/pos_touch.css' %}?v=15">
 </head>
 <body class="pos-touch">
     <div id="toast-container"></div>
@@ -23,7 +23,8 @@
     <div id="transfer-banner" class="transfer-banner" style="display:none;">
         <span class="transfer-banner-title">⚠️ MODO TRANSFERENCIA</span>
         <span id="transfer-banner-route"></span>
-        <span id="transfer-banner-contact"></span>
+        <span id="transfer-banner-contact" style="font-weight:500;"></span>
+        <button type="button" onclick="openTransferSetup()" style="margin-left:auto;background:#fff;color:#7c2d12;border:1px solid #b45309;border-radius:14px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;">Cambiar</button>
     </div>
 
     <!-- TOP BAR -->
@@ -191,6 +192,32 @@
         </div>
     </div>
 
+    <!-- TRANSFER SETUP MODAL -->
+    <div id="transfer-setup-modal" class="touch-modal">
+        <div class="touch-modal-content" style="max-width:640px;">
+            <h2>🏷️ Transferencia entre tiendas</h2>
+            <div style="background:#fef3c7;border-left:4px solid #f59e0b;padding:10px 12px;border-radius:6px;color:#7c2d12;font-weight:600;font-size:14px;margin-bottom:12px;">
+                ⚠️ Vas a transferir productos. Selecciona el origen y el destino.
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div class="settings-group" style="margin-bottom:8px;">
+                    <label>Origen (source)</label>
+                    <select id="transfer-source-select" onchange="onTransferSetupChange()"></select>
+                </div>
+                <div class="settings-group" style="margin-bottom:8px;">
+                    <label>Destino (target)</label>
+                    <select id="transfer-target-select" onchange="onTransferSetupChange()"></select>
+                </div>
+            </div>
+            <div id="transfer-setup-stores" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;margin:10px 0;"></div>
+            <p id="transfer-setup-warning" style="font-size:13px;color:#92400e;margin-bottom:8px;"></p>
+            <div class="modal-actions">
+                <button class="modal-btn secondary" onclick="closeTransferSetup()">Cancelar</button>
+                <button class="modal-btn primary" id="transfer-setup-continue" onclick="confirmTransferSetup()">Continuar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- CONFIRM MODAL -->
     <div id="confirm-modal" class="touch-modal">
         <div class="touch-modal-content" style="max-width:380px;">
@@ -275,6 +302,6 @@
     const DISPLAY_SESSION_KEY = '{{ session_key|escapejs }}';
     </script>
     <script src="{% static 'js/pos_net.js' %}?v=1"></script>
-    <script src="{% static 'js/pos_touch.js' %}?v=18"></script>
+    <script src="{% static 'js/pos_touch.js' %}?v=19"></script>
 </body>
 </html>

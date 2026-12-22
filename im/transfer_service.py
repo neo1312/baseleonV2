@@ -11,13 +11,16 @@ import urllib.error
 import urllib.request
 import uuid
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from urllib.parse import urlparse
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Count, Q
 from django.utils import timezone
 
 from im.models import (
     InventoryUnit,
+    PeerInstance,
     Product,
     StoreProfile,
     TransferOrder,
@@ -85,6 +88,34 @@ def sanitize_profile(raw, fallback_id='', fallback_name=''):
 def instance_identity():
     profile = store_profile_dict()
     return profile['id'], profile['name']
+
+
+def get_peer_entries():
+    """Configured peer instances, falling back to the env PEER_TRANSFER_URL."""
+    rows = list(PeerInstance.objects.filter(enabled=True).order_by('store_id'))
+    if rows:
+        return [{
+            'store_id': row.store_id,
+            'name': row.name or '',
+            'base_url': (row.base_url or '').rstrip('/'),
+        } for row in rows if row.base_url]
+    env_url = (getattr(settings, 'PEER_TRANSFER_URL', '') or '').rstrip('/')
+    if not env_url:
+        return []
+    host = urlparse(env_url).hostname or 'peer'
+    return [{'store_id': host, 'name': '', 'base_url': env_url}]
+
+
+def get_peer_entry(store_id=None):
+    peers = get_peer_entries()
+    if not peers:
+        return None
+    if store_id:
+        for peer in peers:
+            if peer['store_id'] == store_id:
+                return peer
+        return None
+    return peers[0]
 
 
 def _clean_line(raw):
@@ -375,14 +406,14 @@ def apply_incoming_transfer(payload):
     }
 
 
-def _post_peer(path, payload):
-    base = (getattr(settings, 'PEER_TRANSFER_URL', '') or '').rstrip('/')
+def _post_peer(path, payload, base_url=None, timeout_override=None):
+    base = (base_url or getattr(settings, 'PEER_TRANSFER_URL', '') or '').rstrip('/')
     if not base:
         raise TransferError('PEER_TRANSFER_URL is not configured for this instance')
     token = getattr(settings, 'TRANSFER_API_TOKEN', '') or ''
     if not token:
         raise TransferError('TRANSFER_API_TOKEN is not configured for this instance')
-    timeout = int(getattr(settings, 'TRANSFER_HTTP_TIMEOUT', 30) or 30)
+    timeout = timeout_override or int(getattr(settings, 'TRANSFER_HTTP_TIMEOUT', 30) or 30)
     body = json.dumps(payload).encode('utf-8')
     request = urllib.request.Request(
         f'{base}{path}',
@@ -412,9 +443,14 @@ def _post_peer(path, payload):
         raise TransferError(f'Could not reach peer instance: {exc}')
 
 
-def fetch_peer_profile():
-    """Ask the peer instance for its store profile."""
-    response = _post_peer('/im/api/transfer/info/', {})
+def fetch_peer_profile(base_url=None, store_id=None):
+    """Ask a peer instance for its store profile."""
+    if base_url is None:
+        entry = get_peer_entry(store_id)
+        if entry is None:
+            raise TransferError('Peer instance is not configured')
+        base_url = entry['base_url']
+    response = _post_peer('/im/api/transfer/info/', {}, base_url=base_url, timeout_override=4)
     if not response.get('success'):
         raise TransferError(response.get('error') or 'Peer info failed')
     return sanitize_profile(
@@ -424,9 +460,70 @@ def fetch_peer_profile():
     )
 
 
+def list_store_options():
+    """Local store plus all reachable peers, for dynamic source/target selectors."""
+    local = store_profile_dict()
+    options = [{
+        'id': local['id'],
+        'name': local['name'],
+        'address': local['address'],
+        'admin_name': local['admin_name'],
+        'phone': local['phone'],
+        'is_local': True,
+        'reachable': True,
+        'error': '',
+    }]
+    for peer in get_peer_entries():
+        if peer['store_id'] == local['id']:
+            continue
+        entry = {
+            'id': peer['store_id'],
+            'name': peer['name'] or peer['store_id'],
+            'address': '',
+            'admin_name': '',
+            'phone': '',
+            'is_local': False,
+            'reachable': False,
+            'error': '',
+        }
+        try:
+            remote = fetch_peer_profile(base_url=peer['base_url'])
+            entry['name'] = remote['name'] or entry['name']
+            entry['address'] = remote['address']
+            entry['admin_name'] = remote['admin_name']
+            entry['phone'] = remote['phone']
+            entry['reachable'] = True
+            entry['peer_profile_id'] = remote['id']
+        except TransferError as exc:
+            entry['error'] = str(exc)
+        options.append(entry)
+    return options
+
+
+def _resolve_target_entry(target_instance_id=None, target_base_url=None):
+    local_id, _ = instance_identity()
+    if target_instance_id and target_instance_id == local_id:
+        raise TransferError('Source and target instances must be different')
+    if target_instance_id:
+        entry = get_peer_entry(target_instance_id)
+        if entry is None:
+            raise TransferError(f'Target instance "{target_instance_id}" is not configured')
+        base_url = (target_base_url or entry['base_url'] or '').rstrip('/')
+        if not base_url:
+            raise TransferError(f'Target instance "{target_instance_id}" has no base URL')
+        return target_instance_id, base_url
+    if target_base_url:
+        return '', target_base_url.rstrip('/')
+    entry = get_peer_entry(None)
+    if entry is None:
+        raise TransferError('PEER_TRANSFER_URL is not configured for this instance')
+    return entry['store_id'], entry['base_url']
+
+
 @transaction.atomic
 def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash',
-                              wallet_discount=Decimal('0'), has_client_id=False):
+                              wallet_discount=Decimal('0'), has_client_id=False,
+                              target_instance_id=None, target_base_url=None):
     """Run a transfer from this instance to the peer and record local sale + order."""
     from crm.models import Sale, saleItem
 
@@ -446,6 +543,9 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
 
     local_profile = store_profile_dict()
     source_instance, source_name = local_profile['id'], local_profile['name']
+    target_id, target_base = _resolve_target_entry(target_instance_id, target_base_url)
+    if target_id and target_id == source_instance:
+        raise TransferError('Source and target instances must be different')
     transfer_uuid = uuid.uuid4()
     payload_items = [{
         'barcode': product.barcode,
@@ -463,11 +563,20 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
         'items': payload_items,
     }
 
-    preflight = _post_peer('/im/api/transfer/preflight/', payload)
+    preflight = _post_peer('/im/api/transfer/preflight/', payload, base_url=target_base)
     if not preflight.get('success'):
         raise TransferError(preflight.get('error') or 'Peer preflight failed')
+    preview_profile = sanitize_profile(
+        preflight.get('profile'),
+        preflight.get('instance_id') or target_id or '',
+        preflight.get('instance_name') or '',
+    )
+    if target_id and preview_profile['id'] and preview_profile['id'] != target_id:
+        raise TransferError(
+            f'Target mismatch: selected "{target_id}" but remote reports "{preview_profile["id"]}"'
+        )
 
-    received = _post_peer('/im/api/transfer/receive/', payload)
+    received = _post_peer('/im/api/transfer/receive/', payload, base_url=target_base)
     if not received.get('success'):
         raise TransferError(received.get('error') or 'Peer transfer failed')
 
@@ -476,9 +585,9 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
     if len(report_lines) != len(resolved):
         raise TransferError('Peer returned an unexpected transfer report')
     target_profile = sanitize_profile(
-        received.get('profile') or report.get('target_profile'),
-        received.get('instance_id') or report.get('target_instance') or 'peer',
-        received.get('instance_name') or report.get('target_name') or '',
+        received.get('profile') or report.get('target_profile') or preview_profile,
+        received.get('instance_id') or preview_profile['id'] or 'peer',
+        received.get('instance_name') or preview_profile['name'] or '',
     )
 
     transferred = []
@@ -592,3 +701,154 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
         'total': float(sale.total_amount) if sale else 0.0,
         'message': f'Transferencia completada: {len(transferred)} linea(s)',
     }
+
+
+def _serialize_catalog_product(product, stock):
+    try:
+        price = float(product.priceLista)
+    except Exception:
+        price = 0.0
+    try:
+        price_mayoreo = float(product.priceMayoreo)
+    except Exception:
+        price_mayoreo = 0.0
+    granel_price = product.priceListaGranel if product.priceListaGranel != 'N/A' else None
+    return {
+        'id': product.id,
+        'barcode': product.barcode,
+        'clave': product.clave or '',
+        'name': product.name,
+        'brand': product.brand.name if product.brand else '',
+        'compose_name': product.compose_name,
+        'price': price,
+        'price_mayoreo': price_mayoreo,
+        'price_cost': float(product.costo or 0),
+        'price_granel': float(granel_price) if granel_price is not None else None,
+        'stock': stock,
+        'granel': product.granel,
+        'Granel_Item': product.Granel_Item,
+        'minimo': product.minimo,
+        'despiece_config_id': None,
+        'despiece_source_name': None,
+        'despiece_source_id': None,
+        'despiece_source_stock': None,
+        'despiece_units_per': None,
+    }
+
+
+def _catalog_queryset():
+    return Product.objects.filter(active=True).select_related('brand').annotate(
+        stock_annot=Count('inventory_units', filter=Q(inventory_units__status='ready_to_sale'))
+    )
+
+
+def catalog_products():
+    """Remote product catalog for the POS transfer search screen."""
+    return [_serialize_catalog_product(p, p.stock_annot) for p in _catalog_queryset()]
+
+
+def catalog_search(query):
+    query = str(query or '').strip()
+    if not query:
+        return []
+    norm_words = [w for w in re.split(r'[^a-z0-9]+',
+                 unicodedata.normalize('NFKD', query).encode('ascii', 'ignore').decode('ascii').lower()) if w]
+    if len(norm_words) <= 1:
+        qs = _catalog_queryset().filter(
+            Q(barcode__iexact=query) | Q(clave__iexact=query)
+        )[:20]
+        return [_serialize_catalog_product(p, p.stock_annot) for p in qs]
+    scored = []
+    for p in _catalog_queryset():
+        tokens = re.split(r'[^a-z0-9]+',
+                           unicodedata.normalize('NFKD', p.compose_name or p.name or '')
+                           .encode('ascii', 'ignore').decode('ascii').lower())
+        tokens = [t for t in tokens if t]
+        total = 0
+        ok = True
+        for word in norm_words:
+            best = 0
+            for tok in tokens:
+                if tok == word:
+                    best = 3
+                    break
+                if tok.startswith(word):
+                    if best < 2:
+                        best = 2
+                elif best == 0 and word in tok:
+                    best = 1
+            if best == 0:
+                ok = False
+                break
+            total += best
+        if ok:
+            scored.append((total, p.stock_annot, p.id, p))
+    scored.sort(key=lambda x: (0 if x[1] > 0 else 1, -x[0], -x[1], x[2]))
+    return [_serialize_catalog_product(p, stock) for _, stock, _, p in scored[:50]]
+
+
+def catalog_stock():
+    return dict(_catalog_queryset().values_list('id', 'stock_annot'))
+
+
+def catalog_product_by_barcode(barcode):
+    barcode = str(barcode or '').strip()
+    if not barcode:
+        return None
+    product = Product.objects.filter(barcode=barcode).select_related('brand').first()
+    if product is None:
+        return None
+    return _serialize_catalog_product(product, product.stock_ready_to_sale)
+
+
+@transaction.atomic
+def apply_initiated_transfer(payload):
+    """API handler: another instance asked this instance (source) to transfer to a target."""
+    if not isinstance(payload, dict):
+        raise TransferError('Invalid payload')
+    target_id = str(payload.get('target_instance') or '').strip()
+    if not target_id:
+        raise TransferError('target_instance is required')
+    items = payload.get('items')
+    if not isinstance(items, list) or not items:
+        raise TransferError('No items in cart')
+    from crm.models import Client
+    client, _ = Client.objects.get_or_create(
+        name='mostrador',
+        defaults={'phoneNumber': '0000', 'tipo': 'menudeo'},
+    )
+    actor = str(payload.get('created_by') or 'remote-transfer')
+    return execute_outgoing_transfer(
+        actor,
+        client,
+        items,
+        payment_method='cash',
+        target_instance_id=target_id,
+    )
+
+
+def peer_post(store_id, path, payload):
+    """POST to a configured peer instance by store ID."""
+    entry = get_peer_entry(store_id)
+    if entry is None:
+        raise TransferError(f'Instance "{store_id}" is not configured')
+    return _post_peer(path, payload, base_url=entry['base_url'])
+
+
+def initiate_remote_transfer(source_id, target_id, items, actor=None):
+    """Call the source instance and ask it to run an outgoing transfer to target_id."""
+    entry = get_peer_entry(source_id)
+    if entry is None:
+        raise TransferError(f'Source instance "{source_id}" is not configured')
+    payload = {
+        'target_instance': target_id,
+        'created_by': str(actor) if actor is not None else '',
+        'items': [{
+            'product_id': item.get('product_id'),
+            'quantity': item.get('quantity'),
+        } for item in items],
+    }
+    response = _post_peer('/im/api/transfer/initiate/', payload, base_url=entry['base_url'])
+    if not response.get('success'):
+        raise TransferError(response.get('error') or 'Source transfer failed')
+    return response

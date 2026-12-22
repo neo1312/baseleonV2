@@ -27,6 +27,10 @@ from im.transfer_service import (
     TransferError,
     execute_outgoing_transfer,
     fetch_peer_profile,
+    initiate_remote_transfer,
+    instance_identity,
+    list_store_options,
+    peer_post,
     store_profile_dict,
 )
 
@@ -184,22 +188,97 @@ def pos_index_touch(request):
 
 @login_required(login_url='/login/')
 def transfer_info(request):
-    """Admin-only: store profile for this instance and the peer instance."""
+    """Admin-only: store list (local + peers) for source/target selectors."""
     if not user_has_role(request.user, 'Admin'):
         return JsonResponse({'error': 'Transfer is only available to Admin users'}, status=403)
-    source = store_profile_dict()
-    target = None
-    target_error = ''
-    try:
-        target = fetch_peer_profile()
-    except TransferError as exc:
-        target_error = str(exc)
+    local = store_profile_dict()
+    stores = list_store_options()
+    local_store = next((s for s in stores if s.get('is_local')), None) or {
+        'id': local['id'], 'name': local['name'], 'address': local.get('address', ''),
+        'admin_name': local.get('admin_name', ''), 'phone': local.get('phone', ''),
+        'is_local': True, 'reachable': True, 'error': '',
+    }
+    peers = [s for s in stores if not s.get('is_local')]
+    target = peers[0] if peers else None
     return JsonResponse({
         'success': True,
-        'source': source,
+        'local_id': local_store['id'],
+        'source': local_store,
         'target': target,
-        'target_error': target_error,
+        'target_error': (target or {}).get('error', '') if not target else '',
+        'stores': stores,
     })
+
+
+def _transfer_proxy_admin(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Authentication required'}, status=401)
+    if not user_has_role(request.user, 'Admin'):
+        return JsonResponse({'error': 'Transfer is only available to Admin users'}, status=403)
+    return None
+
+
+@login_required(login_url='/login/')
+def transfer_catalog_proxy(request):
+    denied = _transfer_proxy_admin(request)
+    if denied:
+        return denied
+    source_id = request.GET.get('source_id', '').strip()
+    if not source_id:
+        return JsonResponse({'error': 'source_id required'}, status=400)
+    try:
+        return JsonResponse(peer_post(source_id, '/im/api/transfer/catalog/', {}), safe=False)
+    except TransferError as exc:
+        return JsonResponse({'error': str(exc)}, status=502)
+
+
+@login_required(login_url='/login/')
+def transfer_stock_proxy(request):
+    denied = _transfer_proxy_admin(request)
+    if denied:
+        return denied
+    source_id = request.GET.get('source_id', '').strip()
+    if not source_id:
+        return JsonResponse({'error': 'source_id required'}, status=400)
+    try:
+        return JsonResponse(peer_post(source_id, '/im/api/transfer/stock/', {}))
+    except TransferError as exc:
+        return JsonResponse({'error': str(exc)}, status=502)
+
+
+@login_required(login_url='/login/')
+def transfer_search_proxy(request):
+    denied = _transfer_proxy_admin(request)
+    if denied:
+        return denied
+    source_id = request.GET.get('source_id', '').strip()
+    query = request.GET.get('q', '').strip()
+    if not source_id:
+        return JsonResponse({'error': 'source_id required'}, status=400)
+    try:
+        return JsonResponse(
+            peer_post(source_id, '/im/api/transfer/search/', {'q': query}),
+            safe=False,
+        )
+    except TransferError as exc:
+        return JsonResponse({'error': str(exc)}, status=502)
+
+
+@login_required(login_url='/login/')
+def transfer_scan_proxy(request):
+    denied = _transfer_proxy_admin(request)
+    if denied:
+        return denied
+    source_id = request.GET.get('source_id', '').strip()
+    barcode = request.GET.get('q', '').strip()
+    if not source_id or not barcode:
+        return JsonResponse({'error': 'source_id and q required'}, status=400)
+    try:
+        return JsonResponse(
+            peer_post(source_id, '/im/api/transfer/product/', {'barcode': barcode})
+        )
+    except TransferError as exc:
+        return JsonResponse({'error': str(exc)}, status=502)
 
 def _norm_text(s):
     """Normalize text for search: lowercase + strip accents."""
@@ -617,8 +696,32 @@ def complete_sale(request):
                 wallet_discount = Decimal(str(data.get('wallet_discount', 0)))
 
                 if tipo == 'transfer':
-                    # Admin-only inter-instance transfer: target validates/applies,
-                    # then the source records a sale at cost for transferred lines only.
+                    # Admin-only inter-instance transfer. Direction is dynamic:
+                    # source and target can be any configured instance.
+                    local_id, _ = instance_identity()
+                    source_id = str(data.get('transfer_source_id') or local_id).strip()
+                    target_id = str(data.get('transfer_target_id') or '').strip() or None
+                    if target_id and source_id == target_id:
+                        return JsonResponse(
+                            {'error': 'Source and target instances must be different'},
+                            status=400,
+                        )
+                    if source_id != local_id:
+                        result = initiate_remote_transfer(
+                            source_id, target_id, items, actor=request.user,
+                        )
+                        report = dict(result.get('transfer_report') or {})
+                        if target_id == local_id:
+                            local_incoming_id = report.get('target_order_id') or report.get('local_order_id')
+                            report['local_order_id'] = local_incoming_id
+                            result['transfer_order_id'] = local_incoming_id
+                        else:
+                            report.pop('local_order_id', None)
+                            result['transfer_order_id'] = None
+                        report['sale_id'] = None
+                        result['sale_id'] = None
+                        result['transfer_report'] = report
+                        return JsonResponse(result)
                     result = execute_outgoing_transfer(
                         request.user,
                         client,
@@ -626,6 +729,7 @@ def complete_sale(request):
                         payment_method=payment_method,
                         wallet_discount=wallet_discount,
                         has_client_id=bool(client_id),
+                        target_instance_id=target_id,
                     )
                     return JsonResponse(result)
 

@@ -13,8 +13,14 @@ from im.models import TransferOrder
 from im.transfer_service import (
     TransferError,
     apply_incoming_transfer,
+    apply_initiated_transfer,
+    catalog_product_by_barcode,
+    catalog_products,
+    catalog_search,
+    catalog_stock,
     preflight_transfer,
     store_profile_dict,
+    list_store_options,
 )
 
 logger = logging.getLogger(__name__)
@@ -49,7 +55,75 @@ def transfer_info_api(request):
         'instance_id': profile['id'],
         'instance_name': profile['name'],
         'profile': profile,
+        'stores': list_store_options(),
     })
+
+
+@csrf_exempt
+def transfer_initiate_api(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    if not _token_ok(request):
+        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+    data = _parse_json_body(request)
+    if data is None:
+        return JsonResponse({'error': 'Invalid JSON body'}, status=400)
+    try:
+        return JsonResponse(apply_initiated_transfer(data))
+    except TransferError as exc:
+        return JsonResponse({'error': str(exc)}, status=400)
+    except ValueError as exc:
+        return JsonResponse({'error': str(exc)}, status=400)
+    except Exception:
+        logger.exception('Remote initiated transfer failed')
+        return JsonResponse({'error': 'Internal server error'}, status=500)
+
+
+@csrf_exempt
+def transfer_catalog_api(request):
+    if request.method not in ('GET', 'POST'):
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    if not _token_ok(request):
+        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+    return JsonResponse(catalog_products(), safe=False)
+
+
+@csrf_exempt
+def transfer_stock_api(request):
+    if request.method not in ('GET', 'POST'):
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    if not _token_ok(request):
+        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+    return JsonResponse(catalog_stock())
+
+
+@csrf_exempt
+def transfer_search_api(request):
+    if request.method not in ('GET', 'POST'):
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    if not _token_ok(request):
+        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+    query = request.GET.get('q', '')
+    if request.method == 'POST':
+        data = _parse_json_body(request) or {}
+        query = data.get('q', query)
+    return JsonResponse(catalog_search(query), safe=False)
+
+
+@csrf_exempt
+def transfer_product_api(request):
+    if request.method not in ('GET', 'POST'):
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    if not _token_ok(request):
+        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+    barcode = request.GET.get('barcode', '')
+    if request.method == 'POST':
+        data = _parse_json_body(request) or {}
+        barcode = data.get('barcode', barcode)
+    product = catalog_product_by_barcode(barcode)
+    if product is None:
+        return JsonResponse({'error': 'Not found'}, status=404)
+    return JsonResponse(product)
 
 
 @csrf_exempt

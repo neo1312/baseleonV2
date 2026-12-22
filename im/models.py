@@ -1330,6 +1330,23 @@ class StoreProfile(models.Model):
         verbose_name_plural = 'Store Profile'
 
 
+class PeerInstance(models.Model):
+    """Another instance reachable for product transfers (configured in admin)."""
+    store_id = models.CharField(max_length=100, unique=True, verbose_name='Store ID')
+    name = models.CharField(max_length=200, blank=True, default='', verbose_name='Store Name')
+    base_url = models.CharField(max_length=300, verbose_name='Base URL', help_text='Example: http://sistema2:8000')
+    enabled = models.BooleanField(default=True, verbose_name='Enabled')
+    last_updated = models.DateTimeField(auto_now=True, verbose_name='Last Updated')
+
+    def __str__(self):
+        return f'{self.store_id} - {self.name}' if self.name else self.store_id
+
+    class Meta:
+        verbose_name = 'Peer Instance'
+        verbose_name_plural = 'Peer Instances'
+        ordering = ['store_id']
+
+
 class TransferOrder(models.Model):
     """Inter-instance product transfer order (outgoing on source, incoming on target)."""
     DIRECTION_CHOICES = [

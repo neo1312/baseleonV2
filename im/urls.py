@@ -14,7 +14,11 @@ from im.views.import_products import import_products_csv_view
 from im.views.despiece_views import despiece_list, despiece_process, despiece_source_search, despiece_create, despiece_delete, despiece_revert
 from im.views.alarm_views import alarm_list, alarm_skip, alarm_skip_all, alarm_config, alarm_adjust, alarm_delete
 from im.views.group_views import group_list, group_create, group_edit, group_delete, group_product_search, group_add_product, group_remove_product
-from im.views.transfer_views import transfer_preflight_api, transfer_receive_api, transfer_info_api, transfer_ticket_page
+from im.views.transfer_views import (
+    transfer_preflight_api, transfer_receive_api, transfer_info_api,
+    transfer_ticket_page, transfer_initiate_api, transfer_catalog_api,
+    transfer_stock_api, transfer_search_api, transfer_product_api,
+)
 
 
 app_name='im'
@@ -75,7 +79,12 @@ urlpatterns=[
 
         # Inter-instance transfer API
         path('api/transfer/info/', transfer_info_api, name='transfer_info_api'),
+        path('api/transfer/initiate/', transfer_initiate_api, name='transfer_initiate_api'),
         path('api/transfer/preflight/', transfer_preflight_api, name='transfer_preflight_api'),
         path('api/transfer/receive/', transfer_receive_api, name='transfer_receive_api'),
+        path('api/transfer/catalog/', transfer_catalog_api, name='transfer_catalog_api'),
+        path('api/transfer/stock/', transfer_stock_api, name='transfer_stock_api'),
+        path('api/transfer/search/', transfer_search_api, name='transfer_search_api'),
+        path('api/transfer/product/', transfer_product_api, name='transfer_product_api'),
         path('transfer/<int:order_id>/ticket/', transfer_ticket_page, name='transfer_ticket'),
         ]

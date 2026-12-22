@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils import timezone
-from im.models import Product, Category, Cost, Margin, Brand, InventoryUnit, ABCConfiguration, ProductABCMetrics, ForecastConfiguration, DemandForecast, ProductProvider, ProductGroup, InventoryAudit, AuditItem, AdjustmentTransaction, DespieceConfig, DespieceLog, AlarmConfig, Alarm, StoreProfile, TransferOrder, TransferOrderItem
+from im.models import Product, Category, Cost, Margin, Brand, InventoryUnit, ABCConfiguration, ProductABCMetrics, ForecastConfiguration, DemandForecast, ProductProvider, ProductGroup, InventoryAudit, AuditItem, AdjustmentTransaction, DespieceConfig, DespieceLog, AlarmConfig, Alarm, StoreProfile, PeerInstance, TransferOrder, TransferOrderItem
 from import_export import resources
 from import_export.admin import ImportExportModelAdmin
 
@@ -645,6 +645,14 @@ class StoreProfileAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(PeerInstance)
+class PeerInstanceAdmin(admin.ModelAdmin):
+    list_display = ('store_id', 'name', 'base_url', 'enabled', 'last_updated')
+    list_filter = ('enabled',)
+    search_fields = ('store_id', 'name', 'base_url')
+    readonly_fields = ('last_updated',)
 
 
 @admin.register(TransferOrder)
