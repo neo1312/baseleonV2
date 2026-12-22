@@ -313,7 +313,7 @@ def apply_incoming_transfer(payload):
         elif not barcode:
             reason = 'Missing barcode'
         else:
-            product = Product.objects.select_for_update().filter(barcode=barcode).first()
+            product = Product.objects.select_for_update(of=('self',)).filter(barcode=barcode).first()
             if product is None:
                 reason = 'Product not found on target'
             elif not names_match(item['name'], product.name):

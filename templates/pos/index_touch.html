@@ -279,8 +279,8 @@
                 </table>
             </div>
             <div class="modal-actions">
-                <button class="modal-btn secondary" onclick="printTransferReport()">🖶 Imprimir</button>
-                <button class="modal-btn primary" onclick="closeTransferReport()">Cerrar</button>
+                <button class="modal-btn primary" onclick="printTransferReport()">🖶 Print Ticket</button>
+                <button class="modal-btn secondary" onclick="closeTransferReport()">Skip</button>
             </div>
         </div>
     </div>
@@ -302,6 +302,6 @@
     const DISPLAY_SESSION_KEY = '{{ session_key|escapejs }}';
     </script>
     <script src="{% static 'js/pos_net.js' %}?v=1"></script>
-    <script src="{% static 'js/pos_touch.js' %}?v=20"></script>
+    <script src="{% static 'js/pos_touch.js' %}?v=21"></script>
 </body>
 </html>

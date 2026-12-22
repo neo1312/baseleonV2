@@ -1382,6 +1382,7 @@ function showTransferReport(data) {
 function printTransferReport() {
   if (!lastTransferOrderId) { showToast('No hay orden para imprimir', 'warning'); return; }
   window.open('/im/transfer/' + lastTransferOrderId + '/ticket/?print=1', '_blank');
+  closeTransferReport();
 }
 
 function closeTransferReport() {
@@ -1786,6 +1787,7 @@ function applyTransferVisual() {
     contactEl.textContent = contact.join(' · ');
   }
   banner.style.display = 'flex';
+  if (typeof updateCheckoutButton === 'function') updateCheckoutButton();
 }
 
 function renderStoreInfoCard(title, store) {
@@ -1999,6 +2001,7 @@ function initSaleTypeButtons() {
 function checkoutLabel() {
   if (currentMode === 'devolucion') return '🔄 DEVOLVER';
   if (currentMode === 'cotizacion') return '📄 COTIZAR';
+  if (saleType === 'transfer') return '🏷️ APROBAR';
   return '💳 COBRAR';
 }
 
