@@ -20,7 +20,6 @@ from im.transfer_service import (
     catalog_stock,
     preflight_transfer,
     store_profile_dict,
-    list_store_options,
 )
 
 logger = logging.getLogger(__name__)
@@ -55,7 +54,6 @@ def transfer_info_api(request):
         'instance_id': profile['id'],
         'instance_name': profile['name'],
         'profile': profile,
-        'stores': list_store_options(),
     })
 
 
