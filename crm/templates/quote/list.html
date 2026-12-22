@@ -124,7 +124,7 @@ function convertQuoteToSale(quoteId) {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',
-            'X-CSRFToken': getCookie('csrftoken'),
+            'X-CSRFToken': getCookie('{{ csrf_cookie_name|escapejs }}'),
         }
     })
     .then(function(response) {

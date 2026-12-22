@@ -136,7 +136,8 @@ function getCSRFToken() {
     if (meta) return meta.getAttribute('content');
     const cookies = document.cookie.split(';');
     for (let c of cookies) {
-        if (c.trim().startsWith('csrftoken=')) return c.trim().substring('csrftoken='.length);
+        const cookieName = window.CSRF_COOKIE_NAME || 'csrftoken';
+        if (c.trim().startsWith(cookieName + '=')) return c.trim().substring(cookieName.length + 1);
     }
     return '';
 }

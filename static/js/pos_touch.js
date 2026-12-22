@@ -62,9 +62,10 @@ const $$ = (sel) => document.querySelectorAll(sel);
 function getCSRFToken() {
   const meta = document.querySelector('meta[name="csrf-token"]');
   if (meta) return meta.getAttribute('content');
+  const cookieName = window.CSRF_COOKIE_NAME || 'csrftoken';
   const cookies = document.cookie.split(';');
   for (let c of cookies) {
-    if (c.trim().startsWith('csrftoken=')) return c.trim().substring('csrftoken='.length);
+    if (c.trim().startsWith(cookieName + '=')) return c.trim().substring(cookieName.length + 1);
   }
   return '';
 }
