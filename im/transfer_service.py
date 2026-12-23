@@ -213,7 +213,12 @@ def preflight_transfer(payload):
 
 def _next_tracking_number(product):
     max_num = 0
-    tracking_ids = InventoryUnit.objects.filter(product=product).values_list('tracking_id', flat=True)
+    # tracking_id is globally unique, and legacy PO-created units can use the
+    # same "<id>-<n>" prefix for a different product. Scan by prefix across
+    # all units instead of just this product's units.
+    tracking_ids = InventoryUnit.objects.filter(
+        tracking_id__startswith=f'{product.id}-'
+    ).values_list('tracking_id', flat=True)
     for tid in tracking_ids:
         try:
             num = int(str(tid).split('-')[-1])
