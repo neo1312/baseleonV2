@@ -22,13 +22,13 @@
     .welcome-title {
         font-size: 2.5rem;
         font-weight: 700;
-        color: #DC143C;
+        color: #B0102F;
         margin-bottom: 10px;
     }
     
     .welcome-subtitle {
         font-size: 1.1rem;
-        color: #666;
+        color: #5a5148;
     }
     
     .menu-grid {
@@ -90,11 +90,44 @@
         font-size: 1.3rem;
         font-weight: 600;
         margin-bottom: 8px;
+        color: #2f241c;
     }
     
     .menu-description {
         font-size: 0.9rem;
-        color: #999;
+        color: #6b5d52;
+    }
+    
+    .dashboard-section-title {
+        color: #2f241c;
+    }
+
+    .dashboard-toggle-wrap {
+        text-align: center;
+        margin: 10px 0 30px;
+    }
+
+    .dashboard-toggle-btn {
+        background: #ffffff;
+        color: #2f241c;
+        border: 2px solid #a89680;
+        border-radius: 999px;
+        padding: 10px 22px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        transition: background 0.2s, border-color 0.2s;
+    }
+
+    .dashboard-toggle-btn:hover {
+        background: #f7f0e6;
+        border-color: #7d6a56;
+    }
+
+    .dashboard-toggle-btn:focus {
+        outline: 3px solid rgba(176,16,47,0.35);
+        outline-offset: 2px;
     }
     
     .container-full {
@@ -134,20 +167,49 @@
                     
                     <!-- Dynamic Dashboard based on Role -->
                     {% if dashboard %}
-                        {% for section in dashboard.cards %}
-                            <h3 class="text-white font-weight-bold mb-3 mt-4">
-                                <i class="fas fa-arrow-right mr-2"></i>{{ section.category }}
+                        {% if most_used_cards %}
+                        <section class="dashboard-top-section" aria-labelledby="most-used-title">
+                            <h3 id="most-used-title" class="dashboard-section-title font-weight-bold mb-3 mt-4">
+                                <i class="fas fa-star mr-2" style="color:#B0102F;"></i>Más usadas
                             </h3>
                             <div class="menu-grid">
-                                {% for item in section.items %}
-                                    <a href="{{ item.url }}" class="menu-card" style="border-top-color: {{ item.color }};">
+                                {% for item in most_used_cards %}
+                                    <a href="{% url 'crm:dashboard_card' %}?url={{ item.url|urlencode }}" class="menu-card" style="border-top-color: {{ item.color }};">
                                         <span class="menu-icon" style="color: {{ item.color }}; font-size: 2rem;">{{ item.icon }}</span>
                                         <div class="menu-title">{{ item.title }}</div>
                                         <div class="menu-description">{{ item.description }}</div>
                                     </a>
                                 {% endfor %}
                             </div>
-                        {% endfor %}
+                        </section>
+                        {% endif %}
+
+                        {% if remaining_sections %}
+                        <div id="all-cards" class="dashboard-all-cards d-none">
+                            {% for section in remaining_sections %}
+                                <h3 class="dashboard-section-title font-weight-bold mb-3 mt-4">
+                                    <i class="fas fa-arrow-right mr-2"></i>{{ section.category }}
+                                </h3>
+                                <div class="menu-grid">
+                                    {% for item in section.items %}
+                                        <a href="{% url 'crm:dashboard_card' %}?url={{ item.url|urlencode }}" class="menu-card" style="border-top-color: {{ item.color }};">
+                                            <span class="menu-icon" style="color: {{ item.color }}; font-size: 2rem;">{{ item.icon }}</span>
+                                            <div class="menu-title">{{ item.title }}</div>
+                                            <div class="menu-description">{{ item.description }}</div>
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div class="dashboard-toggle-wrap">
+                            <button type="button" id="toggle-all-cards" class="dashboard-toggle-btn"
+                                    aria-expanded="false" aria-controls="all-cards"
+                                    data-collapsed-label="Ver todas las tarjetas ({{ remaining_cards_count }})"
+                                    data-expanded-label="Ocultar tarjetas">
+                                <i class="fas fa-chevron-down mr-1"></i><span>Ver todas las tarjetas ({{ remaining_cards_count }})</span>
+                            </button>
+                        </div>
+                        {% endif %}
                     {% else %}
                         <div class="alert alert-warning">
                             <i class="fas fa-exclamation-triangle mr-2"></i>
@@ -160,5 +222,22 @@
         
         {% include 'footer.html' %}
     </div>
+    <script>
+    (function () {
+        var button = document.getElementById('toggle-all-cards');
+        var panel = document.getElementById('all-cards');
+        if (!button || !panel) return;
+        button.addEventListener('click', function () {
+            var expanded = button.getAttribute('aria-expanded') === 'true';
+            var next = !expanded;
+            button.setAttribute('aria-expanded', next ? 'true' : 'false');
+            panel.classList.toggle('d-none', !next);
+            var icon = button.querySelector('i');
+            if (icon) icon.className = 'fas ' + (next ? 'fa-chevron-up' : 'fa-chevron-down') + ' mr-1';
+            var label = button.querySelector('span');
+            if (label) label.textContent = next ? button.dataset.expandedLabel : button.dataset.collapsedLabel;
+        });
+    })();
+    </script>
 </body>
 {% endblock %}

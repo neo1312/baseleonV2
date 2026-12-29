@@ -313,3 +313,73 @@ def get_menu_for_user(user):
             return MENU_STRUCTURE[role]
     
     return MENU_STRUCTURE.get('Admin')
+
+
+def _get_allowed_cards(user):
+    """Return the allowed dashboard cards for the user, deduplicated by URL."""
+    dashboard = get_dashboard_for_user(user)
+    if not dashboard:
+        return []
+    seen = set()
+    cards = []
+    for section in dashboard.get('cards', []):
+        for item in section.get('items', []):
+            url = item.get('url')
+            if not url or url in seen:
+                continue
+            seen.add(url)
+            cards.append(dict(item))
+    return cards
+
+
+def get_allowed_card_urls(user):
+    """URL set allowed for the user's current dashboard role."""
+    return {card['url'] for card in _get_allowed_cards(user)}
+
+
+def get_most_used_cards(user, limit=8):
+    """Top used cards for this user (fallback: original dashboard order)."""
+    if not user.is_authenticated:
+        return []
+    cards = _get_allowed_cards(user)
+    if not cards:
+        return []
+
+    from crm.models import UserCardAccess
+    usage = {
+        record.card_url: record
+        for record in UserCardAccess.objects.filter(
+            user=user, card_url__in=[card['url'] for card in cards]
+        )
+    }
+
+    def sort_key(pair):
+        index, card = pair
+        record = usage.get(card['url'])
+        count = record.access_count if record else 0
+        last = record.last_accessed.timestamp() if record and record.last_accessed else 0
+        return (-count, -last, index)
+
+    ranked = [card for _, card in sorted(enumerate(cards), key=sort_key)]
+    return ranked[:limit]
+
+
+def get_remaining_dashboard_sections(user, top_cards):
+    """Dashboard sections filtered to cards not already shown in the top list."""
+    dashboard = get_dashboard_for_user(user)
+    if not dashboard:
+        return []
+    top_urls = {card['url'] for card in top_cards}
+    seen = set()
+    sections = []
+    for section in dashboard.get('cards', []):
+        items = []
+        for item in section.get('items', []):
+            url = item.get('url')
+            if not url or url in top_urls or url in seen:
+                continue
+            seen.add(url)
+            items.append(dict(item))
+        if items:
+            sections.append({'category': section.get('category', ''), 'items': items})
+    return sections

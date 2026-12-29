@@ -2,7 +2,7 @@
 from django.urls import path
 
 #import 
-from crm.home_views import home, user_login, user_logout
+from crm.home_views import home, user_login, user_logout, dashboard_card_open
 from crm.views.client.views import clientList, clientCreate,clientEdit,clientDelete
 from crm.views.sale.views import saleList, saleInicia,saleEdit,saleDelete,saleCreate,saleGetData,saleItemView,saleItemDelete,salepdfPrint,saleNew,saleLast,saleCreateNew,sale_ticket_json,saleItemUpdateQuantity
 from crm.views.quote.views import quoteList, quoteInicia,quoteEdit,quoteDelete,quoteCreate,quoteGetData,quoteItemView,quoteItemDelete,quotepdfPrint,quoteNew,quoteLast,quoteToSale,quoteCheckStock,quote_ticket_json
@@ -18,6 +18,7 @@ urlpatterns=[
         path('login/', user_login, name='login'),
         path('logout/', user_logout, name='logout'),
         path('', home, name='home'),
+        path('dashboard/card/', dashboard_card_open, name='dashboard_card'),
         path('client/list',clientList,name='clientList'),
         path('client/create',clientCreate,name='clientCreate'),
         path('client/edit/<int:pk>/',clientEdit, name='clientEdit'),

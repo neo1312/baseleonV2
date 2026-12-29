@@ -1,5 +1,5 @@
 from django.contrib import admin
-from crm.models import Client,Sale,saleItem,Devolution,devolutionItem,Quote,quoteItem,ClientTier,ClientTierStatus,CashRegisterSession,CashCount,CashCountCredit,CajaConfig
+from crm.models import Client,Sale,saleItem,Devolution,devolutionItem,Quote,quoteItem,ClientTier,ClientTierStatus,CashRegisterSession,CashCount,CashCountCredit,CajaConfig,UserCardAccess
 from import_export import resources
 from import_export.admin import ImportExportModelAdmin
 
@@ -248,3 +248,16 @@ class CajaConfigAdmin(admin.ModelAdmin):
 admin.site.register(CashRegisterSession, CashRegisterSessionAdmin)
 admin.site.register(CashCount, CashCountAdmin)
 admin.site.register(CajaConfig, CajaConfigAdmin)
+
+
+class UserCardAccessAdmin(admin.ModelAdmin):
+    list_display = ('user', 'card_url', 'access_count', 'last_accessed')
+    list_filter = ('user',)
+    search_fields = ('user__username', 'card_url')
+    readonly_fields = ('user', 'card_url', 'access_count', 'last_accessed')
+
+    def has_add_permission(self, request):
+        return False
+
+
+admin.site.register(UserCardAccess, UserCardAccessAdmin)

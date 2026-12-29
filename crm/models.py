@@ -965,6 +965,24 @@ class CashCountCredit(models.Model):
         ordering = ['id']
 
 
+
+class UserCardAccess(models.Model):
+    """Per-user click counter for dashboard cards."""
+    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='dashboard_card_accesses', verbose_name='Usuario')
+    card_url = models.CharField(max_length=255, verbose_name='URL de la tarjeta')
+    access_count = models.PositiveIntegerField(default=0, verbose_name='Veces usada')
+    last_accessed = models.DateTimeField(auto_now=True, verbose_name='Último acceso')
+
+    def __str__(self):
+        return f'{self.user.username} · {self.card_url} ({self.access_count})'
+
+    class Meta:
+        verbose_name = 'Uso de tarjeta'
+        verbose_name_plural = 'Usos de tarjetas'
+        unique_together = ('user', 'card_url')
+        ordering = ['-access_count', '-last_accessed']
+
+
 @receiver(post_save, sender=Client)
 def create_client_tier_status(sender, instance, created, **kwargs):
     """Automatically create ClientTierStatus when a new client is created"""
