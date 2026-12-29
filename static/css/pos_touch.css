@@ -1644,3 +1644,106 @@ body.transfer-mode .cart-action-btn.checkout { background: #b45309; }
 body.transfer-mode .cart-action-btn.checkout:hover { background: #92400e; }
 body.transfer-mode .search-input { border-color: #f59e0b; }
 body.transfer-mode .pos-top-bar { box-shadow: 0 2px 0 #f59e0b; }
+
+/* === POS TRANSFER GUIDE (HAND POINTER) === */
+.pos-guide-target {
+  outline: 4px solid #ffb300 !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(255, 179, 0, 0.28), 0 0 24px 6px rgba(255, 179, 0, 0.65) !important;
+  border-radius: 10px;
+  animation: pos-guide-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pos-guide-pulse {
+  0%, 100% { outline-color: #ffb300; box-shadow: 0 0 0 6px rgba(255, 179, 0, 0.28), 0 0 20px 4px rgba(255, 179, 0, 0.55) !important; }
+  50% { outline-color: #ff6d00; box-shadow: 0 0 0 8px rgba(255, 109, 0, 0.30), 0 0 28px 8px rgba(255, 109, 0, 0.75) !important; }
+}
+
+.pos-guide-hand {
+  position: fixed;
+  z-index: 3001;
+  font-size: 46px;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+  animation: pos-guide-tap 0.9s ease-in-out infinite;
+}
+
+.pos-guide-hand.hidden {
+  display: none;
+}
+
+@keyframes pos-guide-tap {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.pos-guide-tooltip {
+  position: fixed;
+  z-index: 3002;
+  width: min(330px, calc(100vw - 24px));
+  background: #1f2937;
+  color: #ffffff;
+  border: 2px solid #ffb300;
+  border-radius: 14px;
+  padding: 14px 16px 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.pos-guide-tooltip.hidden {
+  display: none;
+}
+
+.pos-guide-tooltip .pos-guide-step {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #ffd166;
+  margin-bottom: 4px;
+}
+
+.pos-guide-tooltip .pos-guide-text {
+  font-weight: 500;
+}
+
+.pos-guide-tooltip .pos-guide-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pos-guide-tooltip .pos-guide-next,
+.pos-guide-tooltip .pos-guide-skip {
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pos-guide-tooltip .pos-guide-next {
+  background: #ffb300;
+  color: #1f2937;
+  border: 1px solid #ffb300;
+}
+
+.pos-guide-tooltip .pos-guide-next.hidden {
+  display: none;
+}
+
+.pos-guide-tooltip .pos-guide-skip {
+  background: transparent;
+  color: #ffd166;
+  border: 1px solid rgba(255, 209, 102, 0.55);
+}
+
+.pos-guide-tooltip .pos-guide-next:active,
+.pos-guide-tooltip .pos-guide-skip:active {
+  opacity: 0.8;
+}

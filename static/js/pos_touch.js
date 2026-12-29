@@ -13,6 +13,21 @@ let transferSourceId = null;
 let transferTargetId = null;
 let pendingTransferCallback = null;
 let lastTransferOrderId = null;
+let transferGuideState = {
+  active: false,
+  skipped: false,
+  phase: 'setup',
+  setupStep: 0,
+  startedAt: 0,
+  timer: null,
+  targetEl: null,
+  tooltip: null,
+  hand: null,
+  stepEl: null,
+  textEl: null,
+  nextBtn: null,
+  listenersBound: false,
+};
 let clientId = null;
 let clientName = null;
 let clientWallet = 0;
@@ -1963,6 +1978,7 @@ function onTransferSetupChange() {
 function closeTransferSetup() {
   $('#transfer-setup-modal').classList.remove('show');
   pendingTransferCallback = null;
+  stopTransferGuide();
 }
 
 function reloadCatalogForSource() {
@@ -2026,7 +2042,261 @@ function openTransferSetup() {
   fetchTransferInfoAndOpenSetup();
 }
 
+
+// ==================== TRANSFER GUIDED HINT (HAND) ====================
+function ensureTransferGuideElements() {
+  var state = transferGuideState;
+  if (!state.tooltip) {
+    var tip = document.createElement('div');
+    tip.id = 'transfer-guide-tooltip';
+    tip.className = 'pos-guide-tooltip hidden';
+    tip.setAttribute('role', 'status');
+    tip.innerHTML = '<span class="pos-guide-step"></span>' +
+      '<div class="pos-guide-text"></div>' +
+      '<div class="pos-guide-actions">' +
+      '<button type="button" class="pos-guide-next hidden">Siguiente</button>' +
+      '<button type="button" class="pos-guide-skip">Saltar guía</button>' +
+      '</div>';
+    document.body.appendChild(tip);
+
+    var hand = document.createElement('div');
+    hand.className = 'pos-guide-hand hidden';
+    hand.setAttribute('aria-hidden', 'true');
+    hand.textContent = '👆';
+    document.body.appendChild(hand);
+
+    state.tooltip = tip;
+    state.hand = hand;
+    state.stepEl = tip.querySelector('.pos-guide-step');
+    state.textEl = tip.querySelector('.pos-guide-text');
+    state.nextBtn = tip.querySelector('.pos-guide-next');
+
+    tip.querySelector('.pos-guide-skip').addEventListener('click', function () {
+      transferGuideState.skipped = true;
+      stopTransferGuide();
+    });
+    state.nextBtn.addEventListener('click', function () {
+      if (transferGuideState.phase === 'setup' && transferGuideState.setupStep < 2) {
+        transferGuideState.setupStep += 1;
+        updateTransferGuide();
+      }
+    });
+  }
+
+  if (!state.listenersBound) {
+    var src = $('#transfer-source-select');
+    var tgt = $('#transfer-target-select');
+    if (src) {
+      src.addEventListener('change', function () {
+        if (transferGuideState.active && transferGuideState.phase === 'setup' && transferGuideState.setupStep === 0) {
+          transferGuideState.setupStep = 1;
+          updateTransferGuide();
+        }
+      });
+    }
+    if (tgt) {
+      tgt.addEventListener('change', function () {
+        if (transferGuideState.active && transferGuideState.phase === 'setup' && transferGuideState.setupStep <= 1) {
+          transferGuideState.setupStep = 2;
+          updateTransferGuide();
+        }
+      });
+    }
+    window.addEventListener('resize', function () {
+      if (transferGuideState.active) updateTransferGuide();
+    });
+    state.listenersBound = true;
+  }
+}
+
+function hideTransferGuideVisuals() {
+  var state = transferGuideState;
+  if (state.targetEl) {
+    state.targetEl.classList.remove('pos-guide-target');
+    state.targetEl = null;
+  }
+  if (state.tooltip) state.tooltip.classList.add('hidden');
+  if (state.hand) state.hand.classList.add('hidden');
+}
+
+function stopTransferGuide() {
+  var state = transferGuideState;
+  if (state.timer) {
+    clearInterval(state.timer);
+    state.timer = null;
+  }
+  state.active = false;
+  state.phase = 'setup';
+  state.setupStep = 0;
+  hideTransferGuideVisuals();
+}
+
+function startTransferGuide() {
+  var state = transferGuideState;
+  if (state.skipped) return;
+  ensureTransferGuideElements();
+  state.active = true;
+  state.phase = 'setup';
+  state.setupStep = 0;
+  state.startedAt = Date.now();
+  if (state.timer) clearInterval(state.timer);
+  state.timer = setInterval(updateTransferGuide, 200);
+  updateTransferGuide();
+}
+
+function computeTransferGuideStep() {
+  var state = transferGuideState;
+  var setupModal = $('#transfer-setup-modal');
+  if (setupModal && setupModal.classList.contains('show')) {
+    if (state.phase !== 'setup') {
+      state.phase = 'setup';
+      state.setupStep = 0;
+    }
+    if (state.setupStep === 0) {
+      return {
+        key: 'setup_source',
+        number: 1,
+        target: $('#transfer-source-select'),
+        text: 'Elige la sucursal de origen: de aquí salen los productos.',
+      };
+    }
+    if (state.setupStep === 1) {
+      return {
+        key: 'setup_target',
+        number: 2,
+        target: $('#transfer-target-select'),
+        text: 'Elige la sucursal de destino: aquí van a llegar los productos.',
+      };
+    }
+    return {
+      key: 'setup_continue',
+      number: 3,
+      target: $('#transfer-setup-continue'),
+      text: 'Revisa la ruta y toca Continuar.',
+    };
+  }
+
+  if (saleType !== 'transfer') return null;
+  state.phase = 'sale';
+
+  var reportModal = $('#transfer-report-modal');
+  if (reportModal && reportModal.classList.contains('show')) {
+    return {
+      key: 'report',
+      number: 8,
+      target: reportModal.querySelector('.modal-actions'),
+      text: '¡Listo! Imprime el ticket o toca Omitir para cerrar.',
+    };
+  }
+
+  var approvalModal = $('#transfer-approval-modal');
+  if (approvalModal && approvalModal.classList.contains('show')) {
+    return {
+      key: 'approval',
+      number: 7,
+      target: $('#confirm-transfer-approval-btn'),
+      text: 'Revisa la ruta y el costo total; toca Aprobar transferencia.',
+    };
+  }
+
+  var qtyModal = $('#qty-modal');
+  if (qtyModal && qtyModal.classList.contains('show')) {
+    return {
+      key: 'qty',
+      number: 5,
+      target: qtyModal.querySelector('.qty-add-btn'),
+      text: 'Ajusta la cantidad si hace falta y toca Agregar.',
+    };
+  }
+
+  if (Object.keys(cart).length > 0) {
+    return {
+      key: 'checkout',
+      number: 6,
+      target: $('#checkout-btn'),
+      text: 'Cuando ya estén los productos, toca APROBAR.',
+    };
+  }
+
+  return {
+    key: 'search',
+    number: 4,
+    target: $('#search-input'),
+    text: 'Busca el producto que quieres transferir por nombre, clave o código.',
+  };
+}
+
+function renderTransferGuide(step, target) {
+  var state = transferGuideState;
+  var tip = state.tooltip;
+  var hand = state.hand;
+  if (!tip || !hand || !target) return;
+
+  var rect = target.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) {
+    hideTransferGuideVisuals();
+    return;
+  }
+
+  state.stepEl.textContent = 'Paso ' + step.number + ' de 8';
+  state.textEl.textContent = step.text;
+  var isSetupStep = step.key === 'setup_source' || step.key === 'setup_target';
+  state.nextBtn.classList.toggle('hidden', !isSetupStep);
+
+  tip.classList.remove('hidden');
+  hand.classList.remove('hidden');
+  tip.style.visibility = 'hidden';
+
+  var tipRect = tip.getBoundingClientRect();
+  var viewportW = window.innerWidth;
+  var viewportH = window.innerHeight;
+  var handSize = 46;
+  var spaceBelow = viewportH - rect.bottom;
+  var putBelow = spaceBelow >= (tipRect.height + handSize + 24);
+
+  hand.textContent = putBelow ? '👆' : '👇';
+  var handTop = putBelow ? rect.bottom + 4 : rect.top - handSize - 4;
+  handTop = Math.max(4, Math.min(viewportH - handSize - 4, handTop));
+  var tipTop = putBelow ? handTop + handSize + 2 : handTop - tipRect.height - 2;
+  tipTop = Math.max(8, Math.min(viewportH - tipRect.height - 8, tipTop));
+
+  var centerX = rect.left + rect.width / 2;
+  var handLeft = Math.max(6, Math.min(viewportW - handSize - 6, centerX - handSize / 2));
+  var tipLeft = Math.max(12, Math.min(viewportW - tipRect.width - 12, centerX - tipRect.width / 2));
+
+  hand.style.left = handLeft + 'px';
+  hand.style.top = handTop + 'px';
+  tip.style.left = tipLeft + 'px';
+  tip.style.top = tipTop + 'px';
+  tip.style.visibility = '';
+}
+
+function updateTransferGuide() {
+  var state = transferGuideState;
+  if (!state.active) return;
+
+  var step = computeTransferGuideStep();
+  if (!step || !step.target) {
+    hideTransferGuideVisuals();
+    if (Date.now() - state.startedAt > 5000) {
+      var setupModal = $('#transfer-setup-modal');
+      if ((!setupModal || !setupModal.classList.contains('show')) && saleType !== 'transfer') {
+        stopTransferGuide();
+      }
+    }
+    return;
+  }
+
+  if (state.targetEl !== step.target) {
+    if (state.targetEl) state.targetEl.classList.remove('pos-guide-target');
+    step.target.classList.add('pos-guide-target');
+    state.targetEl = step.target;
+  }
+  renderTransferGuide(step, step.target);
+}
+
 function requestTransferMode(onConfirm) {
+  startTransferGuide();
   pendingTransferCallback = onConfirm || null;
   fetchTransferInfoAndOpenSetup();
 }
@@ -2037,6 +2307,7 @@ function fetchTransferInfoAndOpenSetup() {
     .then(data => {
       if (!data || !data.success) {
         pendingTransferCallback = null;
+        stopTransferGuide();
         showToast('Error: ' + ((data && data.error) || 'No se pudo cargar la transferencia'), 'error');
         return;
       }
@@ -2049,6 +2320,7 @@ function fetchTransferInfoAndOpenSetup() {
     })
     .catch(() => {
       pendingTransferCallback = null;
+      stopTransferGuide();
       showToast('Sin conexión al cargar datos de transferencia', 'error');
     });
 }
