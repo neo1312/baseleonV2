@@ -335,7 +335,7 @@ def po_placed_orders(request):
             pass
 
     context = {
-        'title': 'Hacer pedido',
+        'title': 'Pedidos',
         'purchase_orders': pos,
         'transfer_orders': transfer_orders,
         'date_from': date_from,
