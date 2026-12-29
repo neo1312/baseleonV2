@@ -4,21 +4,21 @@ from crm.decorators import _canonical_roles
 
 ROLE_FEATURES = {
     'Admin': {
-        'label': 'Admin Dashboard',
+        'label': 'Panel de administración',
         'icon': 'fas fa-user-shield',
         'color': '#DC143C',
         'cards': [
             {
-                'category': 'Point of Sale',
+                'category': 'Punto de venta',
                 'items': [
-                    {'title': 'POS System', 'description': 'Fast checkout & sales', 'icon': '💳', 'url': '/pos/', 'color': '#DC143C'},
-                    {'title': 'POS Touch', 'description': 'Touch-optimized for tablets 10"', 'icon': '📱', 'url': '/pos/touch/', 'color': '#FF4500'},
-                    {'title': 'Customer Display', 'description': 'Customer-facing ticket', 'icon': '🖥️', 'url': '/pos/customer-display/', 'color': '#FF8C00'},
+                    {'title': 'Punto de venta', 'description': 'Cobro y ventas rápidas', 'icon': '💳', 'url': '/pos/', 'color': '#DC143C'},
+                    {'title': 'Punto de venta táctil', 'description': 'Optimizado para tabletas de 10"', 'icon': '📱', 'url': '/pos/touch/', 'color': '#FF4500'},
+                    {'title': 'Pantalla del cliente', 'description': 'Ticket para el cliente', 'icon': '🖥️', 'url': '/pos/customer-display/', 'color': '#FF8C00'},
                     {'title': 'Cierre de Caja', 'description': 'Arqueo y sesiones de caja', 'icon': '💰', 'url': '/cash-register/', 'color': '#FF8C00'},
                 ]
             },
             {
-                'category': 'Sales',
+                'category': 'Ventas',
                 'items': [
                     {'title': 'Ventas', 'description': 'Crear nueva venta', 'icon': '🛒', 'url': '/sale/new', 'color': '#DC143C'},
                     {'title': 'Cotizaciones', 'description': 'Crear cotización', 'icon': '📋', 'url': '/quote/new', 'color': '#B8221C'},
@@ -26,7 +26,7 @@ ROLE_FEATURES = {
                 ]
             },
             {
-                'category': 'Inventory',
+                'category': 'Inventario',
                 'items': [
                     {'title': 'Productos', 'description': 'Gestionar productos', 'icon': '📦', 'url': '/im/product/list', 'color': '#D84E4E'},
                     {'title': 'Importar Productos', 'description': 'Importar productos desde CSV', 'icon': '📤', 'url': '/im/product/import-csv/', 'color': '#28A745'},
@@ -39,51 +39,51 @@ ROLE_FEATURES = {
                 ],
             },
             {
-                'category': 'Purchasing',
+                'category': 'Compras',
                 'items': [
                     {'title': 'Orden Instantánea', 'description': 'Pedido completo en 1 clic', 'icon': '⚡', 'url': '/po/instant-full/', 'color': '#28A745'},
                     {'title': 'Compras / Manual', 'description': 'Agregar productos manualmente', 'icon': '🛍️', 'url': '/purchase/new', 'color': '#A61E2C'},
                     {'title': 'Órdenes de Compra', 'description': 'Crear órdenes', 'icon': '📄', 'url': '/po/create/', 'color': '#8B3A3A'},
-                    {'title': 'CSV Upload', 'description': 'Subir CSV para orden', 'icon': '📄', 'url': '/po/upload-csv/', 'color': '#9B4D4D'},
+                    {'title': 'Subir CSV', 'description': 'Subir CSV para la orden', 'icon': '📄', 'url': '/po/upload-csv/', 'color': '#9B4D4D'},
                     {'title': 'Órdenes Colocadas', 'description': 'Ver órdenes', 'icon': '📋', 'url': '/po/placed/', 'color': '#704040'},
                 ]
             },
             {
-                'category': 'Audits & Reports',
+                'category': 'Auditorías y reportes',
                 'items': [
                     {'title': 'Auditoría de Inventario', 'description': 'Realizar auditoría', 'icon': '🔍', 'url': '/im/audit/', 'color': '#4169E1'},
                     {'title': 'Reportes de Auditoría', 'description': 'Ver análisis', 'icon': '📊', 'url': '/im/audit/reports/', 'color': '#1E90FF'},
-                    {'title': 'My Reports', 'description': 'Dashboard con gráficas', 'icon': '📊', 'url': '/report/my-reports/', 'color': '#6F42C1'},
+                    {'title': 'Mis reportes', 'description': 'Panel con gráficas', 'icon': '📊', 'url': '/report/my-reports/', 'color': '#6F42C1'},
                     {'title': 'Reporte Diario', 'description': 'Ganancia diaria', 'icon': '💰', 'url': '/report/daily/', 'color': '#0047AB'},
                     {'title': 'Alarmas', 'description': 'Monitorear márgenes y alertas', 'icon': '🔔', 'url': '/im/alarms/', 'color': '#FF8C00'},
                 ]
             },
             {
-                'category': 'Admin',
+                'category': 'Administración',
                 'items': [
                     {'title': 'Parámetros de Pronóstico', 'description': 'Configurar sistema', 'icon': '⚙️', 'url': '/admin/im/forecastconfiguration/', 'color': '#4A4A4A'},
-                    {'title': 'Gestión de Usuarios', 'description': 'Admin panel', 'icon': '👑', 'url': '/admin/', 'color': '#333333'},
+                    {'title': 'Gestión de Usuarios', 'description': 'Panel de administración', 'icon': '👑', 'url': '/admin/', 'color': '#333333'},
                 ]
             },
         ]
     },
     'Manager': {
-        'label': 'Manager Dashboard',
+        'label': 'Panel de gerencia',
         'icon': 'fas fa-chart-line',
         'color': '#1E90FF',
         'cards': [
             {
-                'category': 'Reports',
+                'category': 'Reportes',
                 'items': [
                     {'title': 'Reportes de Auditoría', 'description': 'Ver análisis de inventario', 'icon': '📊', 'url': '/im/audit/reports/', 'color': '#1E90FF'},
-                    {'title': 'My Reports', 'description': 'Dashboard con gráficas', 'icon': '📊', 'url': '/report/my-reports/', 'color': '#6F42C1'},
+                    {'title': 'Mis reportes', 'description': 'Panel con gráficas', 'icon': '📊', 'url': '/report/my-reports/', 'color': '#6F42C1'},
                     {'title': 'Reporte Diario', 'description': 'Ganancia del día', 'icon': '💰', 'url': '/report/daily/', 'color': '#0047AB'},
                     {'title': 'Reportes de Ventas', 'description': 'Análisis de ventas', 'icon': '📈', 'url': '/report/sale', 'color': '#4169E1'},
                     {'title': 'Alarmas', 'description': 'Monitorear márgenes y alertas', 'icon': '🔔', 'url': '/im/alarms/', 'color': '#FF8C00'},
                 ]
             },
             {
-                'category': 'View Data',
+                'category': 'Consulta de datos',
                 'items': [
                     {'title': 'Productos', 'description': 'Ver todos los productos', 'icon': '📦', 'url': '/im/product/list', 'color': '#D84E4E'},
                     {'title': 'Importar Productos', 'description': 'Importar productos desde CSV', 'icon': '📤', 'url': '/im/product/import-csv/', 'color': '#28A745'},
@@ -94,7 +94,7 @@ ROLE_FEATURES = {
                 ]
             },
             {
-                'category': 'Audits',
+                'category': 'Auditorías',
                 'items': [
                     {'title': 'Auditoría de Inventario', 'description': 'Ver auditorías', 'icon': '🔍', 'url': '/im/audit/', 'color': '#4169E1'},
                 ]
@@ -102,51 +102,51 @@ ROLE_FEATURES = {
         ]
     },
     'Cashier': {
-        'label': 'Cashier Dashboard',
+        'label': 'Panel de cajero',
         'icon': 'fas fa-cash-register',
         'color': '#FF8C00',
         'cards': [
             {
-                'category': 'Point of Sale',
+                'category': 'Punto de venta',
                 'items': [
-                    {'title': 'POS System', 'description': 'Fast & easy checkout', 'icon': '💳', 'url': '/pos/', 'color': '#DC143C'},
-                    {'title': 'POS Touch', 'description': 'Touch-optimized for tablets 10"', 'icon': '📱', 'url': '/pos/touch/', 'color': '#FF4500'},
-                    {'title': 'Customer Display', 'description': 'Customer-facing ticket', 'icon': '🖥️', 'url': '/pos/customer-display/', 'color': '#FF8C00'},
+                    {'title': 'Punto de venta', 'description': 'Cobro rápido y fácil', 'icon': '💳', 'url': '/pos/', 'color': '#DC143C'},
+                    {'title': 'Punto de venta táctil', 'description': 'Optimizado para tabletas de 10"', 'icon': '📱', 'url': '/pos/touch/', 'color': '#FF4500'},
+                    {'title': 'Pantalla del cliente', 'description': 'Ticket para el cliente', 'icon': '🖥️', 'url': '/pos/customer-display/', 'color': '#FF8C00'},
                     {'title': 'Cierre de Caja', 'description': 'Abrir y realizar arqueo', 'icon': '💰', 'url': '/cash-register/', 'color': '#FF8C00'},
                 ]
             },
         ]
     },
     'Cajero': {
-        'label': 'Cajero Dashboard',
+        'label': 'Panel de cajero',
         'icon': 'fas fa-cash-register',
         'color': '#FF8C00',
         'cards': [
             {
-                'category': 'Point of Sale',
+                'category': 'Punto de venta',
                 'items': [
-                    {'title': 'POS System', 'description': 'Fast & easy checkout', 'icon': '💳', 'url': '/pos/', 'color': '#DC143C'},
-                    {'title': 'POS Touch', 'description': 'Touch-optimized for tablets 10"', 'icon': '📱', 'url': '/pos/touch/', 'color': '#FF4500'},
-                    {'title': 'Customer Display', 'description': 'Customer-facing ticket', 'icon': '🖥️', 'url': '/pos/customer-display/', 'color': '#FF8C00'},
+                    {'title': 'Punto de venta', 'description': 'Cobro rápido y fácil', 'icon': '💳', 'url': '/pos/', 'color': '#DC143C'},
+                    {'title': 'Punto de venta táctil', 'description': 'Optimizado para tabletas de 10"', 'icon': '📱', 'url': '/pos/touch/', 'color': '#FF4500'},
+                    {'title': 'Pantalla del cliente', 'description': 'Ticket para el cliente', 'icon': '🖥️', 'url': '/pos/customer-display/', 'color': '#FF8C00'},
                     {'title': 'Cierre de Caja', 'description': 'Abrir y realizar arqueo', 'icon': '💰', 'url': '/cash-register/', 'color': '#FF8C00'},
                 ]
             },
         ]
     },
     'Auditor': {
-        'label': 'Auditor Dashboard',
+        'label': 'Panel de auditor',
         'icon': 'fas fa-search',
         'color': '#4169E1',
         'cards': [
             {
-                'category': 'Audits',
+                'category': 'Auditorías',
                 'items': [
                     {'title': 'Nueva Auditoría', 'description': 'Iniciar auditoría', 'icon': '🔍', 'url': '/im/audit/', 'color': '#4169E1'},
                     {'title': 'Reportes', 'description': 'Ver resultados', 'icon': '📊', 'url': '/im/audit/reports/', 'color': '#1E90FF'},
                 ]
             },
             {
-                'category': 'Reference',
+                'category': 'Referencia',
                 'items': [
                     {'title': 'Productos', 'description': 'Ver inventario', 'icon': '📦', 'url': '/im/product/list', 'color': '#D84E4E'},
                     {'title': 'Consultar Productos', 'description': 'Buscar por nombre, clave o código', 'icon': '🔍', 'url': '/wholesale/', 'color': '#228B22'},
@@ -155,22 +155,22 @@ ROLE_FEATURES = {
         ]
     },
     'Buyer': {
-        'label': 'Buyer Dashboard',
+        'label': 'Panel de comprador',
         'icon': 'fas fa-shopping-bag',
         'color': '#228B22',
         'cards': [
             {
-                'category': 'Purchasing',
+                'category': 'Compras',
                 'items': [
                     {'title': 'Orden Instantánea', 'description': 'Pedido completo en 1 clic', 'icon': '⚡', 'url': '/po/instant-full/', 'color': '#28A745'},
                     {'title': 'Nueva Compra / Manual', 'description': 'Registrar compra manual', 'icon': '🛍️', 'url': '/purchase/new', 'color': '#A61E2C'},
                     {'title': 'Nueva Orden', 'description': 'Crear orden de compra', 'icon': '📄', 'url': '/po/create/', 'color': '#8B3A3A'},
-                    {'title': 'CSV Upload', 'description': 'Subir CSV para orden', 'icon': '📄', 'url': '/po/upload-csv/', 'color': '#9B4D4D'},
+                    {'title': 'Subir CSV', 'description': 'Subir CSV para la orden', 'icon': '📄', 'url': '/po/upload-csv/', 'color': '#9B4D4D'},
                     {'title': 'Mis Órdenes', 'description': 'Ver órdenes', 'icon': '📋', 'url': '/po/placed/', 'color': '#704040'},
                 ]
             },
             {
-                'category': 'Reference',
+                'category': 'Referencia',
                 'items': [
                     {'title': 'Productos', 'description': 'Ver catálogo', 'icon': '📦', 'url': '/im/product/list', 'color': '#D84E4E'},
                     {'title': 'Importar Productos', 'description': 'Importar productos desde CSV', 'icon': '📤', 'url': '/im/product/import-csv/', 'color': '#28A745'},
@@ -181,12 +181,12 @@ ROLE_FEATURES = {
         ]
     },
     'WholesaleBuyer': {
-        'label': 'Wholesale Buyer',
+        'label': 'Comprador de mayoreo',
         'icon': 'fas fa-store-alt',
         'color': '#228B22',
         'cards': [
             {
-                'category': 'Products',
+                'category': 'Productos',
                 'items': [
                     {'title': 'Consultar Productos', 'description': 'Buscar productos por nombre, clave o código', 'icon': '🔍', 'url': '/wholesale/', 'color': '#228B22'},
                 ]
@@ -198,7 +198,7 @@ ROLE_FEATURES = {
 
 # ─── Addons section (printer bridge + print shortcuts) ─────────────
 ADDONS_SECTION = {
-    'category': 'Addons',
+    'category': 'Complementos',
     'items': [
         {'title': 'Descargar APK Impresora', 'description': 'App para la tablet (Bluetooth)', 'icon': '📲', 'url': '/pos/download-apk/', 'color': '#2A7A4A'},
         {'title': 'Generar Etiquetas PDF', 'description': 'Hoja de códigos de barras', 'icon': '🏷️', 'url': '/pos/label/', 'color': '#0F766E'},
@@ -222,7 +222,7 @@ MENU_STRUCTURE = {
         {'divider': True},
         {'category': 'Compras', 'icon': 'fas fa-shopping-bag', 'url': '/purchase/new', 'color': 'text-danger'},
         {'category': 'Órdenes de Compra', 'icon': 'fas fa-file-invoice-dollar', 'url': '/po/create/', 'color': 'text-danger'},
-        {'category': 'CSV Upload', 'icon': 'fas fa-upload', 'url': '/po/upload-csv/', 'color': 'text-danger'},
+        {'category': 'Subir CSV', 'icon': 'fas fa-upload', 'url': '/po/upload-csv/', 'color': 'text-danger'},
         {'category': 'Órdenes Colocadas', 'icon': 'fas fa-list', 'url': '/po/placed/', 'color': 'text-danger'},
         {'category': 'Ventas', 'icon': 'fas fa-shopping-cart', 'url': '/sale/new', 'color': 'text-primary'},
         {'category': 'Cotizaciones', 'icon': 'fas fa-quote-left', 'url': '/quote/new', 'color': 'text-info'},
@@ -230,7 +230,7 @@ MENU_STRUCTURE = {
         {'divider': True},
         {'category': 'Auditoría', 'icon': 'fas fa-magnifying-glass-chart', 'url': '/im/audit/', 'color': 'text-info'},
         {'category': 'Reportes de Auditoría', 'icon': 'fas fa-chart-line', 'url': '/im/audit/reports/', 'color': 'text-success'},
-        {'category': 'My Reports', 'icon': 'fas fa-chart-pie', 'url': '/report/my-reports/', 'color': 'text-success'},
+        {'category': 'Mis reportes', 'icon': 'fas fa-chart-pie', 'url': '/report/my-reports/', 'color': 'text-success'},
         {'category': 'Reporte Diario', 'icon': 'fas fa-chart-line', 'url': '/report/daily/', 'color': 'text-success'},
         {'category': 'Reportes de Ventas', 'icon': 'fas fa-chart-bar', 'url': '/report/sale', 'color': 'text-success'},
         {'category': 'Alarmas', 'icon': 'fas fa-bell', 'url': '/im/alarms/', 'color': 'text-warning'},
@@ -240,7 +240,7 @@ MENU_STRUCTURE = {
     ],
     'Manager': [
         {'category': 'Reportes de Auditoría', 'icon': 'fas fa-chart-line', 'url': '/im/audit/reports/', 'color': 'text-success'},
-        {'category': 'My Reports', 'icon': 'fas fa-chart-pie', 'url': '/report/my-reports/', 'color': 'text-success'},
+        {'category': 'Mis reportes', 'icon': 'fas fa-chart-pie', 'url': '/report/my-reports/', 'color': 'text-success'},
         {'category': 'Reporte Diario', 'icon': 'fas fa-chart-line', 'url': '/report/daily/', 'color': 'text-success'},
         {'category': 'Reportes de Ventas', 'icon': 'fas fa-chart-bar', 'url': '/report/sale', 'color': 'text-success'},
         {'category': 'Alarmas', 'icon': 'fas fa-bell', 'url': '/im/alarms/', 'color': 'text-warning'},
@@ -253,16 +253,16 @@ MENU_STRUCTURE = {
         {'category': 'Proveedores', 'icon': 'fas fa-truck', 'url': '/provider/list', 'color': 'text-warning'},
     ],
     'Cashier': [
-        {'category': 'POS System', 'icon': 'fas fa-cash-register', 'url': '/pos/', 'color': 'text-primary'},
-        {'category': 'POS Touch', 'icon': 'fas fa-mobile-alt', 'url': '/pos/touch/', 'color': 'text-info'},
-        {'category': 'Customer Display', 'icon': 'fas fa-desktop', 'url': '/pos/customer-display/', 'color': 'text-success'},
+        {'category': 'Punto de venta', 'icon': 'fas fa-cash-register', 'url': '/pos/', 'color': 'text-primary'},
+        {'category': 'Punto de venta táctil', 'icon': 'fas fa-mobile-alt', 'url': '/pos/touch/', 'color': 'text-info'},
+        {'category': 'Pantalla del cliente', 'icon': 'fas fa-desktop', 'url': '/pos/customer-display/', 'color': 'text-success'},
         {'divider': True},
         {'category': 'Cierre de Caja', 'icon': 'fas fa-cash-register', 'url': '/cash-register/', 'color': 'text-warning'},
     ],
     'Cajero': [
-        {'category': 'POS System', 'icon': 'fas fa-cash-register', 'url': '/pos/', 'color': 'text-primary'},
-        {'category': 'POS Touch', 'icon': 'fas fa-mobile-alt', 'url': '/pos/touch/', 'color': 'text-info'},
-        {'category': 'Customer Display', 'icon': 'fas fa-desktop', 'url': '/pos/customer-display/', 'color': 'text-success'},
+        {'category': 'Punto de venta', 'icon': 'fas fa-cash-register', 'url': '/pos/', 'color': 'text-primary'},
+        {'category': 'Punto de venta táctil', 'icon': 'fas fa-mobile-alt', 'url': '/pos/touch/', 'color': 'text-info'},
+        {'category': 'Pantalla del cliente', 'icon': 'fas fa-desktop', 'url': '/pos/customer-display/', 'color': 'text-success'},
         {'divider': True},
         {'category': 'Cierre de Caja', 'icon': 'fas fa-cash-register', 'url': '/cash-register/', 'color': 'text-warning'},
     ],
@@ -274,7 +274,7 @@ MENU_STRUCTURE = {
     'Buyer': [
         {'category': 'Compras', 'icon': 'fas fa-shopping-bag', 'url': '/purchase/new', 'color': 'text-danger'},
         {'category': 'Órdenes de Compra', 'icon': 'fas fa-file-invoice-dollar', 'url': '/po/create/', 'color': 'text-danger'},
-        {'category': 'CSV Upload', 'icon': 'fas fa-upload', 'url': '/po/upload-csv/', 'color': 'text-danger'},
+        {'category': 'Subir CSV', 'icon': 'fas fa-upload', 'url': '/po/upload-csv/', 'color': 'text-danger'},
         {'category': 'Órdenes Colocadas', 'icon': 'fas fa-list', 'url': '/po/placed/', 'color': 'text-danger'},
         {'category': 'Consultar Productos', 'icon': 'fas fa-search', 'url': '/wholesale/', 'color': 'text-success'},
         {'divider': True},

@@ -17,10 +17,10 @@ class Client(models.Model):
             ]
     #Basic Files
     id = models.CharField(primary_key=True,max_length=50,verbose_name='id')
-    name = models.CharField(max_length=150, verbose_name='Name')
-    address = models.CharField(max_length=150, null=True, blank=True, verbose_name='Address')
-    phoneNumber = models.CharField(max_length=150, verbose_name='Phone')
-    tipo= models.CharField(choices=tipo,max_length=150, verbose_name='Type',default='menudeo')
+    name = models.CharField(max_length=150, verbose_name='Nombre')
+    address = models.CharField(max_length=150, null=True, blank=True, verbose_name='Dirección')
+    phoneNumber = models.CharField(max_length=150, verbose_name='Teléfono')
+    tipo= models.CharField(choices=tipo,max_length=150, verbose_name='Tipo',default='menudeo')
     monedero=models.DecimalField(max_digits=9,decimal_places=2,default=0)
     #utility fields
     date_created = models.DateTimeField(blank=True, null=True)
@@ -36,8 +36,8 @@ class Client(models.Model):
         super (Client, self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name = 'Client'
-        verbose_name_plural = 'Clients'
+        verbose_name = 'Cliente'
+        verbose_name_plural = 'Clientes'
         ordering = ['name']
 
 class Sale(models.Model):
@@ -47,14 +47,14 @@ class Sale(models.Model):
             ('transfer','transfer')
             ]
     payment_methods=[
-            ('cash','Cash'),
-            ('card','Card'),
-            ('check','Check'),
+            ('cash','Efectivo'),
+            ('card','Tarjeta'),
+            ('check','Cheque'),
             ]
     sale_statuses=[
-            ('pending','Pending'),
-            ('completed','Completed'),
-            ('cancelled','Cancelled'),
+            ('pending','Pendiente'),
+            ('completed','Completada'),
+            ('cancelled','Cancelada'),
             ]
     #basic fields
     #basic fields
@@ -81,8 +81,8 @@ class Sale(models.Model):
         super (Sale,self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name='sale'
-        verbose_name_plural='sales'
+        verbose_name='Venta'
+        verbose_name_plural='Ventas'
         ordering = ['-id']
 
     @property
@@ -120,8 +120,8 @@ class saleItem(models.Model):
         super (saleItem,self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name='saleItem'
-        verbose_name_plural='salesItems'
+        verbose_name='Elemento de venta'
+        verbose_name_plural='Elementos de venta'
         ordering = ['-id']
 
     @property
@@ -193,8 +193,8 @@ class Quote(models.Model):
         super (Quote,self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name='quote'
-        verbose_name_plural='quotes'
+        verbose_name='Cotización'
+        verbose_name_plural='Cotizaciones'
         ordering = ['-id']
 
     @property
@@ -232,8 +232,8 @@ class quoteItem(models.Model):
         super (quoteItem,self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name='quoteItem'
-        verbose_name_plural='quotesItems'
+        verbose_name='Elemento de cotización'
+        verbose_name_plural='Elementos de cotización'
         ordering = ['-id']
 
     @property
@@ -415,8 +415,8 @@ class Devolution(models.Model):
         super (Devolution,self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name='devolution'
-        verbose_name_plural='devolutions'
+        verbose_name='Devolución'
+        verbose_name_plural='Devoluciones'
         ordering = ['date_created']
 
     @property
@@ -455,8 +455,8 @@ class devolutionItem(models.Model):
         super (devolutionItem,self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name='devolutionItem'
-        verbose_name_plural='devolutionsItems'
+        verbose_name='Elemento de devolución'
+        verbose_name_plural='Elementos de devolución'
         ordering = ['-id']
 
     @property
@@ -617,34 +617,34 @@ def OrderItemSignalDevolutionDelete(sender,instance,**kwargs):
 
 class ClientTier(models.Model):
     TIER_CHOICES = [
-        ('gold', 'Gold'),
-        ('silver', 'Silver'),
-        ('bronze', 'Bronze'),
+        ('gold', 'Oro'),
+        ('silver', 'Plata'),
+        ('bronze', 'Bronce'),
     ]
     
     name = models.CharField(
         max_length=50,
         choices=TIER_CHOICES,
         unique=True,
-        verbose_name='Tier Name'
+        verbose_name='Nombre del nivel'
     )
     min_monthly_sales = models.DecimalField(
         max_digits=12,
         decimal_places=2,
-        verbose_name='Minimum Monthly Sales Amount',
-        help_text='Minimum sales amount required to maintain this tier'
+        verbose_name='Monto mínimo de ventas mensuales',
+        help_text='Monto mínimo de ventas necesario para mantener este nivel'
     )
     wallet_percentage = models.DecimalField(
         max_digits=5,
         decimal_places=2,
-        verbose_name='Wallet Reward Percentage',
-        help_text='Percentage of sale amount added to client wallet'
+        verbose_name='Porcentaje de recompensa al monedero',
+        help_text='Porcentaje del monto de la venta que se agrega al monedero del cliente'
     )
     date_created = models.DateTimeField(blank=True, null=True)
     last_updated = models.DateTimeField(blank=True, null=True)
 
     def __str__(self):
-        return f'{self.get_name_display()} - Min: ${self.min_monthly_sales} / Reward: {self.wallet_percentage}%'
+        return f'{self.get_name_display()} - Mín: ${self.min_monthly_sales} / Recompensa: {self.wallet_percentage}%'
 
     def save(self, *args, **kwargs):
         if self.date_created is None:
@@ -653,8 +653,8 @@ class ClientTier(models.Model):
         super(ClientTier, self).save(*args, **kwargs)
 
     class Meta:
-        verbose_name = 'Client Tier'
-        verbose_name_plural = 'Client Tiers'
+        verbose_name = 'Nivel de cliente'
+        verbose_name_plural = 'Niveles de cliente'
         ordering = ['-min_monthly_sales']
 
 
@@ -663,33 +663,33 @@ class ClientTierStatus(models.Model):
         Client,
         on_delete=models.CASCADE,
         related_name='tier_status',
-        verbose_name='Client'
+        verbose_name='Cliente'
     )
     tier = models.ForeignKey(
         ClientTier,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        verbose_name='Current Tier',
-        help_text='Automatically calculated based on last 30 days average sales'
+        verbose_name='Nivel actual',
+        help_text='Se calcula automáticamente con el promedio de ventas de los últimos 30 días'
     )
     last_30_days_sales = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         default=0,
-        verbose_name='Last 30 Days Sales',
-        help_text='Total sales from the last 30 days'
+        verbose_name='Ventas de los últimos 30 días',
+        help_text='Total de ventas de los últimos 30 días'
     )
     last_calculated = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Last Tier Calculated'
+        verbose_name='Último cálculo de nivel'
     )
     date_created = models.DateTimeField(blank=True, null=True)
     last_updated = models.DateTimeField(blank=True, null=True)
 
     def __str__(self):
-        tier_name = self.tier.get_name_display() if self.tier else "Regular (No Tier)"
+        tier_name = self.tier.get_name_display() if self.tier else "Regular (Sin nivel)"
         return f'{self.client.name} - {tier_name}'
 
     def get_current_tier(self, include_current_sale_amount=0):
@@ -746,43 +746,43 @@ class ClientTierStatus(models.Model):
         super(ClientTierStatus, self).save(*args, **kwargs)
 
     class Meta:
-        verbose_name = 'Client Tier Status'
-        verbose_name_plural = 'Client Tier Statuses'
+        verbose_name = 'Estado de nivel de cliente'
+        verbose_name_plural = 'Estados de nivel de cliente'
         ordering = ['client']
 
 class CajaConfig(models.Model):
     cutoff_time_mon = models.TimeField(
         default=timezone.datetime.strptime('17:30', '%H:%M').time(),
-        verbose_name='Cutoff Lunes'
+        verbose_name='Hora de corte lunes'
     )
     cutoff_time_tue = models.TimeField(
         default=timezone.datetime.strptime('17:30', '%H:%M').time(),
-        verbose_name='Cutoff Martes'
+        verbose_name='Hora de corte martes'
     )
     cutoff_time_wed = models.TimeField(
         default=timezone.datetime.strptime('17:30', '%H:%M').time(),
-        verbose_name='Cutoff Miércoles'
+        verbose_name='Hora de corte miércoles'
     )
     cutoff_time_thu = models.TimeField(
         default=timezone.datetime.strptime('17:30', '%H:%M').time(),
-        verbose_name='Cutoff Jueves'
+        verbose_name='Hora de corte jueves'
     )
     cutoff_time_fri = models.TimeField(
         default=timezone.datetime.strptime('17:30', '%H:%M').time(),
-        verbose_name='Cutoff Viernes'
+        verbose_name='Hora de corte viernes'
     )
     cutoff_time_sat = models.TimeField(
         default=timezone.datetime.strptime('15:00', '%H:%M').time(),
-        verbose_name='Cutoff Sábado'
+        verbose_name='Hora de corte sábado'
     )
     cutoff_time_sun = models.TimeField(
         default=timezone.datetime.strptime('17:30', '%H:%M').time(),
-        verbose_name='Cutoff Domingo'
+        verbose_name='Hora de corte domingo'
     )
 
     class Meta:
-        verbose_name = 'Caja Configuration'
-        verbose_name_plural = 'Caja Configuration'
+        verbose_name = 'Configuración de caja'
+        verbose_name_plural = 'Configuración de caja'
 
     @classmethod
     def get(cls):
@@ -804,8 +804,8 @@ class CajaConfig(models.Model):
 
 class CashRegisterSession(models.Model):
     statuses = [
-        ('open', 'Open'),
-        ('closed', 'Closed'),
+        ('open', 'Abierta'),
+        ('closed', 'Cerrada'),
     ]
     cashier = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True)
     opened_at = models.DateTimeField(blank=True, null=True)
@@ -826,8 +826,8 @@ class CashRegisterSession(models.Model):
         super().save(*args, **kwargs)
 
     class Meta:
-        verbose_name = 'Cash Register Session'
-        verbose_name_plural = 'Cash Register Sessions'
+        verbose_name = 'Sesión de caja'
+        verbose_name_plural = 'Sesiones de caja'
         ordering = ['-opened_at']
 
     def expected_cash_total(self):
@@ -946,8 +946,8 @@ class CashCount(models.Model):
         super().save(*args, **kwargs)
 
     class Meta:
-        verbose_name = 'Cash Count (Arqueo)'
-        verbose_name_plural = 'Cash Counts (Arqueos)'
+        verbose_name = 'Arqueo de caja'
+        verbose_name_plural = 'Arqueos de caja'
 
 
 class CashCountCredit(models.Model):

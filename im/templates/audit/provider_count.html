@@ -46,7 +46,7 @@
                                 <td><code>{% if product.clave %}{{ product.clave }}{% else %}—{% endif %}</code></td>
                             </tr>
                             <tr>
-                                <td class="text-muted">Código de Barras</td>
+                                <td class="text-muted">Código de barras</td>
                                 <td><code>{% if product.barcode %}{{ product.barcode }}{% else %}—{% endif %}</code></td>
                             </tr>
                             <tr>
@@ -83,11 +83,11 @@
 
                         <div class="row align-items-end mb-4">
                             <div class="col-12 col-sm-6 mb-3 mb-sm-0">
-                                <label class="form-label fw-bold">Stock en Sistema</label>
+                                <label class="form-label fw-bold">Existencias en el sistema</label>
                                 <div class="display-6 fw-bold text-primary">{{ system_count }}</div>
                             </div>
                             <div class="col-12 col-sm-6">
-                                <label for="physical_count" class="form-label fw-bold">Cantidad Física <span class="text-danger">*</span></label>
+                                <label for="physical_count" class="form-label fw-bold">Cantidad física <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control form-control-lg" id="physical_count"
                                        name="physical_count" min="0" value="{{ system_count }}"
                                        placeholder="Cantidad contada" inputmode="numeric" autofocus>

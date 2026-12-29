@@ -2,11 +2,11 @@
 
 {% block columns %}
     <tr>
-        <th scope="col">Quantity</th>
-        <th scope="col">Description</th>
-        <th scope="col">P.Unit</th>
-        <th scope="col">P.total</th>
-        <th scope="col">Options</th>
+        <th scope="col">Cantidad</th>
+        <th scope="col">Descripción</th>
+        <th scope="col">P. unitario</th>
+        <th scope="col">Total</th>
+        <th scope="col">Opciones</th>
     </tr>
 {% endblock %}
 
@@ -19,7 +19,7 @@
             <td>{{ p.get_total|floatformat:2}}</td>
             <td>
     <a href="#"  class="btn btn-danger btn-xs btn-flat  deleteButton" data-item-id="{{p.id}}">
-                            <i class="fas fa-trash-alt"></i>Delete</a> 
+                            <i class="fas fa-trash-alt"></i>Eliminar</a> 
             </td>
         </tr>
     {% endfor %}

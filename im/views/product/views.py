@@ -15,7 +15,7 @@ def productList(request):
 
     data = {
             'product_create':'/product/create',
-            'title' : 'Listado products',
+            'title' : 'Listado de productos',
             'products' : products,
             'entity':'products',
             'url_create':'/product/create',
@@ -26,7 +26,7 @@ def productList(request):
 
 def productCreate(request):
     data = {
-            'title':'product Create',
+            'title':'Crear producto',
             'form':productForm,
             'entity':'products',
             'retornoLista':'/product/list',
@@ -56,7 +56,7 @@ def productEdit(request,pk):
             return redirect ( '/product/list')
     context={
             'form':form,
-            'title' : 'product Edit',
+            'title' : 'Editar producto',
             'entity':'productes',
             'retornoLista':'/product/list',
             } 
@@ -70,7 +70,7 @@ def productDelete(request,pk):
 
     context = {
             'item':product,
-            'title' : 'product Delete',
+            'title' : 'Eliminar producto',
             'entity':'productes',
             'retornoLista':'/product/list',
             }

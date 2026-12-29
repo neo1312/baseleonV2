@@ -166,7 +166,7 @@ def _product_to_dict(p, stock=None, despiece_map=None, src_stocks=None):
 def pos_index(request):
     """Main POS interface"""
     context = {
-        'title': 'POS - Point of Sale',
+        'title': 'Punto de venta',
         **_get_pos_context(request),
     }
     return render(request, 'pos/index.html', context)
@@ -180,7 +180,7 @@ def pos_landing(request):
 def pos_index_touch(request):
     """Touch-optimized POS interface for 10-inch tablets"""
     context = {
-        'title': 'POS - Touch',
+        'title': 'Punto de venta táctil',
         **_get_pos_context(request),
     }
     return render(request, 'pos/index_touch.html', context)
@@ -190,7 +190,7 @@ def pos_index_touch(request):
 def transfer_info(request):
     """Admin-only: store list (local + peers) for source/target selectors."""
     if not user_has_role(request.user, 'Admin'):
-        return JsonResponse({'error': 'Transfer is only available to Admin users'}, status=403)
+        return JsonResponse({'error': 'La transferencia solo está disponible para administradores'}, status=403)
     local = store_profile_dict()
     stores = list_store_options()
     local_store = next((s for s in stores if s.get('is_local')), None) or {
@@ -212,9 +212,9 @@ def transfer_info(request):
 
 def _transfer_proxy_admin(request):
     if not request.user.is_authenticated:
-        return JsonResponse({'error': 'Authentication required'}, status=401)
+        return JsonResponse({'error': 'Se requiere iniciar sesión'}, status=401)
     if not user_has_role(request.user, 'Admin'):
-        return JsonResponse({'error': 'Transfer is only available to Admin users'}, status=403)
+        return JsonResponse({'error': 'La transferencia solo está disponible para administradores'}, status=403)
     return None
 
 
@@ -225,7 +225,7 @@ def transfer_catalog_proxy(request):
         return denied
     source_id = request.GET.get('source_id', '').strip()
     if not source_id:
-        return JsonResponse({'error': 'source_id required'}, status=400)
+        return JsonResponse({'error': 'source_id es obligatorio'}, status=400)
     try:
         return JsonResponse(peer_post(source_id, '/im/api/transfer/catalog/', {}), safe=False)
     except TransferError as exc:
@@ -239,7 +239,7 @@ def transfer_stock_proxy(request):
         return denied
     source_id = request.GET.get('source_id', '').strip()
     if not source_id:
-        return JsonResponse({'error': 'source_id required'}, status=400)
+        return JsonResponse({'error': 'source_id es obligatorio'}, status=400)
     try:
         return JsonResponse(peer_post(source_id, '/im/api/transfer/stock/', {}))
     except TransferError as exc:
@@ -254,7 +254,7 @@ def transfer_search_proxy(request):
     source_id = request.GET.get('source_id', '').strip()
     query = request.GET.get('q', '').strip()
     if not source_id:
-        return JsonResponse({'error': 'source_id required'}, status=400)
+        return JsonResponse({'error': 'source_id es obligatorio'}, status=400)
     try:
         return JsonResponse(
             peer_post(source_id, '/im/api/transfer/search/', {'q': query}),
@@ -272,7 +272,7 @@ def transfer_scan_proxy(request):
     source_id = request.GET.get('source_id', '').strip()
     barcode = request.GET.get('q', '').strip()
     if not source_id or not barcode:
-        return JsonResponse({'error': 'source_id and q required'}, status=400)
+        return JsonResponse({'error': 'source_id y q son obligatorios'}, status=400)
     try:
         return JsonResponse(
             peer_post(source_id, '/im/api/transfer/product/', {'barcode': barcode})
@@ -325,7 +325,7 @@ def search_products(request):
       first, out-of-stock at the end.
     """
     if request.method != 'GET':
-        return JsonResponse({'error': 'Invalid request'}, status=400)
+        return JsonResponse({'error': 'Solicitud inválida'}, status=400)
     query = request.GET.get('q', '').strip()
     if not query:
         return JsonResponse([], safe=False)
@@ -362,7 +362,7 @@ def search_products(request):
 def search_index(request):
     """Compact catalog of active products for client-side instant search."""
     if request.method != 'GET':
-        return JsonResponse({'error': 'Invalid request'}, status=400)
+        return JsonResponse({'error': 'Solicitud inválida'}, status=400)
     qs = Product.objects.filter(active=True).select_related('brand').annotate(
         stock_annot=Count('inventory_units', filter=Q(inventory_units__status='ready_to_sale'))
     )
@@ -376,7 +376,7 @@ def search_index(request):
 def search_stock(request):
     """Lightweight {id: stock} map for refreshing the client index."""
     if request.method != 'GET':
-        return JsonResponse({'error': 'Invalid request'}, status=400)
+        return JsonResponse({'error': 'Solicitud inválida'}, status=400)
     qs = Product.objects.filter(active=True).annotate(
         s=Count('inventory_units', filter=Q(inventory_units__status='ready_to_sale'))
     ).values_list('id', 's')
@@ -388,15 +388,15 @@ def scan_product(request):
     if request.method == 'GET':
         q = request.GET.get('q', '').strip()
         if not q:
-            return JsonResponse({'error': 'No query'}, status=400)
+            return JsonResponse({'error': 'Sin búsqueda'}, status=400)
         
         product = Product.objects.filter(barcode=q).first()
         if not product:
-            return JsonResponse({'error': 'Not found'}, status=404)
+            return JsonResponse({'error': 'No encontrado'}, status=404)
         
         return JsonResponse(_product_to_dict(product))
     
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 @csrf_exempt
 def debug_stock(request):
@@ -425,7 +425,7 @@ def debug_stock(request):
             'total': len(stock_data),
         })
     
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 @csrf_exempt
 def get_product_stock(request):
@@ -445,14 +445,14 @@ def get_product_stock(request):
                 'success': True,
             })
         except Product.DoesNotExist:
-            return JsonResponse({'error': 'Product not found', 'success': False}, status=404)
+            return JsonResponse({'error': 'Producto no encontrado', 'success': False}, status=404)
     
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 def health(request):
     """Lightweight reachability/health probe used by the POS connection monitor."""
     if request.method != 'GET':
-        return JsonResponse({'ok': False, 'error': 'Invalid request'}, status=405)
+        return JsonResponse({'ok': False, 'error': 'Solicitud inválida'}, status=405)
 
     db_ok = True
     try:
@@ -471,12 +471,12 @@ def health(request):
 def validate_stock(request):
     """Validate if cart items are still available (batch check)"""
     if request.method != 'POST':
-        return JsonResponse({'error': 'Invalid request', 'success': False, 'items': []}, status=400)
+        return JsonResponse({'error': 'Solicitud inválida', 'success': False, 'items': []}, status=400)
 
     try:
         data = json.loads(request.body)
     except (ValueError, TypeError):
-        return JsonResponse({'error': 'Invalid JSON', 'success': False, 'items': []}, status=400)
+        return JsonResponse({'error': 'JSON inválido', 'success': False, 'items': []}, status=400)
 
     items = data.get('items', [])  # List of {product_id, quantity}
     validation_results = []
@@ -500,7 +500,7 @@ def validate_stock(request):
                 'requested': requested_qty,
                 'available': available,  # NOW CORRECT - from InventoryUnit
                 'valid': is_valid,
-                'message': f'OK' if is_valid else f'Only {available} available'
+                'message': f'OK' if is_valid else f'Solo hay {available} disponibles'
             })
         except Product.DoesNotExist:
             validation_results.append({
@@ -509,7 +509,7 @@ def validate_stock(request):
                 'requested': requested_qty,
                 'available': 0,
                 'valid': False,
-                'message': 'Product not found'
+                'message': 'Producto no encontrado'
             })
         except Exception as e:
             # One bad item must not break the whole batch.
@@ -540,9 +540,9 @@ def get_product(request):
             product = Product.objects.get(id=product_id)
             return JsonResponse(_product_to_dict(product))
         except Product.DoesNotExist:
-            return JsonResponse({'error': 'Product not found'}, status=404)
+            return JsonResponse({'error': 'Producto no encontrado'}, status=404)
     
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 @csrf_exempt
 def get_sale_for_return(request, sale_id):
@@ -553,7 +553,7 @@ def get_sale_for_return(request, sale_id):
         for si in sale.saleitem_set.all():
             items.append({
                 'product_id': si.product.id if si.product else None,
-                'name': si.product.compose_name if si.product else 'Deleted Product',
+                'name': si.product.compose_name if si.product else 'Producto eliminado',
                 'barcode': si.product.barcode if si.product else '',
                 'quantity': int(float(si.quantity)),
                 'price': float(si.price),
@@ -572,7 +572,7 @@ def get_sale_for_return(request, sale_id):
             'total': float(sale.total_amount),
         })
     except Sale.DoesNotExist:
-        return JsonResponse({'error': 'Sale not found'}, status=404)
+        return JsonResponse({'error': 'Venta no encontrada'}, status=404)
 
 
 @csrf_exempt
@@ -586,7 +586,7 @@ def complete_sale(request):
             mode = data.get('mode', 'sale')
             items = data.get('items', [])
             if not items:
-                return JsonResponse({'error': 'No items in cart'}, status=400)
+                return JsonResponse({'error': 'No hay productos en el carrito'}, status=400)
             
             client_id = data.get('client_id')
             
@@ -602,7 +602,7 @@ def complete_sale(request):
             tipo = data.get('tipo', 'menudeo')
             if tipo == 'transfer' and not user_has_role(request.user, 'Admin'):
                 return JsonResponse(
-                    {'error': 'Transfer mode is only available to Admin users'},
+                    {'error': 'El modo transferencia solo está disponible para administradores'},
                     status=403,
                 )
             total_quantity = 0
@@ -703,7 +703,7 @@ def complete_sale(request):
                     target_id = str(data.get('transfer_target_id') or '').strip() or None
                     if target_id and source_id == target_id:
                         return JsonResponse(
-                            {'error': 'Source and target instances must be different'},
+                            {'error': 'Las instancias de origen y destino deben ser diferentes'},
                             status=400,
                         )
                     if source_id != local_id:
@@ -757,7 +757,7 @@ def complete_sale(request):
                             price = Decimal(str(product.priceLista))
                     
                     if product.stock_ready_to_sale < quantity:
-                        raise ValueError(f"Insufficient stock for {product.compose_name}")
+                        raise ValueError(f"Existencias insuficientes para {product.compose_name}")
                     
                     sale_item = saleItem.objects.create(
                         sale=sale,
@@ -789,7 +789,7 @@ def complete_sale(request):
                 })
             
         except Product.DoesNotExist:
-            return JsonResponse({'error': 'Product not found'}, status=404)
+            return JsonResponse({'error': 'Producto no encontrado'}, status=404)
         except TransferError as e:
             return JsonResponse({'error': str(e)}, status=502)
         except ValueError as e:
@@ -797,7 +797,7 @@ def complete_sale(request):
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=500)
     
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 
 @csrf_exempt
@@ -823,7 +823,7 @@ def cart_save(request):
             return JsonResponse({'success': True})
         except Exception as e:
             return JsonResponse({'success': False, 'error': str(e)}, status=400)
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 
 def clean_pos_session(session, data):
@@ -897,7 +897,7 @@ def cart_get(request):
         if sk:
             data = get_session_data(sk)
             if data is None:
-                return JsonResponse({'error': 'Session not found'}, status=404)
+                return JsonResponse({'error': 'Sesión no encontrada'}, status=404)
             return JsonResponse(data)
 
         sale_started = request.session.get('pos_sale_started', False)
@@ -934,7 +934,7 @@ def cart_get(request):
         if sale_completed:
             response_data['saleCompleted'] = sale_completed.get('message')
         return JsonResponse(response_data)
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 
 @csrf_exempt
@@ -947,7 +947,7 @@ def checkout_save(request):
             return JsonResponse({'success': True})
         except Exception as e:
             return JsonResponse({'success': False, 'error': str(e)}, status=400)
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 
 @csrf_exempt
@@ -960,7 +960,7 @@ def checkout_clear(request):
             return JsonResponse({'success': True})
         except Exception as e:
             return JsonResponse({'success': False, 'error': str(e)}, status=400)
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 
 @csrf_exempt
@@ -974,8 +974,8 @@ def reset_display(request):
             if key in request.session:
                 del request.session[key]
         request.session['pos_sale_type'] = 'menudeo'
-        return JsonResponse({'success': True, 'message': 'Display reset'})
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+        return JsonResponse({'success': True, 'message': 'Pantalla reiniciada'})
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 
 SCANNER_FILE = os.path.join(getattr(settings, 'BASE_DIR', '/tmp'), '.scanner_barcode')
@@ -1040,7 +1040,7 @@ def customer_display(request):
         client_name = request.session.get('pos_client_name')
 
     return render(request, 'pos/customer_display.html', {
-        'title': 'Customer Display',
+        'title': 'Pantalla del cliente',
         'cart': cart,
         'sale_type': sale_type,
         'client_name': client_name,
@@ -1142,7 +1142,7 @@ def _consolidated_ticket_json(ids, dev_ids=None):
         for item in sale.saleitem_set.all():
             price = float(item.price)
             key = (item.product_id, price)
-            line = line_for(key, item.product, price, 'Deleted Product')
+            line = line_for(key, item.product, price, 'Producto eliminado')
             line['quantity'] += float(item.quantity)
 
     returns_total = 0.0
@@ -1155,7 +1155,7 @@ def _consolidated_ticket_json(ids, dev_ids=None):
             else:
                 key = (item.product_id, float(item.precioUnitario))
                 product = item.product
-            line = line_for(key, product, float(key[1]), 'Deleted Product')
+            line = line_for(key, product, float(key[1]), 'Producto eliminado')
             line['quantity'] -= float(item.quantity)
             returns_total += float(item.get_total)
 
@@ -1199,7 +1199,7 @@ def _ticket_json_for(ticket_type, pk):
             'date': obj.date_created,
             'items': [
                 {
-                    'name': i.product.compose_name if i.product else 'Deleted Product',
+                    'name': i.product.compose_name if i.product else 'Producto eliminado',
                     'price': float(i.price),
                     'quantity': float(i.quantity),
                     'item_total': float(i.price) * float(i.quantity),
@@ -1217,7 +1217,7 @@ def _ticket_json_for(ticket_type, pk):
             'date': obj.date_created,
             'items': [
                 {
-                    'name': i.product.compose_name if i.product else 'Deleted Product',
+                    'name': i.product.compose_name if i.product else 'Producto eliminado',
                     'price': float(i.precioUnitario),
                     'quantity': float(i.quantity),
                     'item_total': float(i.get_total),
@@ -1235,7 +1235,7 @@ def _ticket_json_for(ticket_type, pk):
             'date': obj.date_created,
             'items': [
                 {
-                    'name': i.product.compose_name if i.product else 'Deleted Product',
+                    'name': i.product.compose_name if i.product else 'Producto eliminado',
                     'price': float(i.precioUnitario),
                     'quantity': float(i.quantity),
                     'item_total': float(i.get_total),
@@ -1243,19 +1243,19 @@ def _ticket_json_for(ticket_type, pk):
                 for i in items
             ],
         }
-    raise ValueError('invalid ticket_type')
+    raise ValueError('tipo de ticket inválido')
 
 
 def _serialize_job(job):
     """Return (filename, base64 ESC/POS bytes) for a ticket job."""
     if job.job_type != PrintJob.JOB_TICKET:
-        raise ValueError('unsupported job type: {}'.format(job.job_type))
+        raise ValueError('tipo de trabajo no soportado: {}'.format(job.job_type))
     if job.ticket_type == printing.CONSOLIDATED_TYPE:
         ids, dev_ids = _split_consolidated_value(job.value)
         data, missing = _consolidated_ticket_json(ids, dev_ids)
         missing_ids = missing['sales'] + missing['devolutions']
         if missing_ids:
-            raise ValueError('tickets not found: {}'.format(', '.join(str(i) for i in missing_ids)))
+            raise ValueError('tickets no encontrados: {}'.format(', '.join(str(i) for i in missing_ids)))
         raw = printing.build_consolidated_ticket_bytes(data)
         filename = 'ticket_consolidated_{}.bin'.format('_'.join(str(i) for i in ids + dev_ids))
         return filename, base64.b64encode(raw).decode('ascii')
@@ -1269,11 +1269,11 @@ def _serialize_job(job):
 def create_print_job(request):
     """Queue a ticket job. Called by the browser (same-origin)."""
     if request.method != 'POST':
-        return JsonResponse({'error': 'Invalid method'}, status=405)
+        return JsonResponse({'error': 'Método inválido'}, status=405)
     try:
         data = json.loads(request.body or '{}')
     except (ValueError, TypeError):
-        return JsonResponse({'error': 'Invalid JSON'}, status=400)
+        return JsonResponse({'error': 'JSON inválido'}, status=400)
 
     sale_id = data.get('sale_id')
     ticket_type = data.get('ticket_type', 'sale')
@@ -1282,15 +1282,15 @@ def create_print_job(request):
         ids, invalid = _parse_ids(data.get('sale_ids'))
         dev_ids, invalid_dev = _parse_ids(data.get('devolution_ids'))
         if invalid or invalid_dev:
-            return JsonResponse({'error': 'invalid ids'}, status=400)
+            return JsonResponse({'error': 'IDs inválidos'}, status=400)
         if len(ids) < 2:
-            return JsonResponse({'error': 'at least two sale_ids required'}, status=400)
+            return JsonResponse({'error': 'Se requieren al menos dos sale_ids'}, status=400)
         value = '{}|{}'.format(
             ','.join(str(i) for i in ids),
             ','.join(str(i) for i in dev_ids),
         )
         if len(ids) + len(dev_ids) > CONSOLIDATED_MAX_TICKETS or len(value) > 255:
-            return JsonResponse({'error': 'too many tickets'}, status=400)
+            return JsonResponse({'error': 'Demasiados tickets'}, status=400)
         job = PrintJob.objects.create(
             job_type=PrintJob.JOB_TICKET,
             ticket_type=printing.CONSOLIDATED_TYPE,
@@ -1299,9 +1299,9 @@ def create_print_job(request):
         return JsonResponse({'success': True, 'job_id': job.id})
 
     if sale_id in (None, ''):
-        return JsonResponse({'error': 'sale_id required'}, status=400)
+        return JsonResponse({'error': 'sale_id es obligatorio'}, status=400)
     if ticket_type not in printing.TICKET_LABELS:
-        return JsonResponse({'error': 'invalid ticket_type'}, status=400)
+        return JsonResponse({'error': 'ticket_type inválido'}, status=400)
     try:
         job = PrintJob.objects.create(
             job_type=PrintJob.JOB_TICKET,
@@ -1309,7 +1309,7 @@ def create_print_job(request):
             ref_id=int(sale_id),
         )
     except (ValueError, TypeError):
-        return JsonResponse({'error': 'invalid sale_id'}, status=400)
+        return JsonResponse({'error': 'sale_id inválido'}, status=400)
 
     return JsonResponse({'success': True, 'job_id': job.id})
 
@@ -1318,9 +1318,9 @@ def create_print_job(request):
 def pending_print_jobs(request):
     """Atomically claim pending jobs and return them with ESC/POS bytes."""
     if not _print_token_ok(request):
-        return JsonResponse({'error': 'unauthorized'}, status=401)
+        return JsonResponse({'error': 'no autorizado'}, status=401)
     if request.method != 'GET':
-        return JsonResponse({'error': 'Invalid method'}, status=405)
+        return JsonResponse({'error': 'Método inválido'}, status=405)
 
     ttl = getattr(settings, 'PRINT_TTL_SECONDS', 300)
     cutoff = timezone.now() - timedelta(seconds=ttl)
@@ -1362,7 +1362,7 @@ def pending_print_jobs(request):
 def print_job_bytes(request, job_id):
     """Return ESC/POS bytes for a single job (optional direct fetch)."""
     if not _print_token_ok(request):
-        return JsonResponse({'error': 'unauthorized'}, status=401)
+        return JsonResponse({'error': 'no autorizado'}, status=401)
     try:
         job = PrintJob.objects.get(id=job_id)
     except PrintJob.DoesNotExist:
@@ -1378,7 +1378,7 @@ def print_job_bytes(request, job_id):
 def print_ping(request):
     """Lightweight connectivity/auth check for the tablet bridge."""
     if not _print_token_ok(request):
-        return JsonResponse({'error': 'unauthorized'}, status=401)
+        return JsonResponse({'error': 'no autorizado'}, status=401)
     return JsonResponse({
         'ok': True,
         'store': _store_name(),
@@ -1388,9 +1388,9 @@ def print_ping(request):
 @csrf_exempt
 def ack_print_job(request, job_id):
     if not _print_token_ok(request):
-        return JsonResponse({'error': 'unauthorized'}, status=401)
+        return JsonResponse({'error': 'no autorizado'}, status=401)
     if request.method != 'POST':
-        return JsonResponse({'error': 'Invalid method'}, status=405)
+        return JsonResponse({'error': 'Método inválido'}, status=405)
     PrintJob.objects.filter(id=job_id).update(status=PrintJob.STATUS_DONE)
     return JsonResponse({'success': True})
 
@@ -1398,9 +1398,9 @@ def ack_print_job(request, job_id):
 @csrf_exempt
 def fail_print_job(request, job_id):
     if not _print_token_ok(request):
-        return JsonResponse({'error': 'unauthorized'}, status=401)
+        return JsonResponse({'error': 'no autorizado'}, status=401)
     if request.method != 'POST':
-        return JsonResponse({'error': 'Invalid method'}, status=405)
+        return JsonResponse({'error': 'Método inválido'}, status=405)
     error = ''
     retry = False
     try:
@@ -1428,7 +1428,7 @@ def label_pdf(request):
         try:
             data = json.loads(request.body or '{}')
         except (ValueError, TypeError):
-            return JsonResponse({'error': 'Invalid JSON'}, status=400)
+            return JsonResponse({'error': 'JSON inválido'}, status=400)
     else:
         data = request.GET
 
@@ -1436,9 +1436,9 @@ def label_pdf(request):
     number = str(data.get('number', '')).strip()
     if not blank:
         if not number:
-            return JsonResponse({'error': 'Numero requerido'}, status=400)
+            return JsonResponse({'error': 'Número requerido'}, status=400)
         if not number.isdigit():
-            return JsonResponse({'error': 'El numero debe contener solo digitos'}, status=400)
+            return JsonResponse({'error': 'El número debe contener solo dígitos'}, status=400)
 
     try:
         sheets = int(data.get('sheets', 1) or 1)
@@ -1469,9 +1469,9 @@ def ticket_preview(request):
     sale_id = request.GET.get('sale_id', '').strip()
     ticket_type = request.GET.get('ticket_type', 'sale')
     if not sale_id.isdigit():
-        return JsonResponse({'error': 'sale_id required'}, status=400)
+        return JsonResponse({'error': 'sale_id es obligatorio'}, status=400)
     if ticket_type not in printing.TICKET_LABELS:
-        return JsonResponse({'error': 'invalid ticket_type'}, status=400)
+        return JsonResponse({'error': 'ticket_type inválido'}, status=400)
 
     store_name = _store_name()
     try:
@@ -1492,9 +1492,9 @@ def ticket_pdf(request):
     sale_id = request.GET.get('sale_id', '').strip()
     ticket_type = request.GET.get('ticket_type', 'sale')
     if not sale_id.isdigit():
-        return JsonResponse({'error': 'sale_id required'}, status=400)
+        return JsonResponse({'error': 'sale_id es obligatorio'}, status=400)
     if ticket_type not in printing.TICKET_LABELS:
-        return JsonResponse({'error': 'invalid ticket_type'}, status=400)
+        return JsonResponse({'error': 'ticket_type inválido'}, status=400)
 
     store_name = _store_name()
     try:
@@ -1521,13 +1521,13 @@ def ticket_consolidated_preview(request):
     if invalid or invalid_dev:
         bad = invalid + invalid_dev
         return JsonResponse(
-            {'error': 'IDs invalidos: {}'.format(', '.join(bad))}, status=400
+            {'error': 'IDs inválidos: {}'.format(', '.join(bad))}, status=400
         )
     if len(ids) < 2:
         return JsonResponse({'error': 'Ingresa al menos dos tickets'}, status=400)
     if len(ids) + len(dev_ids) > CONSOLIDATED_MAX_TICKETS:
         return JsonResponse(
-            {'error': 'Maximo {} tickets'.format(CONSOLIDATED_MAX_TICKETS)}, status=400
+            {'error': 'Máximo {} tickets'.format(CONSOLIDATED_MAX_TICKETS)}, status=400
         )
 
     data, missing = _consolidated_ticket_json(ids, dev_ids)
@@ -1558,13 +1558,13 @@ def ticket_consolidated_pdf(request):
     if invalid or invalid_dev:
         bad = invalid + invalid_dev
         return JsonResponse(
-            {'error': 'IDs invalidos: {}'.format(', '.join(bad))}, status=400
+            {'error': 'IDs inválidos: {}'.format(', '.join(bad))}, status=400
         )
     if len(ids) < 2:
         return JsonResponse({'error': 'Ingresa al menos dos tickets'}, status=400)
     if len(ids) + len(dev_ids) > CONSOLIDATED_MAX_TICKETS:
         return JsonResponse(
-            {'error': 'Maximo {} tickets'.format(CONSOLIDATED_MAX_TICKETS)}, status=400
+            {'error': 'Máximo {} tickets'.format(CONSOLIDATED_MAX_TICKETS)}, status=400
         )
 
     data, missing = _consolidated_ticket_json(ids, dev_ids)
@@ -1598,7 +1598,7 @@ def download_apk(request):
     """Serve the tablet print-bridge APK bundled with the project."""
     path = os.path.join(settings.BASE_DIR, 'static', 'apk', 'ferre-impresora.apk')
     if not os.path.exists(path):
-        return JsonResponse({'error': 'APK not available'}, status=404)
+        return JsonResponse({'error': 'APK no disponible'}, status=404)
     return FileResponse(
         open(path, 'rb'),
         as_attachment=True,

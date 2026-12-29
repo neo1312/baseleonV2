@@ -18,7 +18,7 @@ from crm.decorators import role_required
 def my_reports(request):
     days = int(request.GET.get('days', 30))
     context = {
-        'title': 'My Reports',
+        'title': 'Mis reportes',
         'days': days,
     }
     return render(request, 'crm/reports/my_reports.html', context)

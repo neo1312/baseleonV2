@@ -41,7 +41,7 @@ def role_required(*role_names):
                 if user_roles.intersection(required):
                     return view_func(request, *args, **kwargs)
                 else:
-                    messages.error(request, 'You do not have permission to access this page.')
+                    messages.error(request, 'No tienes permiso para acceder a esta página.')
                     return redirect('/')
             else:
                 next_url = request.path

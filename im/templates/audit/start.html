@@ -24,27 +24,27 @@
                         {% csrf_token %}
 
                         <div class="mb-3">
-                            <label for="audit_type" class="form-label">Tipo de Auditoría <span class="text-danger">*</span></label>
+                            <label for="audit_type" class="form-label">Tipo de auditoría <span class="text-danger">*</span></label>
                             <select class="form-select" id="audit_type" name="audit_type" required>
-                                <option value="">-- Selecciona Tipo de Auditoría --</option>
+                                <option value="">-- Selecciona un tipo de auditoría --</option>
                                 {% for value, label in audit_types %}
                                     <option value="{{ value }}">{{ label }}</option>
                                 {% endfor %}
                             </select>
                             <small class="form-text text-muted d-block mt-2">
                                 <strong>Aleatoria (20):</strong> Contar 20 productos al azar<br>
-                                <strong>Aleatoria (Custom):</strong> Contar N productos al azar<br>
+                                <strong>Aleatoria (Personalizada):</strong> Contar N productos al azar<br>
                                 <strong>Completa:</strong> Contar todos los productos<br>
                                 <strong>Por Categoría:</strong> Contar por categoría<br>
                                 <strong>Manual:</strong> Seleccionar productos específicos<br>
                                 <strong>Físico (Escáner):</strong> Inventario general usando cámara del teléfono para escanear códigos de barras<br>
                                 <strong>Por Proveedor (Escáner):</strong> Inventario por proveedor usando cámara para escanear códigos de barras<br>
-                                <strong>Bulk:</strong> Agregar productos manualmente con conteo físico, nota global y causa
+                                <strong>Masiva:</strong> Agregar productos manualmente con conteo físico, nota global y causa
                             </small>
                         </div>
 
                         <div class="mb-3" id="physical_title_group" style="display:none;">
-                            <label for="title" class="form-label">Nombre del Inventario <span class="text-danger">*</span></label>
+                            <label for="title" class="form-label">Nombre del inventario <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="title" name="title" 
                                    placeholder="Ej: Primer Semestre 2026">
                             <small class="form-text text-muted">Pon un nombre para identificar este inventario físico</small>
@@ -53,7 +53,7 @@
                         <div class="mb-3" id="provider_group" style="display:none;">
                             <label for="provider_id" class="form-label">Proveedor <span class="text-danger">*</span></label>
                             <select class="form-select" id="provider_id" name="provider_id">
-                                <option value="">-- Selecciona Proveedor --</option>
+                                <option value="">-- Selecciona un proveedor --</option>
                                 {% for p in providers %}
                                     <option value="{{ p.id }}">{{ p.name }}</option>
                                 {% endfor %}
@@ -62,14 +62,14 @@
                         </div>
 
                         <div class="mb-3" id="provider_title_group" style="display:none;">
-                            <label for="provider_title" class="form-label">Nombre del Inventario <span class="text-danger">*</span></label>
+                            <label for="provider_title" class="form-label">Nombre del inventario <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="provider_title" name="title" 
                                    placeholder="Ej: Inventario Proveedor X Marzo 2026">
                             <small class="form-text text-muted">Pon un nombre para identificar este inventario por proveedor</small>
                         </div>
 
                         <div class="mb-3">
-                            <label for="auditor" class="form-label">Nombre del Auditor</label>
+                            <label for="auditor" class="form-label">Nombre del auditor</label>
                             <input type="text" class="form-control" id="auditor" name="auditor" 
                                    placeholder="Dejar en blanco para usar usuario actual" value="{{ request.user }}">
                         </div>
@@ -84,7 +84,7 @@
                         <!-- Bulk section (hidden by default) -->
                         <div id="bulk_section" style="display: none;">
                             <hr class="my-3">
-                            <h5 class="text-primary mb-3"><i class="fas fa-layer-group"></i> Auditoría Masiva</h5>
+                            <h5 class="text-primary mb-3"><i class="fas fa-layer-group"></i> Auditoría masiva</h5>
 
                             <div class="mb-3">
                                 <label class="form-label">Buscar y agregar productos</label>
@@ -99,9 +99,9 @@
                                         <thead class="table-light">
                                             <tr>
                                                 <th>Producto</th>
-                                                <th>Clave/Barcode</th>
-                                                <th class="text-center" style="width: 120px;">Conteo Sistema</th>
-                                                <th class="text-center" style="width: 130px;">Conteo Físico <span class="text-danger">*</span></th>
+                                                <th>Clave/Código de barras</th>
+                                                <th class="text-center" style="width: 120px;">Conteo del sistema</th>
+                                                <th class="text-center" style="width: 130px;">Conteo físico <span class="text-danger">*</span></th>
                                                 <th class="text-center" style="width: 100px;">Diferencia</th>
                                                 <th style="width: 40px;"></th>
                                             </tr>
@@ -115,25 +115,25 @@
                             <hr class="my-3">
 
                             <div class="mb-3">
-                                <label for="adjustment_reason" class="form-label">Causa Global</label>
+                                <label for="adjustment_reason" class="form-label">Causa global</label>
                                 <select class="form-select" id="adjustment_reason" name="adjustment_reason">
                                     <option value="">-- Selecciona causa --</option>
-                                    <option value="correction">Corrección Manual</option>
-                                    <option value="miscounted">Error de Conteo en Sistema</option>
-                                    <option value="shrinkage">Merma Desconocida</option>
+                                    <option value="correction">Corrección manual</option>
+                                    <option value="miscounted">Error de conteo en el sistema</option>
+                                    <option value="shrinkage">Merma desconocida</option>
                                     <option value="stolen">Robo</option>
                                     <option value="damaged">Dañado/Inservible</option>
                                     <option value="expired">Vencido/Obsoleto</option>
-                                    <option value="warranty">Devolución Garantía</option>
+                                    <option value="warranty">Devolución por garantía</option>
                                     <option value="other">Otro</option>
                                 </select>
                                 <small class="form-text text-muted">Esta causa se aplicará a todos los productos con discrepancia</small>
                             </div>
 
                             <div class="mb-3">
-                                <label for="global_note" class="form-label">Nota Global</label>
+                                <label for="global_note" class="form-label">Nota global</label>
                                 <textarea class="form-control" id="global_note" name="global_note" rows="2"
-                                          placeholder="Nota general para todos los items de esta auditoría"></textarea>
+                                          placeholder="Nota general para todos los elementos de esta auditoría"></textarea>
                             </div>
                         </div>
 
@@ -185,6 +185,7 @@
 {% block javascrip %}
 {{ block.super }}
 <script src="{% static 'lib/AdminLTE-3.1.0/plugins/select2/js/select2.min.js' %}"></script>
+<script src="{% static 'lib/AdminLTE-3.1.0/plugins/select2/js/i18n/es.js' %}"></script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -214,7 +215,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (val === 'bulk') {
             bulkSection.style.display = 'block';
-            submitText.textContent = 'Crear Auditoría Masiva';
+            submitText.textContent = 'Crear Auditoría masiva';
         } else if (val === 'physical') {
             physicalTitleGroup.style.display = 'block';
             submitText.textContent = 'Iniciar Inventario Físico';
@@ -238,7 +239,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     $search.select2({
         theme: 'bootstrap4',
-        placeholder: 'Escriba clave, código de barras o descripción...',
+        placeholder: 'Escribe clave, código de barras o descripción...',
         allowClear: true,
         minimumInputLength: 1,
         ajax: {

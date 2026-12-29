@@ -110,7 +110,7 @@ function updateConnStatus(state) {
     const el = document.getElementById('conn-status');
     if (el) {
         const clsMap = { online: 'conn-online', offline: 'conn-offline', reconnecting: 'conn-reconnecting' };
-        const labelMap = { online: '● Online', offline: '● Offline', reconnecting: '● Reconnecting…' };
+        const labelMap = { online: '● En línea', offline: '● Sin conexión', reconnecting: '● Reconectando…' };
         el.className = 'conn-status ' + (clsMap[state] || clsMap.reconnecting);
         el.textContent = labelMap[state] || labelMap.reconnecting;
     }
@@ -151,7 +151,7 @@ function openDespieceModal(btn) {
         sourceStock: parseInt(row.dataset.despieceSourceStock) || 0,
         unitsPer: parseFloat(row.dataset.despieceUnitsPer) || 1,
     };
-    if (!currentDespieceConfig.configId) { alert('No despiece config'); return; }
+    if (!currentDespieceConfig.configId) { alert('Este producto no tiene configuración de despiece'); return; }
     document.getElementById('despiece-source-name').textContent = currentDespieceConfig.sourceName;
     document.getElementById('despiece-source-stock').textContent = currentDespieceConfig.sourceStock + ' pz';
     document.getElementById('despiece-qty').value = 1;
@@ -180,9 +180,9 @@ function updateDespiecePreview() {
 
 function confirmDespiece() {
     const qty = parseInt(document.getElementById('despiece-qty').value) || 0;
-    if (qty <= 0) { alert('Enter a valid quantity'); return; }
+    if (qty <= 0) { alert('Escribe una cantidad válida'); return; }
     if (qty > currentDespieceConfig.sourceStock) {
-        alert('Only ' + currentDespieceConfig.sourceStock + ' available'); return;
+        alert('Solo hay ' + currentDespieceConfig.sourceStock + ' disponibles'); return;
     }
 
     const url = '/im/product/despiece/' + currentDespieceConfig.configId + '/process/';
@@ -196,15 +196,15 @@ function confirmDespiece() {
         var data = null;
         try { data = JSON.parse(xhr.responseText); } catch (e) {}
         if (xhr.status >= 200 && xhr.status < 300 && data && data.success) {
-            alert('✅ Despiece: ' + data.source_quantity + ' → ' + data.destination_quantity + ' units created');
+            alert('✅ Despiece: ' + data.source_quantity + ' → ' + data.destination_quantity + ' unidades creadas');
             closeDespieceModal();
             refreshAfterDespiece();
         } else {
-            alert('❌ URL=' + url + ' Status=' + xhr.status + ' Body=' + xhr.responseText.substring(0,200));
+            alert('❌ Error de conexión · URL=' + url + ' · Estado=' + xhr.status + ' · Respuesta=' + xhr.responseText.substring(0,200));
         }
     };
     xhr.onerror = function() {
-        alert('❌ Network error URL=' + url);
+        alert('❌ Error de red · URL=' + url);
     };
     xhr.send(formData);
 }
@@ -276,14 +276,14 @@ document.addEventListener('DOMContentLoaded', function() {
 function disableSearch() {
     const searchInput = document.getElementById('search-input');
     searchInput.disabled = true;
-    searchInput.placeholder = 'Click ⚙️ to start a new sale...';
+    searchInput.placeholder = 'Haz clic en 📝 Nueva venta para empezar...';
     searchInput.style.opacity = '0.5';
 }
 
 function enableSearch() {
     const searchInput = document.getElementById('search-input');
     searchInput.disabled = false;
-    searchInput.placeholder = 'Search by product name or barcode...';
+    searchInput.placeholder = 'Busca por nombre del producto o código de barras...';
     searchInput.style.opacity = '1';
     searchInput.focus();
 }
@@ -333,7 +333,7 @@ function searchProducts(query) {
                 const hasDespiece = p.despiece_config_id ? true : false;
                 let stockDisplay = p.stock;
                 if (p.stock <= 0 && hasDespiece && p.despiece_source_stock > 0) {
-                    stockDisplay = '0 · src: ' + p.despiece_source_stock;
+                    stockDisplay = '0 · origen: ' + p.despiece_source_stock;
                 }
                 row.innerHTML = `
                     <td class="barcode">${p.barcode}</td>
@@ -358,7 +358,7 @@ function searchProducts(query) {
 // ADD TO CART - WITH BACKEND STOCK VALIDATION
 function addToCart(btn) {
     if (!saleStarted) {
-        alert('⚠️ Please create a sale first (click 📝 NUEVA VENTA)');
+        alert('⚠️ Primero inicia una venta (haz clic en 📝 NUEVA VENTA)');
         openSettings();
         return;
     }
@@ -401,7 +401,7 @@ function addToCart(btn) {
         .then(r => r.json())
         .then(data => {
             if (!data.success) {
-                alert(`❌ Product not found!`);
+                alert(`❌ ¡No se encontró el producto!`);
                 return;
             }
             
@@ -412,7 +412,7 @@ function addToCart(btn) {
             
             // Check single add quantity
             if (quantity > backendStock) {
-                alert(`⚠️ Cannot add ${quantity} units - only ${backendStock} in stock!`);
+                alert(`⚠️ No se pueden agregar ${quantity} unidades: solo hay ${backendStock} en existencias`);
                 return;
             }
             
@@ -421,7 +421,7 @@ function addToCart(btn) {
             const totalQtyAfterAdd = currentQtyInCart + quantity;
             
             if (totalQtyAfterAdd > backendStock) {
-                alert(`⚠️ You already have ${currentQtyInCart} in cart.\nOnly ${backendStock - currentQtyInCart} more available!\nCannot add ${quantity}.`);
+                alert(`⚠️ Ya tienes ${currentQtyInCart} en el carrito.\nSolo puedes agregar ${backendStock - currentQtyInCart} más.\nNo se pueden agregar ${quantity}.`);
                 return;
             }
             
@@ -451,7 +451,7 @@ function addToCart(btn) {
         })
         .catch(err => {
             console.error('Stock check error:', err);
-            alert('❌ Failed to verify stock');
+            alert('❌ No se pudo verificar el stock');
         });
 }
 
@@ -463,7 +463,7 @@ function updateCartDisplay() {
     let totalAmount = 0;
     
     if (Object.keys(cart).length === 0) {
-        itemsContainer.innerHTML = '<div class="empty-cart">Empty</div>';
+        itemsContainer.innerHTML = '<div class="empty-cart">Carrito vacío</div>';
         cartCount.textContent = '0';
         document.getElementById('total-items').textContent = '0';
         document.getElementById('subtotal').textContent = '$0.00';
@@ -494,7 +494,7 @@ function updateCartDisplay() {
         div.innerHTML = `
             <div class="cart-item-header">
                 <span class="cart-item-name">${item.name}</span>
-                <button class="cart-item-remove" onclick="removeFromCart('${item.id}')">Remove</button>
+                <button class="cart-item-remove" onclick="removeFromCart('${item.id}')">Quitar</button>
             </div>
             <div class="cart-item-price">
                 <span>$${item.price.toFixed(2)} × ${item.qty}</span>
@@ -537,7 +537,7 @@ function removeFromCart(productId) {
 // CLEAR CART
 function clearCart() {
     if (Object.keys(cart).length === 0) return;
-    if (confirm('Clear entire cart?')) {
+    if (confirm('¿Vaciar todo el carrito?')) {
         cart = {};
         updateCartDisplay();
         syncCartToSession();
@@ -572,18 +572,18 @@ function saveSettings() {
     // Get client data
     const clientSelect = document.getElementById('client-select');
     const selectedOption = clientSelect.options[clientSelect.selectedIndex];
-    clientName = selectedOption.text;
+    clientName = clientId ? selectedOption.text : 'Cliente general';
     clientWallet = parseFloat(selectedOption.dataset.wallet) || 0;
     
     if (!saleType) {
-        alert('⚠️ Please select a sale type');
+        alert('⚠️ Elige un tipo de venta');
         return;
     }
     
     // Update display
     saleStarted = true;
     updateSaleTypeDisplay();
-    document.getElementById('client-display').textContent = `Client: ${clientName}`;
+    document.getElementById('client-display').textContent = `Cliente: ${clientName}`;
     
     closeSettings();
     syncCartToSession();
@@ -591,7 +591,7 @@ function saveSettings() {
 }
 
 function updateSaleTypeDisplay() {
-    document.getElementById('sale-type-display').textContent = `Sale: ${saleType === 'mayoreo' ? 'Mayoreo' : 'Menudeo'}`;
+    document.getElementById('sale-type-display').textContent = `Venta: ${saleType === 'mayoreo' ? 'Mayoreo' : 'Menudeo'}`;
 }
 
 function toggleMayoreoColumn() {
@@ -647,8 +647,8 @@ function showReturnChoice() {
     div.innerHTML =
         '<div style="font-size:15px;font-weight:700;color:#c0392b;margin-bottom:12px;">🔙 MODO DEVOLUCIÓN</div>' +
         '<div style="display:flex;gap:10px;justify-content:center;">' +
-        '<button class="btn btn-danger" onclick="startReturnWithTicket()" style="padding:10px 20px;">🎫 Con Ticket</button>' +
-        '<button class="btn btn-danger" onclick="startReturnWithoutTicket()" style="padding:10px 20px;">📦 Sin Ticket</button>' +
+        '<button class="btn btn-danger" onclick="startReturnWithTicket()" style="padding:10px 20px;">🎫 Con ticket</button>' +
+        '<button class="btn btn-danger" onclick="startReturnWithoutTicket()" style="padding:10px 20px;">📦 Sin ticket</button>' +
         '</div>' +
         '<div style="margin-top:8px;font-size:12px;color:#888;">Con ticket: busca venta original · Sin ticket: selecciona productos directamente</div>';
     const cartItems = document.querySelector('.cart-items');
@@ -684,7 +684,7 @@ function showReturnLookup() {
     const div = document.createElement('div');
     div.id = 'return-lookup';
     div.className = 'return-lookup';
-    div.innerHTML = '<input type="text" id="return-ticket-input" placeholder="Ticket # original..." autocomplete="off">' +
+    div.innerHTML = '<input type="text" id="return-ticket-input" placeholder="Número de ticket original..." autocomplete="off">' +
         '<button onclick="lookupReturnSale()">🔍 Buscar</button>';
     const cartItems = document.querySelector('.cart-items');
     cartSection.insertBefore(div, cartItems || cartSection.lastChild);
@@ -709,7 +709,7 @@ function lookupReturnSale() {
             returnSaleData = data;
             showReturnItems(data);
         })
-        .catch(() => { showLoading(false); alert('Sale not found'); });
+        .catch(() => { showLoading(false); alert('No se encontró la venta'); });
 }
 
 function showReturnItems(data) {
@@ -735,7 +735,7 @@ function showReturnItems(data) {
 
 function addSelectedReturns() {
     const checkboxes = document.querySelectorAll('.return-chk:checked');
-    if (checkboxes.length === 0) { alert('Select items to return'); return; }
+    if (checkboxes.length === 0) { alert('Selecciona los artículos a devolver'); return; }
     checkboxes.forEach(chk => {
         const saleItemId = chk.dataset.saleItemId;
         const row = chk.closest('.return-item-row');
@@ -750,7 +750,7 @@ function addSelectedReturns() {
             cart[pid] = { id: pid, qty: qty, price: item.price, name: item.name, is_return: true, sale_item_id: saleItemId, sat: item.sat };
         }
     });
-    alert(checkboxes.length + ' item(s) added to return');
+    alert(checkboxes.length + ' artículo(s) agregado(s) a la devolución');
     renderCart();
     hideReturnLookup();
 }
@@ -799,7 +799,7 @@ function validateStock(items, attempts) {
 
 function proceedCheckout() {
     if (Object.keys(cart).length === 0) {
-        alert('⚠️ Cart is empty!');
+        alert('⚠️ ¡El carrito está vacío!');
         return;
     }
 
@@ -827,13 +827,13 @@ function proceedCheckout() {
             // Show which items have stock issues
             const failures = (data.items || []).filter(item => !item.valid);
             if (failures.length) {
-                let msg = '❌ Stock validation failed:\n\n';
+                let msg = '❌ No se pudo validar el stock:\n\n';
                 failures.forEach(item => {
-                    msg += `• ${item.product_name || 'Product'}: ${item.message}\n`;
+                    msg += `• ${item.product_name || 'Producto'}: ${item.message}\n`;
                 });
                 alert(msg);
             } else {
-                alert('❌ Could not verify stock: ' + (data.error || 'unknown error'));
+                alert('❌ No se pudo verificar el stock: ' + (data.error || 'error desconocido'));
             }
             return;
         }
@@ -858,7 +858,7 @@ function proceedCheckoutModal() {
     const titleEl = document.getElementById('checkout-title');
     if (titleEl) {
         const titles = { sale: '💳 Cobrar', devolucion: '🔄 Devolución', cotizacion: '📄 Cotización' };
-        titleEl.textContent = titles[currentMode] || 'Complete Sale';
+        titleEl.textContent = titles[currentMode] || 'Finalizar venta';
     }
     document.getElementById('checkout-tipo').textContent = saleType === 'mayoreo' ? 'Mayoreo' : 'Menudeo';
     document.getElementById('checkout-client').textContent = clientName;
@@ -939,12 +939,12 @@ function showCashInput() {
         cashSection.id = 'cash-payment-section';
         cashSection.className = 'checkout-group cash-payment-section';
         cashSection.innerHTML = `
-            <label>Amount Received (Cash):</label>
+            <label>Efectivo recibido:</label>
             <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-                <input type="number" id="cash-amount-input" class="form-control" placeholder="Enter cash amount" step="0.01" min="0">
+                <input type="number" id="cash-amount-input" class="form-control" placeholder="Efectivo recibido" step="0.01" min="0">
             </div>
             <div id="change-display" style="display: none; padding: 10px; background: #f0f0f0; border-radius: 4px;">
-                <strong>Change: $<span id="change-amount">0.00</span></strong>
+                <strong>Cambio: $<span id="change-amount">0.00</span></strong>
             </div>
         `;
         paymentGroup.parentNode.insertBefore(cashSection, paymentGroup.nextSibling);
@@ -1009,11 +1009,11 @@ function calculateChange() {
             if (change < 0) {
                 changeAmount.textContent = '0.00';
                 changeAmount.style.color = 'red';
-                changeDisplay.innerHTML = `<strong style="color: red;">Insufficient payment! Need $${Math.abs(change).toFixed(2)} more</strong>`;
+                changeDisplay.innerHTML = `<strong style="color: red;">¡Pago insuficiente! Faltan $${Math.abs(change).toFixed(2)}</strong>`;
             } else {
                 changeAmount.textContent = change.toFixed(2);
                 changeAmount.style.color = 'green';
-                changeDisplay.innerHTML = `<strong style="color: green;">Change: $<span id="change-amount">${change.toFixed(2)}</span></strong>`;
+                changeDisplay.innerHTML = `<strong style="color: green;">Cambio: $<span id="change-amount">${change.toFixed(2)}</span></strong>`;
             }
         } else {
             changeDisplay.style.display = 'none';
@@ -1049,11 +1049,11 @@ function confirmCheckout() {
             const cashInput = document.getElementById('cash-amount-input');
             const cashAmount = parseFloat(cashInput.value) || 0;
             if (cashAmount <= 0) {
-                alert('⚠️ Please enter the cash amount received');
+                alert('⚠️ Escribe el efectivo recibido');
                 return;
             }
             if (cashAmount < totalAmount) {
-                alert(`⚠️ Insufficient payment!\nTotal: $${totalAmount.toFixed(2)}\nReceived: $${cashAmount.toFixed(2)}\nNeed: $${(totalAmount - cashAmount).toFixed(2)} more`);
+                alert(`⚠️ Pago insuficiente\nTotal: $${totalAmount.toFixed(2)}\nRecibido: $${cashAmount.toFixed(2)}\nFaltan: $${(totalAmount - cashAmount).toFixed(2)}`);
                 return;
             }
         }
@@ -1065,10 +1065,10 @@ function confirmCheckout() {
     if (currentMode === 'sale' && clientId && clientWallet > 0) {
         walletDiscount = Math.min(clientWallet, totalAmount);
         const useWallet = confirm(
-            `Client has $${clientWallet.toFixed(2)} in wallet.\n\n` +
-            `Apply $${walletDiscount.toFixed(2)} discount?\n\n` +
-            `Original: $${totalAmount.toFixed(2)}\n` +
-            `With Wallet: $${(totalAmount - walletDiscount).toFixed(2)}`
+            `El cliente tiene $${clientWallet.toFixed(2)} en su monedero.\n\n` +
+            `¿Aplicar $${walletDiscount.toFixed(2)} de descuento?\n\n` +
+            `Total original: $${totalAmount.toFixed(2)}\n` +
+            `Con monedero: $${(totalAmount - walletDiscount).toFixed(2)}`
         );
         if (!useWallet) {
             walletDiscount = 0;
@@ -1113,8 +1113,8 @@ function confirmCheckout() {
     .then(r => r.json())
     .then(data => {
         if (data.success) {
-            const labels = { sale: 'Sale', devolucion: 'Devolución', cotizacion: 'Cotización' };
-            const label = labels[currentMode] || 'Sale';
+            const labels = { sale: 'Venta', devolucion: 'Devolución', cotizacion: 'Cotización' };
+            const label = labels[currentMode] || 'Venta';
 
             // Queue print job for all modes
             const ticketTypeMap = { sale: 'sale', devolucion: 'devolution', cotizacion: 'quote' };
@@ -1124,15 +1124,15 @@ function confirmCheckout() {
                 body: JSON.stringify({sale_id: data.sale_id, ticket_type: ticketTypeMap[currentMode] || 'sale'})
             });
 
-            let msg = `✅ ${label} #${data.sale_id} completed!\nTotal: $${data.total}`;
+            let msg = `✅ ${label} #${data.sale_id} completada\nTotal: $${data.total}`;
             if (currentMode === 'sale') {
                 if (walletDiscount > 0) {
-                    msg += `\n💰 Wallet Discount: $${walletDiscount.toFixed(2)}`;
+                    msg += `\n💰 Descuento por monedero: $${walletDiscount.toFixed(2)}`;
                 }
                 if (window._paymentMethod === 'cash') {
                     const cashAmount = parseFloat(document.getElementById('cash-amount-input')?.value) || 0;
-                    msg += `\n\n💵 Cash Received: $${cashAmount.toFixed(2)}`;
-                    msg += `\n🔄 Change: $${(cashAmount - finalTotal).toFixed(2)}`;
+                    msg += `\n\n💵 Efectivo recibido: $${cashAmount.toFixed(2)}`;
+                    msg += `\n🔄 Cambio: $${(cashAmount - finalTotal).toFixed(2)}`;
                 }
             }
             alert(msg);
@@ -1141,7 +1141,7 @@ function confirmCheckout() {
 
             const saleMsg = currentMode === 'devolucion' ? 'Devolución procesada' :
                 currentMode === 'cotizacion' ? 'Cotización generada' :
-                'Gracias por su compra, vuelva pronto';
+                '¡Gracias por su compra, vuelve pronto!';
 
             syncCartToSession({
                 saleCompleted: {
@@ -1159,7 +1159,7 @@ function confirmCheckout() {
     })
     .catch(err => {
         console.error('Error completing:', err);
-        alert('❌ Failed to complete: ' + err.message);
+        alert('❌ No se pudo completar: ' + err.message);
     });
 }
 

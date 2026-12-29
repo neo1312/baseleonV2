@@ -32,7 +32,7 @@ def alarm_list(request):
     all_types = AlarmConfig.objects.filter(enabled=True).values_list('alarm_type', 'name')
 
     context = {
-        'title': 'Alarms',
+        'title': 'Alarmas',
         'active_alarms': active_alarms,
         'dismissed_alarms': dismissed_alarms,
         'configs': AlarmConfig.objects.filter(enabled=True),
@@ -49,15 +49,15 @@ def alarm_skip(request, alarm_id):
     alarm = get_object_or_404(Alarm, id=alarm_id, status='active')
     reason = request.POST.get('reason', '').strip()
     if not reason:
-        messages.error(request, 'Please provide a reason for skipping')
+        messages.error(request, 'Escribe un motivo para omitirla')
         return redirect('im:alarm_list')
     alarm.status = 'skipped'
     alarm.notes = reason
     alarm.resolved_at = timezone.now()
     alarm.resolved_by = str(request.user)
     alarm.save()
-    product_name = alarm.product.compose_name if alarm.product else 'System'
-    messages.success(request, f'Alarm skipped for {product_name}')
+    product_name = alarm.product.compose_name if alarm.product else 'Sistema'
+    messages.success(request, f'Alarma omitida para {product_name}')
     return redirect('im:alarm_list')
 
 
@@ -67,7 +67,7 @@ def alarm_skip_all(request):
     """Skip all active alarms with a reason"""
     reason = request.POST.get('reason', '').strip()
     if not reason:
-        messages.error(request, 'Please provide a reason for skipping all alarms')
+        messages.error(request, 'Escribe un motivo para omitir todas las alarmas')
         return redirect('im:alarm_list')
     Alarm.objects.filter(status='active').update(
         status='skipped',
@@ -75,7 +75,7 @@ def alarm_skip_all(request):
         resolved_at=timezone.now(),
         resolved_by=str(request.user),
     )
-    messages.success(request, 'All alarms skipped')
+    messages.success(request, 'Todas las alarmas fueron omitidas')
     return redirect('im:alarm_list')
 
 
@@ -85,7 +85,7 @@ def alarm_delete(request, alarm_id):
     """Permanently delete a skipped alarm"""
     alarm = get_object_or_404(Alarm, id=alarm_id, status='skipped')
     alarm.delete()
-    messages.success(request, 'Alarm deleted permanently')
+    messages.success(request, 'Alarma eliminada permanentemente')
     return redirect('im:alarm_list')
 
 
@@ -95,7 +95,7 @@ def alarm_adjust(request, alarm_id):
     """Adjust margin or set manual price to resolve a low_margin alarm"""
     alarm = get_object_or_404(Alarm, id=alarm_id, status='active')
     if not alarm.product:
-        messages.error(request, 'Cannot adjust — no product linked to this alarm')
+        messages.error(request, 'No se puede ajustar — esta alarma no tiene producto vinculado')
         return redirect('im:alarm_list')
 
     action = request.POST.get('action')
@@ -114,9 +114,9 @@ def alarm_adjust(request, alarm_id):
             alarm.resolved_at = timezone.now()
             alarm.resolved_by = str(request.user)
             alarm.save()
-            messages.success(request, f'{product.compose_name} margin updated to {new_margin}%')
+            messages.success(request, f'Margen de {product.compose_name} actualizado a {new_margin}%')
         except (ValueError, TypeError):
-            messages.error(request, 'Invalid margin value')
+            messages.error(request, 'Margen inválido')
 
     elif action == 'set_price':
         try:
@@ -130,9 +130,9 @@ def alarm_adjust(request, alarm_id):
             alarm.resolved_at = timezone.now()
             alarm.resolved_by = str(request.user)
             alarm.save()
-            messages.success(request, f'{product.compose_name} price set to ${new_price:.2f}')
+            messages.success(request, f'Precio de {product.compose_name} definido en ${new_price:.2f}')
         except (ValueError, TypeError, DecimalException):
-            messages.error(request, 'Invalid price value')
+            messages.error(request, 'Precio inválido')
 
     elif action == 'set_promotion':
         product.on_promotion = True
@@ -140,12 +140,12 @@ def alarm_adjust(request, alarm_id):
         alarm.status = 'resolved'
         alarm.resolved_at = timezone.now()
         alarm.resolved_by = str(request.user)
-        alarm.notes = 'Marked as promotion'
+        alarm.notes = 'Marcada como promoción'
         alarm.save()
-        messages.success(request, f'{product.compose_name} marked as on promotion — alarm suppressed')
+        messages.success(request, f'{product.compose_name} marcado en promoción — alarma suprimida')
 
     else:
-        messages.error(request, 'Invalid action')
+        messages.error(request, 'Acción inválida')
 
     return redirect('im:alarm_list')
 
@@ -164,7 +164,7 @@ def alarm_config(request):
         if action == 'toggle':
             config.enabled = not config.enabled
             config.save()
-            messages.success(request, f'{config.name} {"enabled" if config.enabled else "disabled"}')
+            messages.success(request, f'{config.name} {"activada" if config.enabled else "desactivada"}')
         elif action == 'update_threshold':
             try:
                 val = float(request.POST.get('threshold', 0))
@@ -172,22 +172,22 @@ def alarm_config(request):
                     raise ValueError
                 config.threshold = val
                 config.save()
-                messages.success(request, f'{config.name} threshold updated to {val}%')
+                messages.success(request, f'Umbral de {config.name} actualizado a {val}%')
             except (ValueError, TypeError):
-                messages.error(request, 'Invalid threshold value')
+                messages.error(request, 'Umbral inválido')
         return redirect('im:alarm_config')
 
-    context = {'title': 'Alarm Configuration', 'configs': configs}
+    context = {'title': 'Configuración de alarmas', 'configs': configs}
     return render(request, 'alarm/config.html', context)
 
 
 DEFAULT_ALARM_CONFIGS = {
     'low_margin': {
-        'name': 'Low Margin',
+        'name': 'Margen bajo',
         'threshold': 15.0,
     },
     'missing_random_audit': {
-        'name': 'Weekly Random Audit',
+        'name': 'Auditoría aleatoria semanal',
         'threshold': 5.0,
     },
 }
@@ -245,7 +245,7 @@ def _check_weekly_random_audit(config):
     ).count()
 
     week_label = f"{monday.strftime('%b %d')} - {friday.strftime('%b %d, %Y')}"
-    notes = f"Weekly random audit: {count}/5 completed ({week_label})"
+    notes = f"Auditoría aleatoria semanal: {count}/5 completadas ({week_label})"
 
     if count >= 5:
         Alarm.objects.filter(config=config, status='active').update(

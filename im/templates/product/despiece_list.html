@@ -65,7 +65,7 @@
                 <div class="col-md-4">
                     <strong>{{ config.source_product.compose_name }}</strong>
                     <br>
-                    <small class="text-muted">Stock disponible:
+                    <small class="text-muted">Existencias disponibles:
                         <span class="font-weight-bold {% if available_stock == 0 %}text-danger{% else %}text-success{% endif %}">
                             {{ available_stock }}
                         </span>
@@ -73,7 +73,7 @@
                     <br>
                     <small class="text-muted"><i class="fas fa-calendar-alt mr-1"></i>Creado: {{ config.date_created|date:"d/m/Y H:i" }}</small>
                     {% if available_stock == 0 %}
-                    <br><small class="text-danger"><i class="fas fa-exclamation-triangle"></i> Sin stock para convertir</small>
+                    <br><small class="text-danger"><i class="fas fa-exclamation-triangle"></i> Sin existencias para convertir</small>
                     {% endif %}
                 </div>
                 <div class="col-md-1 text-center">
@@ -82,7 +82,7 @@
                 <div class="col-md-4">
                     <strong>{{ config.destination_product.compose_name }}</strong>
                     <br>
-                    <small class="text-muted">Stock actual:
+                    <small class="text-muted">Existencias actuales:
                         <span class="font-weight-bold text-info">{{ dest_stock|floatformat:2 }}</span>
                     </small>
                 </div>
@@ -157,7 +157,7 @@
         <div class="modal-content">
             <div class="modal-header bg-success text-white">
                 <h5 class="modal-title"><i class="fas fa-magic mr-2"></i>Crear Despiece (Auto)</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -181,7 +181,7 @@
                     <div class="card mb-3">
                         <div class="card-body py-2">
                             <strong>Origen:</strong> <span id="dc-source-name"></span>
-                            <span class="badge badge-secondary ml-2">Stock: <span id="dc-source-stock">0</span></span>
+                            <span class="badge badge-secondary ml-2">Existencias: <span id="dc-source-stock">0</span></span>
                             <br><small class="text-muted">El producto origen no se modifica.</small>
                         </div>
                     </div>
@@ -241,6 +241,7 @@
 
 {% block javascrip %}
 <script src="{% static 'lib/AdminLTE-3.1.0/plugins/select2/js/select2.min.js' %}"></script>
+<script src="{% static 'lib/AdminLTE-3.1.0/plugins/select2/js/i18n/es.js' %}"></script>
 <script>
 // Auto-create despiece wizard
 (function() {
@@ -387,7 +388,7 @@
         .then(function(r) { return r.json(); })
         .then(function(data) {
             if (data.success) {
-                alert('✅ Despiece creado!\n\nOrigen: ' + selected.name + '\nNuevo: ' + data.name + ' (GRANEL)\nCódigo: ' + data.barcode + '\nCosto por pieza (auto): $' + data.bundle_price);
+                alert('✅ ¡Despiece creado!\n\nOrigen: ' + selected.name + '\nNuevo: ' + data.name + ' (GRANEL)\nCódigo: ' + data.barcode + '\nCosto por pieza (auto): $' + data.bundle_price);
                 location.reload();
             } else {
                 setAlert('danger', (data.error || 'Error desconocido'));
@@ -424,7 +425,7 @@ document.querySelectorAll('.btn-despiece').forEach(btn => {
         const max = parseInt(qtyInput.getAttribute('max')) || 0;
 
         if (qty > max) {
-            alert('❌ Stock insuficiente. Solo hay ' + max + ' unidad(es) disponible(s) de ' + name + '.');
+            alert('❌ Existencias insuficientes. Solo hay ' + max + ' unidad(es) disponible(s) de ' + name + '.');
             return;
         }
 
@@ -448,7 +449,7 @@ document.querySelectorAll('.btn-despiece').forEach(btn => {
         .then(r => r.json())
         .then(data => {
             if (data.success) {
-                alert('✅ Despiece completado!\n\nOrigen: ' + data.source_quantity + ' ud(s) de ' + name + '\nDestino: ' + data.destination_quantity + ' ud(s) de ' + dest);
+                alert('✅ ¡Despiece completado!\n\nOrigen: ' + data.source_quantity + ' ud(s) de ' + name + '\nDestino: ' + data.destination_quantity + ' ud(s) de ' + dest);
                 location.reload();
             } else {
                 alert('❌ ' + (data.error || 'Error desconocido'));
@@ -492,7 +493,7 @@ document.querySelectorAll('.btn-revert-despiece').forEach(btn => {
         .then(r => r.json())
         .then(data => {
             if (data.success) {
-                alert('✅ Conversión revertida!\n\nOrigen restaurado: ' + data.source_restored + ' ud(s)\nPiezas removidas: ' + data.dest_removed);
+                alert('✅ ¡Conversión revertida!\n\nOrigen restaurado: ' + data.source_restored + ' ud(s)\nPiezas removidas: ' + data.dest_removed);
                 location.reload();
             } else {
                 alert('❌ ' + (data.error || 'Error desconocido'));
@@ -513,7 +514,7 @@ document.querySelectorAll('.btn-delete-despiece').forEach(btn => {
         const name = this.dataset.name;
         const url = this.dataset.url;
 
-        if (!confirm('¿Eliminar el despiece de "' + name + '"?\n\nSe eliminará la configuración y su historial de conversiones. El producto GRANEL y su stock se conservan.')) {
+        if (!confirm('¿Eliminar el despiece de "' + name + '"?\n\nSe eliminará la configuración y su historial de conversiones. El producto GRANEL y sus existencias se conservan.')) {
             return;
         }
 

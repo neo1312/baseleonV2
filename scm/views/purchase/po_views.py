@@ -42,7 +42,7 @@ def po_create(request):
     """Initial PO creation page - select provider and method"""
     providers = Provider.objects.all()
     context = {
-        'title': 'Create Purchase Order',
+        'title': 'Crear orden de compra',
         'providers': providers,
     }
     return render(request, 'purchase/po/create.html', context)
@@ -55,7 +55,7 @@ def po_select_provider(request):
         method = request.GET.get('method')  # 'manual' or 'auto'
         
         if not provider_id or not method:
-            return JsonResponse({'error': 'Missing parameters'}, status=400)
+            return JsonResponse({'error': 'Faltan parámetros'}, status=400)
         
         provider = get_object_or_404(Provider, id=provider_id)
         
@@ -98,7 +98,7 @@ def po_select_provider(request):
             'items': sorted(items, key=lambda x: _barcode_sort_key(x.get('sku', ''))),
         })
     
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 
 def po_items_list(request, provider_id):
@@ -172,7 +172,7 @@ def po_items_list(request, provider_id):
     items_data.sort(key=lambda x: _barcode_sort_key(x['pv1']))
 
     context = {
-        'title': f'PO for {provider.name} ({method.upper()})',
+        'title': f'Orden de compra para {provider.name} ({method.upper()})',
         'provider': provider,
         'method': method,
         'items': items_data,
@@ -219,7 +219,7 @@ def po_submit(request):
     method = request.POST.get('method')
     
     if not provider_id or not method:
-        messages.error(request, 'Invalid parameters')
+        messages.error(request, 'Parámetros inválidos')
         return redirect('scm:po_create')
     
     provider = get_object_or_404(Provider, id=provider_id)
@@ -250,7 +250,7 @@ def po_submit(request):
                     })
             
             if not items_data:
-                messages.warning(request, 'No items selected')
+                messages.warning(request, 'No se seleccionaron productos')
                 return redirect(f'scm:po_items_list', provider_id=provider_id)
             
             po = create_po_from_manual(provider, items_data, created_by=str(request.user))
@@ -264,11 +264,11 @@ def po_submit(request):
         from im.models import InventoryUnit
         units_count = InventoryUnit.objects.filter(purchase_order=po).count()
         
-        messages.success(request, f'Purchase Order {po.po_number} created with {po.items.count()} items and {units_count} inventory tracking units ready for shipment.')
+        messages.success(request, f'Orden de compra {po.po_number} creada con {po.items.count()} productos y {units_count} unidades de inventario listas para envío.')
         return redirect('scm:po_placed_orders')
         
     except Exception as e:
-        messages.error(request, f'Error creating PO: {str(e)}')
+        messages.error(request, f'Error al crear la orden: {str(e)}')
         return redirect('scm:po_create')
 
 
@@ -335,7 +335,7 @@ def po_placed_orders(request):
             pass
 
     context = {
-        'title': 'Placed Orders',
+        'title': 'Órdenes colocadas',
         'purchase_orders': pos,
         'transfer_orders': transfer_orders,
         'date_from': date_from,
@@ -363,10 +363,10 @@ def transfer_order_detail_json(request, order_id):
             'line_total': float(item.line_total or 0),
         } for item in order.items.all()]
     if order.direction == 'incoming':
-        direction_label = 'INCOMING'
+        direction_label = 'ENTRANTE'
         counterpart = order.source_name or order.source_instance or '-'
     else:
-        direction_label = 'OUTGOING'
+        direction_label = 'SALIENTE'
         counterpart = order.target_name or order.target_instance or '-'
     source_profile = report.get('source_profile') or {
         'id': order.source_instance or '-',
@@ -463,7 +463,7 @@ def po_send(request, po_id):
         # If PDF-only method, return the PDF as download
         if send_method == 'pdf':
             response = HttpResponse(pdf_content, content_type='application/pdf')
-            response['Content-Disposition'] = f'attachment; filename="PO-{po.po_number}.pdf"'
+            response['Content-Disposition'] = f'attachment; filename="OC-{po.po_number}.pdf"'
             return response
         
         # Show appropriate message based on send method and results
@@ -471,37 +471,37 @@ def po_send(request, po_id):
             if whatsapp_result and whatsapp_result['sent_via'] == 'whatsapp':
                 messages.success(
                     request,
-                    f"✓ PO {po.po_number} sent successfully via WhatsApp to {po.provider.phoneNumber}"
+                    f"✓ Orden {po.po_number} enviada correctamente por WhatsApp a {po.provider.phoneNumber}"
                 )
             elif whatsapp_result and whatsapp_result['sent_via'] == 'not_sent':
                 messages.warning(
                     request,
-                    f"✓ PO {po.po_number} status updated to 'sent' (WhatsApp not configured - development mode)"
+                    f"✓ Estado de la orden {po.po_number} actualizado a 'enviada' (WhatsApp no configurado - modo desarrollo)"
                 )
             else:
                 messages.warning(
                     request,
-                    f"✓ PO {po.po_number} status updated. WhatsApp delivery failed: {whatsapp_result.get('message', 'Unknown error') if whatsapp_result else 'Error'}"
+                    f"✓ Estado de la orden {po.po_number} actualizado. Falló el envío por WhatsApp: {whatsapp_result.get('message', 'Error desconocido') if whatsapp_result else 'Error'}"
                 )
         else:  # both
             if whatsapp_result and whatsapp_result['sent_via'] == 'whatsapp':
                 messages.success(
                     request,
-                    f"✓ PO {po.po_number} sent successfully via PDF and WhatsApp to {po.provider.phoneNumber}"
+                    f"✓ Orden {po.po_number} enviada correctamente por PDF y WhatsApp a {po.provider.phoneNumber}"
                 )
             elif whatsapp_result and whatsapp_result['sent_via'] == 'not_sent':
                 messages.warning(
                     request,
-                    f"✓ PO {po.po_number} PDF ready (WhatsApp not configured - development mode)"
+                    f"✓ PDF de la orden {po.po_number} listo (WhatsApp no configurado - modo desarrollo)"
                 )
             else:
                 messages.warning(
                     request,
-                    f"✓ PO {po.po_number} PDF generated. WhatsApp delivery failed: {whatsapp_result.get('message', 'Unknown error') if whatsapp_result else 'Error'}"
+                    f"✓ PDF de la orden {po.po_number} generado. Falló el envío por WhatsApp: {whatsapp_result.get('message', 'Error desconocido') if whatsapp_result else 'Error'}"
                 )
             
     except Exception as e:
-        messages.error(request, f'Error sending PO: {str(e)}')
+        messages.error(request, f'Error al enviar la orden: {str(e)}')
     
     return redirect('scm:po_placed_orders')
 
@@ -539,27 +539,27 @@ def po_receive(request, po_id):
                 if action == 'receive' and po.status == 'sent':
                     receive_purchase_order(po, received_by=str(request.user))
                     tx_message = 'success'
-                    tx_success = f'PO {po.po_number} marked as received. Edit quantities/costs if needed.'
+                    tx_success = f'Orden {po.po_number} marcada como recibida. Edita cantidades/costos si es necesario.'
                     tx_redirect = 'scm:po_receive'
                     tx_redirect_id = po_id
                     
                 elif action == 'complete' and po.status == 'received':
                     purchase = complete_purchase_order(po, completed_by=str(request.user))
                     tx_message = 'success'
-                    tx_success = f'PO {po.po_number} completed. Purchase #{purchase.id} created with inventory items ready for sale.'
+                    tx_success = f'Orden {po.po_number} completada. Compra #{purchase.id} creada con productos de inventario listos para venta.'
                     tx_redirect = 'scm:po_placed_orders'
                     tx_redirect_id = None
                     
                 elif action == 'receive' and po.status == 'received':
                     # Edit mode: quantities already saved above, just refresh
                     tx_message = 'success'
-                    tx_success = f'PO {po.po_number} quantities updated.'
+                    tx_success = f'Cantidades de la orden {po.po_number} actualizadas.'
                     tx_redirect = 'scm:po_receive'
                     tx_redirect_id = po_id
                     
                 else:
                     tx_message = 'error'
-                    tx_success = f'Invalid action "{action}" for PO status "{po.get_status_display()}".'
+                    tx_success = f'Acción inválida "{action}" para el estado de la orden "{po.get_status_display()}".'
                     tx_redirect = 'scm:po_placed_orders'
                     tx_redirect_id = None
             
@@ -595,7 +595,7 @@ def po_receive(request, po_id):
             item.unit_con_iva = base_cost
 
     context = {
-        'title': f'Receive {po.po_number}',
+        'title': f'Recibir {po.po_number}',
         'po': po,
         'po_items': po_items,
         'can_complete': po.status == 'received',
@@ -612,7 +612,7 @@ def po_delete(request, po_id):
     if request.method == 'POST':
         # Allow deletion of approved, sent, received, or completed orders
         if po.status not in ['approved', 'sent', 'received', 'completed']:
-            messages.error(request, f'Cannot delete PO with status "{po.get_status_display()}". Only approved, sent, or received orders can be deleted.')
+            messages.error(request, f'No se puede eliminar la orden con estado "{po.get_status_display()}". Solo se pueden eliminar órdenes aprobadas, enviadas o recibidas.')
             return redirect('scm:po_placed_orders')
         
         try:
@@ -621,9 +621,9 @@ def po_delete(request, po_id):
             # - PurchaseOrderItems
             # - InventoryUnits (via FK with CASCADE)
             po.delete()
-            messages.success(request, f'PO {po_number} and all associated inventory units have been deleted.')
+            messages.success(request, f'Orden {po_number} y todas sus unidades de inventario asociadas fueron eliminadas.')
         except Exception as e:
-            messages.error(request, f'Error deleting PO: {str(e)}')
+            messages.error(request, f'Error al eliminar la orden: {str(e)}')
         
         return redirect('scm:po_placed_orders')
     
@@ -640,14 +640,14 @@ def po_upload_csv(request):
         csv_file = request.FILES.get('csv')
 
         if not provider_id or not csv_file:
-            messages.error(request, 'Select a provider and upload a CSV file')
+            messages.error(request, 'Selecciona un proveedor y sube un archivo CSV')
             return redirect('scm:po_upload_csv')
 
         provider = get_object_or_404(Provider, id=provider_id)
 
         try:
             if csv_file.size > 10 * 1024 * 1024:
-                messages.error(request, 'File too large (max 10 MB).')
+                messages.error(request, 'El archivo es demasiado grande (máx. 10 MB).')
                 return redirect('scm:po_upload_csv')
         except Exception:
             pass
@@ -656,7 +656,7 @@ def po_upload_csv(request):
             rows, errors = _parse_po_csv(csv_file, provider)
         except Exception as e:
             logger.error('PO CSV parse error: %s', e, exc_info=True)
-            messages.error(request, 'Error parsing CSV: {}'.format(e))
+            messages.error(request, 'Error al analizar el CSV: {}'.format(e))
             return redirect('scm:po_upload_csv')
 
         if errors:
@@ -665,7 +665,7 @@ def po_upload_csv(request):
             return redirect('scm:po_upload_csv')
 
         if not rows:
-            messages.error(request, 'No valid rows found in CSV')
+            messages.error(request, 'No se encontraron filas válidas en el CSV')
             return redirect('scm:po_upload_csv')
 
         session_rows = [
@@ -692,7 +692,7 @@ def po_upload_csv(request):
         }
 
         context = {
-            'title': 'Verify CSV Data',
+            'title': 'Verificar datos del CSV',
             'provider': provider,
             'rows': rows,
             'total': sum(r['total'] for r in rows),
@@ -700,7 +700,7 @@ def po_upload_csv(request):
         return render(request, 'purchase/po/upload_csv_preview.html', context)
 
     context = {
-        'title': 'Upload CSV - Purchase Order',
+        'title': 'Subir CSV - Orden de compra',
         'providers': providers,
     }
     return render(request, 'purchase/po/upload_csv.html', context)
@@ -722,25 +722,25 @@ def _parse_po_csv(csv_file, provider):
         cost_str = (row.get('cost') or '').strip()
 
         if not pv1:
-            errors.append(f'Row {i}: missing pv1')
+            errors.append(f'Fila {i}: falta pv1')
             continue
 
         if not qty_str:
-            errors.append(f'Row {i}: missing quantity')
+            errors.append(f'Fila {i}: falta la cantidad')
             continue
 
         try:
             quantity = int(qty_str)
             if quantity <= 0:
-                errors.append(f'Row {i}: quantity must be > 0')
+                errors.append(f'Fila {i}: la cantidad debe ser mayor a 0')
                 continue
         except ValueError:
-            errors.append(f'Row {i}: quantity must be a whole number')
+            errors.append(f'Fila {i}: la cantidad debe ser un número entero')
             continue
 
         pp = ProductProvider.objects.filter(pv1=pv1, provider=provider).select_related('product').first()
         if not pp:
-            errors.append(f'Row {i}: PV1 "{pv1}" not found for {provider.name}')
+            errors.append(f'Fila {i}: PV1 "{pv1}" no encontrado para {provider.name}')
             continue
 
         product = pp.product
@@ -752,7 +752,7 @@ def _parse_po_csv(csv_file, provider):
                 cost = product.get_provider_cost(provider)
             except Exception as exc2:
                 logger.error('Row %s: could not get provider cost either: %s', i, exc2)
-                errors.append('Row {}: invalid cost and no default cost available'.format(i))
+                errors.append('Fila {}: costo inválido y no hay costo predeterminado disponible'.format(i))
                 continue
 
         rows.append({
@@ -781,7 +781,7 @@ def po_upload_csv_confirm(request):
     """Confirm CSV data and create the purchase order"""
     data = request.session.pop('po_csv_data', None)
     if not data:
-        messages.error(request, 'No CSV data found. Please upload again.')
+        messages.error(request, 'No se encontraron datos del CSV. Sube el archivo de nuevo.')
         return redirect('scm:po_upload_csv')
 
     provider = get_object_or_404(Provider, id=data['provider_id'])
@@ -799,12 +799,12 @@ def po_upload_csv_confirm(request):
         units_count = InventoryUnit.objects.filter(purchase_order=po).count()
         messages.success(
             request,
-            f'PO {po.po_number} created from CSV with {po.items.count()} items and {units_count} inventory units.'
+            f'Orden {po.po_number} creada desde CSV con {po.items.count()} productos y {units_count} unidades de inventario.'
         )
         return redirect('scm:po_placed_orders')
     except Exception as e:
         logger.error('PO CSV confirm error: %s', e, exc_info=True)
-        messages.error(request, f'Error creating PO: {str(e)}')
+        messages.error(request, f'Error al crear la orden: {str(e)}')
         return redirect('scm:po_upload_csv')
 
 
@@ -813,7 +813,7 @@ def test_whatsapp(request):
     import os
     
     context = {
-        'title': 'Test WhatsApp',
+        'title': 'Probar WhatsApp',
         'account_sid_set': bool(os.getenv('WHATSAPP_ACCOUNT_SID', '').strip()),
         'auth_token_set': bool(os.getenv('WHATSAPP_AUTH_TOKEN', '').strip()),
         'from_number': os.getenv('WHATSAPP_FROM_NUMBER', '').strip(),
@@ -824,7 +824,7 @@ def test_whatsapp(request):
         send_method = request.POST.get('send_method', 'both')
         
         if not po_id:
-            messages.error(request, 'Please select a purchase order')
+            messages.error(request, 'Selecciona una orden de compra')
             return render(request, 'purchase/po/test_whatsapp.html', context | {'purchase_orders': PurchaseOrder.objects.all()})
         
         po = get_object_or_404(PurchaseOrder, id=po_id)
@@ -835,7 +835,7 @@ def test_whatsapp(request):
         from_number = os.getenv('WHATSAPP_FROM_NUMBER', '').strip()
         
         if not all([account_sid, auth_token, from_number]):
-            messages.error(request, 'WhatsApp not configured. Set environment variables: WHATSAPP_ACCOUNT_SID, WHATSAPP_AUTH_TOKEN, WHATSAPP_FROM_NUMBER')
+            messages.error(request, 'WhatsApp no está configurado. Define las variables de entorno: WHATSAPP_ACCOUNT_SID, WHATSAPP_AUTH_TOKEN, WHATSAPP_FROM_NUMBER')
             context['purchase_orders'] = PurchaseOrder.objects.all()
             return render(request, 'purchase/po/test_whatsapp.html', context)
         
@@ -856,7 +856,7 @@ def test_whatsapp(request):
                     messages.error(request, f"✗ {result['message']}")
             
             if send_method == 'pdf' and pdf_content:
-                messages.success(request, f"✓ PDF generated ({len(pdf_content)} bytes)")
+                messages.success(request, f"✓ PDF generado ({len(pdf_content)} bytes)")
             
         except Exception as e:
             messages.error(request, f'Error: {str(e)}')
@@ -873,7 +873,7 @@ def po_instant_create(request):
     """Manual order - select provider and add items"""
     providers = Provider.objects.all()
     context = {
-        'title': 'Manual Purchase Order',
+        'title': 'Orden de compra manual',
         'providers': providers,
     }
     return render(request, 'purchase/po/instant_create_standalone.html', context)
@@ -886,7 +886,7 @@ def po_instant_lookup_pv1(request):
         provider_id = request.GET.get('provider_id')
         
         if not pv1 or not provider_id:
-            return JsonResponse({'error': 'Missing PV1 or provider'}, status=400)
+            return JsonResponse({'error': 'Falta PV1 o proveedor'}, status=400)
         
         try:
             provider = Provider.objects.get(id=provider_id)
@@ -907,11 +907,11 @@ def po_instant_lookup_pv1(request):
                 'unit': product.unidad,
             })
         except ProductProvider.DoesNotExist:
-            return JsonResponse({'error': f'PV1 {pv1} not found for this provider'}, status=404)
+            return JsonResponse({'error': f'PV1 {pv1} no encontrado para este proveedor'}, status=404)
         except Exception as e:
             return JsonResponse({'error': f'Error: {str(e)}'}, status=500)
     
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 
 def po_instant_submit(request):
@@ -922,13 +922,13 @@ def po_instant_submit(request):
             items_json = request.POST.get('items')
 
             if not provider_id or not items_json:
-                return JsonResponse({'error': 'Missing provider or items'}, status=400)
+                return JsonResponse({'error': 'Falta el proveedor o los productos'}, status=400)
 
             import json
             items = json.loads(items_json)
 
             if not items:
-                return JsonResponse({'error': 'No items provided'}, status=400)
+                return JsonResponse({'error': 'No se enviaron productos'}, status=400)
 
             provider = get_object_or_404(Provider, id=provider_id)
 
@@ -946,20 +946,20 @@ def po_instant_submit(request):
                 'success': True,
                 'po_id': po.id,
                 'po_number': po.po_number,
-                'message': f'PO {po.po_number} created and approved — ready to send',
+                'message': f'Orden {po.po_number} creada y aprobada — lista para enviar',
             })
 
         except Exception as e:
             return JsonResponse({'error': f'Error: {str(e)}'}, status=500)
 
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)
 
 
 def po_instant_full_create(request):
     """Instant order page — user scans PV1 and adds items, then submits"""
     providers = Provider.objects.all()
     context = {
-        'title': 'Instant Order',
+        'title': 'Orden instantánea',
         'providers': providers,
     }
     return render(request, 'purchase/po/instant_full.html', context)
@@ -973,13 +973,13 @@ def po_instant_full_submit(request):
             items_json = request.POST.get('items')
 
             if not provider_id or not items_json:
-                return JsonResponse({'error': 'Missing provider or items'}, status=400)
+                return JsonResponse({'error': 'Falta el proveedor o los productos'}, status=400)
 
             import json
             items = json.loads(items_json)
 
             if not items:
-                return JsonResponse({'error': 'No items provided'}, status=400)
+                return JsonResponse({'error': 'No se enviaron productos'}, status=400)
 
             provider = get_object_or_404(Provider, id=provider_id)
 
@@ -1000,11 +1000,11 @@ def po_instant_full_submit(request):
                 'success': True,
                 'po_id': po.id,
                 'po_number': po.po_number,
-                'message': f'{po.total_items} items — all ready to sale!',
+                'message': f'{po.total_items} productos — ¡todos listos para venta!',
             })
 
         except Exception as e:
             logger.error('Instant order full submit failed: %s', e, exc_info=True)
             return JsonResponse({'error': str(e)}, status=500)
 
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)

@@ -3,8 +3,8 @@ from im.views.alarm_views import check_alarms
 
 
 class Command(BaseCommand):
-    help = 'Check all enabled alarms and create/update/resolve alarms'
+    help = 'Revisa todas las alarmas activas y crea/actualiza/resuelve alarmas'
 
     def handle(self, *args, **options):
         check_alarms()
-        self.stdout.write(self.style.SUCCESS('Alarms checked successfully'))
+        self.stdout.write(self.style.SUCCESS('Alarmas revisadas correctamente'))

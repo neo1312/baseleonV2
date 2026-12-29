@@ -17,7 +17,7 @@
 <div class = "container-fluid">
 	<div class="row">
 	 	<div class="col-12">
-		<p class="p-3 fs-5 border bg-light">Hello</p>
+		<p class="p-3 fs-5 border bg-light">Hola</p>
 		</div>
 	</div>
 	<div class="row">
@@ -37,7 +37,7 @@
                     </table>
 		</div>
 		<div class="col-7">
-		<p class="p-3 fs-5 border bg-light">Hello</p>
+		<p class="p-3 fs-5 border bg-light">Hola</p>
 		</div>
 	</div>
 </div>
@@ -52,7 +52,10 @@
         $(function () {
             $('#data').DataTable({
                 responsive: true,
-                autoWidth: false
+                autoWidth: false,
+                language: {
+                    "url": "//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json"
+                }
             });
         });
     </script>

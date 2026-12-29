@@ -74,4 +74,4 @@ def search_products(request):
 
         return JsonResponse(results, safe=False)
 
-    return JsonResponse({'error': 'Invalid request'}, status=400)
+    return JsonResponse({'error': 'Solicitud inválida'}, status=400)

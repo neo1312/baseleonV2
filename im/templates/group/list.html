@@ -3,19 +3,19 @@
 {% block list_filter %}
 <div class="card-body pb-0">
     <a href="{% url 'im:groupCreate' %}" class="btn btn-info btn-sm">
-        <i class="fas fa-plus"></i> New Group
+        <i class="fas fa-plus"></i> Nuevo grupo
     </a>
 </div>
 {% endblock %}
 
 {% block columns %}
     <tr>
-        <th scope="col">Name</th>
-        <th scope="col">Min Stock</th>
-        <th scope="col">Max Stock</th>
-        <th scope="col">Products</th>
-        <th scope="col">Active</th>
-        <th scope="col">Options</th>
+        <th scope="col">Nombre</th>
+        <th scope="col">Existencias mínimas</th>
+        <th scope="col">Existencias máximas</th>
+        <th scope="col">Productos</th>
+        <th scope="col">Activo</th>
+        <th scope="col">Opciones</th>
     </tr>
 {% endblock %}
 
@@ -28,7 +28,7 @@
             <td>{{ g.product_count }}</td>
             <td>
                 {% if g.active %}
-                    <span class="badge badge-success">Yes</span>
+                    <span class="badge badge-success">Sí</span>
                 {% else %}
                     <span class="badge badge-danger">No</span>
                 {% endif %}
@@ -39,7 +39,7 @@
                 </a>
                 <form method="post" action="{% url 'im:groupDelete' g.id %}" style="display:inline;">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-danger btn-xs btn-flat" onclick="return confirm('Delete group {{ g.name }}? Products will be unlinked from this group.')">
+                    <button type="submit" class="btn btn-danger btn-xs btn-flat" onclick="return confirm('¿Quieres eliminar el grupo {{ g.name }}? Los productos quedarán desvinculados de este grupo.')">
                         <i class="fas fa-trash-alt"></i>
                     </button>
                 </form>

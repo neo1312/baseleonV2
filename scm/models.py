@@ -9,9 +9,9 @@ from decimal import Decimal
 class Provider(models.Model):
     #Basic Files
     id = models.CharField(primary_key=True,max_length=50,verbose_name='id')
-    name = models.CharField(max_length=150, verbose_name='Name',unique=True)
-    address = models.CharField(max_length=150, null=True, blank=True, verbose_name='Address')
-    phoneNumber = models.CharField(max_length=150, verbose_name='Phone')
+    name = models.CharField(max_length=150, verbose_name='Nombre',unique=True)
+    address = models.CharField(max_length=150, null=True, blank=True, verbose_name='Dirección')
+    phoneNumber = models.CharField(max_length=150, verbose_name='Teléfono')
     #utility fields
     date_created = models.DateTimeField(blank=True, null=True)
     last_updated = models.DateTimeField(blank=True, null=True)
@@ -26,8 +26,8 @@ class Provider(models.Model):
         super (Provider, self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name = 'Provider'
-        verbose_name_plural = 'Providers'
+        verbose_name = 'Proveedor'
+        verbose_name_plural = 'Proveedores'
         ordering=[Lower('name')]
 
 class Purchase(models.Model):
@@ -52,8 +52,8 @@ class Purchase(models.Model):
         super (Purchase,self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name='purchase'
-        verbose_name_plural='purchases'
+        verbose_name='Compra'
+        verbose_name_plural='Compras'
         ordering = ['-id']
 
     @property
@@ -66,7 +66,7 @@ class purchaseItem(models.Model):
     product= models.ForeignKey('im.Product', on_delete=models.SET_NULL, null=True,blank=True)
     purchase= models.ForeignKey(Purchase, on_delete=models.CASCADE)
     quantity=models.IntegerField(default=0,null=True,blank=True)
-    cost=models.CharField(max_length=1000,verbose_name='cost',default=0)
+    cost=models.CharField(max_length=1000,verbose_name='Costo',default=0)
 
     #utility fields
     date_created = models.DateTimeField(blank=True, null=True)
@@ -83,8 +83,8 @@ class purchaseItem(models.Model):
         super (purchaseItem,self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name='purchaseItem'
-        verbose_name_plural='purchasesItems'
+        verbose_name='Elemento de compra'
+        verbose_name_plural='Elementos de compra'
         ordering = ['-id']
 
     @property
@@ -129,102 +129,102 @@ class PurchaseOrder(models.Model):
     Statuses: draft -> approved -> sent -> received -> completed
     """
     STATUS_CHOICES = [
-        ('draft', 'Draft'),
-        ('approved', 'Approved'),
-        ('sent', 'Sent to Supplier'),
-        ('received', 'Received'),
-        ('completed', 'Completed'),
+        ('draft', 'Borrador'),
+        ('approved', 'Aprobada'),
+        ('sent', 'Enviada al proveedor'),
+        ('received', 'Recibida'),
+        ('completed', 'Completada'),
     ]
 
-    po_number = models.CharField(max_length=50, unique=True, verbose_name='PO Number')
-    provider = models.ForeignKey(Provider, on_delete=models.PROTECT, verbose_name='Supplier')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft', verbose_name='Status')
+    po_number = models.CharField(max_length=50, unique=True, verbose_name='Número de orden')
+    provider = models.ForeignKey(Provider, on_delete=models.PROTECT, verbose_name='Proveedor')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft', verbose_name='Estado')
     
     # Order info
-    created_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Created By')
-    approved_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Approved By')
-    received_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Received By')
-    completed_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Completed By')
+    created_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Creado por')
+    approved_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Aprobado por')
+    received_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Recibido por')
+    completed_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Completado por')
     
     # Tracking info
     order_type = models.CharField(
         max_length=20,
-        choices=[('instant', 'Instant Purchase'), ('auto_forecast', 'Auto from Forecast'), ('manual_stock', 'Manual from Min/Max')],
+        choices=[('instant', 'Compra instantánea'), ('auto_forecast', 'Automática desde el pronóstico'), ('manual_stock', 'Manual desde mínimos/máximos')],
         default='manual_stock',
-        verbose_name='Order Type'
+        verbose_name='Tipo de orden'
     )
     creation_method = models.CharField(
         max_length=20,
-        choices=[('auto_forecast', 'Auto from Forecast'), ('manual_stock', 'Manual from Min/Max')],
+        choices=[('auto_forecast', 'Automática desde el pronóstico'), ('manual_stock', 'Manual desde mínimos/máximos')],
         default='manual_stock',
-        verbose_name='Creation Method'
+        verbose_name='Método de creación'
     )
     tracking_reference = models.CharField(
         max_length=100,
         null=True,
         blank=True,
-        verbose_name='Supplier Tracking Reference'
+        verbose_name='Referencia de rastreo del proveedor'
     )
     
     # Dates
-    created_date = models.DateTimeField(auto_now_add=True, verbose_name='Created Date')
-    approved_date = models.DateTimeField(null=True, blank=True, verbose_name='Approved Date')
-    sent_date = models.DateTimeField(null=True, blank=True, verbose_name='Sent Date')
-    received_date = models.DateTimeField(null=True, blank=True, verbose_name='Received Date')
-    completed_date = models.DateTimeField(null=True, blank=True, verbose_name='Completed Date')
+    created_date = models.DateTimeField(auto_now_add=True, verbose_name='Fecha de creación')
+    approved_date = models.DateTimeField(null=True, blank=True, verbose_name='Fecha de aprobación')
+    sent_date = models.DateTimeField(null=True, blank=True, verbose_name='Fecha de envío')
+    received_date = models.DateTimeField(null=True, blank=True, verbose_name='Fecha de recepción')
+    completed_date = models.DateTimeField(null=True, blank=True, verbose_name='Fecha de finalización')
     
     # IVA flag — marks if this PO/factura includes IVA
     has_iva = models.BooleanField(default=False, verbose_name='Factura con IVA')
 
     # Totals (calculated)
-    total_items = models.IntegerField(default=0, verbose_name='Total Items')
+    total_items = models.IntegerField(default=0, verbose_name='Total de productos')
     total_ordered_cost = models.DecimalField(
-        max_digits=12, decimal_places=2, default=0, verbose_name='Total Ordered Cost'
+        max_digits=12, decimal_places=2, default=0, verbose_name='Costo total pedido'
     )
     total_received_cost = models.DecimalField(
-        max_digits=12, decimal_places=2, default=0, verbose_name='Total Received Cost'
+        max_digits=12, decimal_places=2, default=0, verbose_name='Costo total recibido'
     )
     
     class Meta:
-        verbose_name = 'Purchase Order'
-        verbose_name_plural = 'Purchase Orders'
+        verbose_name = 'Orden de compra'
+        verbose_name_plural = 'Órdenes de compra'
         ordering = ['-created_date']
     
     def __str__(self):
-        return f"PO {self.po_number} ({self.status}) - {self.provider.name}"
+        return f"OC {self.po_number} ({self.status}) - {self.provider.name}"
 
 
 class PurchaseOrderItem(models.Model):
     """Represents individual items in a purchase order"""
-    purchase_order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name='items', verbose_name='Purchase Order')
-    product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Product')
+    purchase_order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name='items', verbose_name='Orden de compra')
+    product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Producto')
     
     # Quantities
-    ordered_quantity = models.IntegerField(verbose_name='Ordered Quantity')
-    received_quantity = models.IntegerField(null=True, blank=True, default=None, verbose_name='Received Quantity')
+    ordered_quantity = models.IntegerField(verbose_name='Cantidad pedida')
+    received_quantity = models.IntegerField(null=True, blank=True, default=None, verbose_name='Cantidad recibida')
     
     # Costs
     ordered_cost_per_unit = models.DecimalField(
-        max_digits=10, decimal_places=6, verbose_name='Ordered Cost per Unit'
+        max_digits=10, decimal_places=6, verbose_name='Costo pedido por unidad'
     )
     received_cost_per_unit = models.DecimalField(
-        max_digits=10, decimal_places=6, null=True, blank=True, verbose_name='Received Cost per Unit'
+        max_digits=10, decimal_places=6, null=True, blank=True, verbose_name='Costo recibido por unidad'
     )
     
     # Totals
     ordered_total = models.DecimalField(
-        max_digits=12, decimal_places=2, default=0, verbose_name='Ordered Total'
+        max_digits=12, decimal_places=2, default=0, verbose_name='Total pedido'
     )
     received_total = models.DecimalField(
-        max_digits=12, decimal_places=2, default=0, verbose_name='Received Total'
+        max_digits=12, decimal_places=2, default=0, verbose_name='Total recibido'
     )
     
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Created At')
-    updated_at = models.DateTimeField(auto_now=True, verbose_name='Updated At')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Creado el')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Actualizado el')
     
     class Meta:
-        verbose_name = 'Purchase Order Item'
-        verbose_name_plural = 'Purchase Order Items'
+        verbose_name = 'Elemento de orden de compra'
+        verbose_name_plural = 'Elementos de orden de compra'
         unique_together = ('purchase_order', 'product')
         ordering = ['product_id']
     
@@ -244,36 +244,36 @@ class PurchaseOrderItem(models.Model):
 class OrderLog(models.Model):
     """Audit trail for all changes to purchase orders"""
     LOG_ACTIONS = [
-        ('created', 'Order Created'),
-        ('quantity_changed', 'Quantity Changed'),
-        ('cost_changed', 'Cost Changed'),
-        ('approved', 'Order Approved'),
-        ('sent', 'Order Sent'),
-        ('received', 'Order Received'),
-        ('received_qty_changed', 'Received Quantity Changed'),
-        ('received_cost_changed', 'Received Cost Changed'),
-        ('completed', 'Order Completed'),
-        ('status_changed', 'Status Changed'),
+        ('created', 'Orden creada'),
+        ('quantity_changed', 'Cantidad modificada'),
+        ('cost_changed', 'Costo modificado'),
+        ('approved', 'Orden aprobada'),
+        ('sent', 'Orden enviada'),
+        ('received', 'Orden recibida'),
+        ('received_qty_changed', 'Cantidad recibida modificada'),
+        ('received_cost_changed', 'Costo recibido modificado'),
+        ('completed', 'Orden completada'),
+        ('status_changed', 'Estado modificado'),
     ]
     
-    purchase_order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name='logs', verbose_name='Purchase Order')
-    po_item = models.ForeignKey(PurchaseOrderItem, on_delete=models.CASCADE, null=True, blank=True, verbose_name='PO Item')
+    purchase_order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name='logs', verbose_name='Orden de compra')
+    po_item = models.ForeignKey(PurchaseOrderItem, on_delete=models.CASCADE, null=True, blank=True, verbose_name='Producto de orden')
     
-    action = models.CharField(max_length=30, choices=LOG_ACTIONS, verbose_name='Action')
-    performed_by = models.CharField(max_length=150, verbose_name='Performed By')
+    action = models.CharField(max_length=30, choices=LOG_ACTIONS, verbose_name='Acción')
+    performed_by = models.CharField(max_length=150, verbose_name='Realizado por')
     
     # Change tracking
-    field_name = models.CharField(max_length=50, null=True, blank=True, verbose_name='Field Changed')
-    old_value = models.TextField(null=True, blank=True, verbose_name='Old Value')
-    new_value = models.TextField(null=True, blank=True, verbose_name='New Value')
+    field_name = models.CharField(max_length=50, null=True, blank=True, verbose_name='Campo modificado')
+    old_value = models.TextField(null=True, blank=True, verbose_name='Valor anterior')
+    new_value = models.TextField(null=True, blank=True, verbose_name='Valor nuevo')
     
-    notes = models.TextField(null=True, blank=True, verbose_name='Notes')
+    notes = models.TextField(null=True, blank=True, verbose_name='Notas')
     
-    timestamp = models.DateTimeField(auto_now_add=True, verbose_name='Timestamp')
+    timestamp = models.DateTimeField(auto_now_add=True, verbose_name='Fecha y hora')
     
     class Meta:
-        verbose_name = 'Order Log'
-        verbose_name_plural = 'Order Logs'
+        verbose_name = 'Registro de orden'
+        verbose_name_plural = 'Registros de orden'
         ordering = ['-timestamp']
     
     def __str__(self):

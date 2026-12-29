@@ -10,7 +10,7 @@
             </div>
         </a>
         <button class="navbar-toggler order-1 border-0" type="button" data-toggle="collapse" data-target="#navbarCollapse"
-                aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                aria-controls="navbarCollapse" aria-expanded="false" aria-label="Mostrar u ocultar menú">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse order-3" id="navbarCollapse">
@@ -41,14 +41,14 @@
                     <i class="fas fa-user-circle mr-2"></i>{{ request.user.username }}
                 </a>
                 <ul aria-labelledby="dropdownUserMenu" class="dropdown-menu dropdown-menu-right border-0 shadow" style="background: white;">
-                    <li><a href="/admin/" class="dropdown-item"><i class="fas fa-user-cog text-primary"></i> Mi Perfil</a></li>
-                    <li><span class="dropdown-item text-muted" style="cursor: default;"><small>Rol: <strong>{{ user_role }}</strong></small></span></li>
+                    <li><a href="/admin/" class="dropdown-item"><i class="fas fa-user-cog text-primary"></i> Mi perfil</a></li>
+                    <li><span class="dropdown-item text-muted" style="cursor: default;"><small>Rol: <strong>{% if user_role == 'Admin' %}Administrador{% elif user_role == 'Manager' %}Gerente{% elif user_role == 'Cashier' or user_role == 'Cajero' %}Cajero{% elif user_role == 'Auditor' %}Auditor{% elif user_role == 'Buyer' %}Comprador{% elif user_role == 'WholesaleBuyer' %}Comprador de mayoreo{% else %}{{ user_role }}{% endif %}</strong></small></span></li>
                     <li><hr class="dropdown-divider"></li>
                     <li>
                         <form method="POST" action="/logout/" style="margin: 0;">
                             {% csrf_token %}
                             <button type="submit" class="dropdown-item" onclick="closeSessionOnLogout()" style="width: 100%; text-align: left; border: none; background: none; padding: 0.5rem 1rem; cursor: pointer;">
-                                <i class="fas fa-sign-out-alt text-danger"></i> Cerrar Sesión
+                                <i class="fas fa-sign-out-alt text-danger"></i> Cerrar sesión
                             </button>
                         </form>
                     </li>

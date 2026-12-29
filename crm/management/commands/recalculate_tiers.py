@@ -3,7 +3,7 @@ from crm.models import Client, ClientTierStatus
 
 
 class Command(BaseCommand):
-    help = 'Recalculate all client tier statuses based on last 30 days of sales'
+    help = 'Recalcula los estados de nivel de todos los clientes según las ventas de los últimos 30 días'
 
     def handle(self, *args, **options):
         clients = Client.objects.all()
@@ -12,26 +12,26 @@ class Command(BaseCommand):
         for client in clients:
             try:
                 tier_status = client.tier_status
-                old_tier = tier_status.tier.get_name_display() if tier_status.tier else "None"
+                old_tier = tier_status.tier.get_name_display() if tier_status.tier else "Ninguno"
                 tier_status.get_current_tier()
-                new_tier = tier_status.tier.get_name_display() if tier_status.tier else "None"
+                new_tier = tier_status.tier.get_name_display() if tier_status.tier else "Ninguno"
                 
                 if old_tier != new_tier:
                     self.stdout.write(
                         self.style.SUCCESS(
-                            f"Updated {client.name}: {old_tier} → {new_tier} (Last 30 days: ${tier_status.last_30_days_sales:,.2f})"
+                            f"Actualizado {client.name}: {old_tier} → {new_tier} (Últimos 30 días: ${tier_status.last_30_days_sales:,.2f})"
                         )
                     )
                     updated_count += 1
                 else:
                     self.stdout.write(
-                        f"Unchanged {client.name}: {new_tier} (Last 30 days: ${tier_status.last_30_days_sales:,.2f})"
+                        f"Sin cambio {client.name}: {new_tier} (Últimos 30 días: ${tier_status.last_30_days_sales:,.2f})"
                     )
             except ClientTierStatus.DoesNotExist:
                 self.stdout.write(
-                    self.style.WARNING(f"No tier status for client: {client.name}")
+                    self.style.WARNING(f"Sin estado de nivel para el cliente: {client.name}")
                 )
 
         self.stdout.write(
-            self.style.SUCCESS(f'\nTier recalculation complete. Updated: {updated_count} clients')
+            self.style.SUCCESS(f'\nRecálculo de niveles terminado. Actualizados: {updated_count} clientes')
         )

@@ -13,14 +13,14 @@
                 <div class="card-body">
                     <div class="row mb-3">
                         <div class="col-md-4">
-                            <input type="text" id="searchInput" class="form-control" placeholder="Filter by SKU, barcode, or name...">
+                            <input type="text" id="searchInput" class="form-control" placeholder="Filtrar por SKU, código de barras o nombre...">
                         </div>
                         <div class="col-md-4">
                             <div class="input-group">
-                                <input type="text" id="addSearchInput" class="form-control" placeholder="Search product to add...">
+                                <input type="text" id="addSearchInput" class="form-control" placeholder="Buscar producto para agregar...">
                                 <div class="input-group-append">
                                     <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-toggle="collapse" data-target="#addResults" aria-expanded="false">
-                                        <i class="fas fa-plus"></i> Add
+                                        <i class="fas fa-plus"></i> Agregar
                                     </button>
                                 </div>
                             </div>
@@ -30,7 +30,7 @@
                             </div>
                         </div>
                         <div class="col-md-2">
-                            <span class="badge badge-info" id="visibleCount">{{ items|length }} items</span>
+                            <span class="badge badge-info" id="visibleCount">{{ items|length }} productos</span>
                         </div>
                     </div>
                     {% if items %}
@@ -49,12 +49,12 @@
                                 <thead class="table-dark" style="position: sticky; top: 0; z-index: 1;">
                                     <tr>
                                         <th>SKU</th>
-                                        <th>Qty</th>
-                                        <th>Description</th>
-                                        <th>Cost/U</th>
+                                        <th>Cant.</th>
+                                        <th>Descripción</th>
+                                        <th>Costo unit.</th>
                                         <th>IVA</th>
                                         <th>Total</th>
-                                        <th>Action</th>
+                                        <th>Acción</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -85,7 +85,7 @@
                                             </span>
                                         </td>
                                         <td class="text-center">
-                                            <button type="button" class="btn btn-sm btn-danger delete-row" title="Remove item">
+                                            <button type="button" class="btn btn-sm btn-danger delete-row" title="Quitar producto">
                                                 <i class="fas fa-trash"></i>
                                             </button>
                                         </td>
@@ -93,7 +93,7 @@
                                     {% endwith %}
                                     {% endfor %}
                                     <tr class="table-active">
-                                        <td colspan="4" class="text-end fw-bold">TOTAL ORDER VALUE:</td>
+                                        <td colspan="4" class="text-end fw-bold">TOTAL DE LA ORDEN:</td>
                                         <td></td>
                                         <td class="text-end fw-bold">
                                             <span id="cart_total">{{ cart_total|floatformat:2 }}</span>
@@ -106,18 +106,18 @@
 
                         <div class="mt-4">
                             <button type="submit" class="btn btn-success btn-lg">
-                                <i class="fas fa-check"></i> Create & Approve Order
+                                <i class="fas fa-check"></i> Crear y aprobar orden
                             </button>
                             <a href="{% url 'scm:po_create' %}" class="btn btn-secondary btn-lg">
-                                <i class="fas fa-undo"></i> Back
+                                <i class="fas fa-undo"></i> Regresar
                             </a>
                         </div>
                     </form>
                     {% else %}
                     <div class="alert alert-warning">
-                        <i class="fas fa-exclamation-triangle"></i> No products found for this provider.
+                        <i class="fas fa-exclamation-triangle"></i> No se encontraron productos para este proveedor.
                     </div>
-                    <a href="{% url 'scm:po_create' %}" class="btn btn-secondary">Back</a>
+                    <a href="{% url 'scm:po_create' %}" class="btn btn-secondary">Regresar</a>
                     {% endif %}
                 </div>
             </div>
@@ -189,7 +189,7 @@ window.filterTable = function() {
             row.style.display = 'none';
         }
     });
-    document.getElementById('visibleCount').textContent = visible + ' items';
+    document.getElementById('visibleCount').textContent = visible + ' productos';
 };
 
 window.deleteRow = function(btn) {
@@ -216,7 +216,7 @@ window.searchAddProduct = function() {
         .then(data => {
             list.innerHTML = '';
             if (data.results.length === 0) {
-                list.innerHTML = '<div class="list-group-item text-muted">No products found</div>';
+                list.innerHTML = '<div class="list-group-item text-muted">No se encontraron productos</div>';
                 return;
             }
             // Check which products are already in the table
@@ -268,7 +268,7 @@ window.addProductRow = function(p) {
             <span class="total-cell" data-row-id="${p.id}">${p.cost.toFixed(2)}</span>
         </td>
         <td class="text-center">
-            <button type="button" class="btn btn-sm btn-danger delete-row" title="Remove item">
+            <button type="button" class="btn btn-sm btn-danger delete-row" title="Quitar producto">
                 <i class="fas fa-trash"></i>
             </button>
         </td>

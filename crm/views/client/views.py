@@ -9,7 +9,7 @@ from crm.forms import clientForm
 def clientList(request):
     data = {
             'client_create':'/client/create',
-            'title' : 'Listado clients',
+            'title' : 'Listado de clientes',
             'clients' : Client.objects.all(),
             'entity':'clients',
             'url_create':'/client/create',
@@ -18,7 +18,7 @@ def clientList(request):
 
 def clientCreate(request):
     data = {
-            'title':'client Create',
+            'title':'Crear cliente',
             'form':clientForm,
             'entity':'clients',
             'retornoLista':'/client/list',
@@ -52,7 +52,7 @@ def clientEdit(request,pk):
             return redirect ( '/client/list')
     context={
             'form':form,
-            'title' : 'client Edit',
+            'title' : 'Editar cliente',
             'entity':'clientes',
             'retornoLista':'/client/list',
             } 
@@ -66,7 +66,7 @@ def clientDelete(request,pk):
 
     context = {
             'item':client,
-            'title' : 'client Delete',
+            'title' : 'Eliminar cliente',
             'entity':'clientes',
             'retornoLista':'/client/list',
             }

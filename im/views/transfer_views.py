@@ -45,9 +45,9 @@ def _parse_json_body(request):
 @csrf_exempt
 def transfer_info_api(request):
     if request.method not in ('GET', 'POST'):
-        return JsonResponse({'error': 'Method not allowed'}, status=405)
+        return JsonResponse({'error': 'Método no permitido'}, status=405)
     if not _token_ok(request):
-        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+        return JsonResponse({'error': 'Token de transferencia inválido'}, status=401)
     profile = store_profile_dict()
     return JsonResponse({
         'success': True,
@@ -60,12 +60,12 @@ def transfer_info_api(request):
 @csrf_exempt
 def transfer_initiate_api(request):
     if request.method != 'POST':
-        return JsonResponse({'error': 'Method not allowed'}, status=405)
+        return JsonResponse({'error': 'Método no permitido'}, status=405)
     if not _token_ok(request):
-        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+        return JsonResponse({'error': 'Token de transferencia inválido'}, status=401)
     data = _parse_json_body(request)
     if data is None:
-        return JsonResponse({'error': 'Invalid JSON body'}, status=400)
+        return JsonResponse({'error': 'Cuerpo JSON inválido'}, status=400)
     try:
         return JsonResponse(apply_initiated_transfer(data))
     except TransferError as exc:
@@ -74,33 +74,33 @@ def transfer_initiate_api(request):
         return JsonResponse({'error': str(exc)}, status=400)
     except Exception:
         logger.exception('Remote initiated transfer failed')
-        return JsonResponse({'error': 'Internal server error'}, status=500)
+        return JsonResponse({'error': 'Error interno del servidor'}, status=500)
 
 
 @csrf_exempt
 def transfer_catalog_api(request):
     if request.method not in ('GET', 'POST'):
-        return JsonResponse({'error': 'Method not allowed'}, status=405)
+        return JsonResponse({'error': 'Método no permitido'}, status=405)
     if not _token_ok(request):
-        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+        return JsonResponse({'error': 'Token de transferencia inválido'}, status=401)
     return JsonResponse(catalog_products(), safe=False)
 
 
 @csrf_exempt
 def transfer_stock_api(request):
     if request.method not in ('GET', 'POST'):
-        return JsonResponse({'error': 'Method not allowed'}, status=405)
+        return JsonResponse({'error': 'Método no permitido'}, status=405)
     if not _token_ok(request):
-        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+        return JsonResponse({'error': 'Token de transferencia inválido'}, status=401)
     return JsonResponse(catalog_stock())
 
 
 @csrf_exempt
 def transfer_search_api(request):
     if request.method not in ('GET', 'POST'):
-        return JsonResponse({'error': 'Method not allowed'}, status=405)
+        return JsonResponse({'error': 'Método no permitido'}, status=405)
     if not _token_ok(request):
-        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+        return JsonResponse({'error': 'Token de transferencia inválido'}, status=401)
     query = request.GET.get('q', '')
     if request.method == 'POST':
         data = _parse_json_body(request) or {}
@@ -111,53 +111,53 @@ def transfer_search_api(request):
 @csrf_exempt
 def transfer_product_api(request):
     if request.method not in ('GET', 'POST'):
-        return JsonResponse({'error': 'Method not allowed'}, status=405)
+        return JsonResponse({'error': 'Método no permitido'}, status=405)
     if not _token_ok(request):
-        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+        return JsonResponse({'error': 'Token de transferencia inválido'}, status=401)
     barcode = request.GET.get('barcode', '')
     if request.method == 'POST':
         data = _parse_json_body(request) or {}
         barcode = data.get('barcode', barcode)
     product = catalog_product_by_barcode(barcode)
     if product is None:
-        return JsonResponse({'error': 'Not found'}, status=404)
+        return JsonResponse({'error': 'No encontrado'}, status=404)
     return JsonResponse(product)
 
 
 @csrf_exempt
 def transfer_preflight_api(request):
     if request.method != 'POST':
-        return JsonResponse({'error': 'Method not allowed'}, status=405)
+        return JsonResponse({'error': 'Método no permitido'}, status=405)
     if not _token_ok(request):
-        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+        return JsonResponse({'error': 'Token de transferencia inválido'}, status=401)
     data = _parse_json_body(request)
     if data is None:
-        return JsonResponse({'error': 'Invalid JSON body'}, status=400)
+        return JsonResponse({'error': 'Cuerpo JSON inválido'}, status=400)
     try:
         return JsonResponse(preflight_transfer(data))
     except TransferError as exc:
         return JsonResponse({'error': str(exc)}, status=400)
     except Exception:
         logger.exception('Transfer preflight failed')
-        return JsonResponse({'error': 'Internal server error'}, status=500)
+        return JsonResponse({'error': 'Error interno del servidor'}, status=500)
 
 
 @csrf_exempt
 def transfer_receive_api(request):
     if request.method != 'POST':
-        return JsonResponse({'error': 'Method not allowed'}, status=405)
+        return JsonResponse({'error': 'Método no permitido'}, status=405)
     if not _token_ok(request):
-        return JsonResponse({'error': 'Invalid transfer token'}, status=401)
+        return JsonResponse({'error': 'Token de transferencia inválido'}, status=401)
     data = _parse_json_body(request)
     if data is None:
-        return JsonResponse({'error': 'Invalid JSON body'}, status=400)
+        return JsonResponse({'error': 'Cuerpo JSON inválido'}, status=400)
     try:
         return JsonResponse(apply_incoming_transfer(data))
     except TransferError as exc:
         return JsonResponse({'error': str(exc)}, status=400)
     except Exception:
         logger.exception('Transfer receive failed')
-        return JsonResponse({'error': 'Internal server error'}, status=500)
+        return JsonResponse({'error': 'Error interno del servidor'}, status=500)
 
 
 @login_required(login_url='/login/')

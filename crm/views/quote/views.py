@@ -47,9 +47,9 @@ def quoteList(request):
 
     data = {
         'quote_create': '/quote/create',
-        'title': 'Listado quotes',
+        'title': 'Listado de cotizaciones',
         'quotes': quotes,
-        'entity': 'Crear Nueva Cotizacion',
+        'entity': 'Crear nueva cotización',
         'url_create': '/quote/create',
         'url_js': '/static/lib/java/quote/list.js',
         'btnId': 'btnOrderList',
@@ -73,7 +73,7 @@ def quoteEdit(request,pk):
             return redirect ( '/quote/list')
     context={
             'form':form,
-            'title' : 'quote Edit',
+            'title' : 'Editar cotización',
             'entity':'quotees',
             'retornoLista':'/quote/list',
             } 
@@ -89,7 +89,7 @@ def quoteDelete(request,pk):
 
     context = {
             'item':quote,
-            'title' : 'quote Delete',
+            'title' : 'Eliminar cotización',
             'entity':'quotees',
             'retornoLista':'/quote/list',
             }
@@ -185,7 +185,7 @@ def quoteItemView(request):
         # Check if stock is low and add warning
         warning = None
         if float(quantity) > stockActual:
-            warning = f"Low stock warning: {product.compose_name} only has {stockActual} units, but {quantity} were requested"
+            warning = f"Advertencia de existencias bajas: {product.compose_name} solo tiene {stockActual} unidades, pero se pidieron {quantity}"
         
         itemsquote=quote.quoteitem_set.all()
         outputlist=list(filter(lambda x:x.product.id==pk,itemsquote))
@@ -195,10 +195,10 @@ def quoteItemView(request):
             quantity=int(repetido.quantity)+int(quantity)
             quoteItem.objects.filter(id=repetido.id).delete()
             quoteItem.objects.create(product=product,quote=quote,quantity=quantity,cost=cost,margen=margen,monedero=monedero)
-            return JsonResponse({'success': True, 'message': 'se sumaron', 'warning': warning, 'cart_total': quote.get_cart_total},safe=False)
+            return JsonResponse({'success': True, 'message': 'Se sumaron', 'warning': warning, 'cart_total': quote.get_cart_total},safe=False)
         else:
             quoteItem.objects.create(product=product,quote=quote,quantity=quantity,cost=cost,margen=margen,monedero=monedero)
-            return JsonResponse({'success': True, 'message': 'creo nuevo registro', 'warning': warning, 'cart_total': quote.get_cart_total},safe=False)
+            return JsonResponse({'success': True, 'message': 'Se creó un nuevo registro', 'warning': warning, 'cart_total': quote.get_cart_total},safe=False)
 
 @csrf_exempt
 def quoteItemDelete(request,pk):
@@ -207,8 +207,8 @@ def quoteItemDelete(request,pk):
         item.delete()
         quote=item.quote
         cart_total = quote.get_cart_total
-        return JsonResponse({'success':True, 'message':'Item deleted succesfully.','cart_total':cart_total})
-    return JsonResponse({'success':False, 'message':'invalid request method.'})
+        return JsonResponse({'success':True, 'message':'Producto eliminado correctamente.','cart_total':cart_total})
+    return JsonResponse({'success':False, 'message':'Método de solicitud inválido.'})
 
 
 @csrf_exempt
@@ -221,12 +221,12 @@ def quotepdfPrint(request,pk):
             "quoteId":quote.id,
             "items":items,
             "cliente":quote.client.name,
-            "detalle":"Cotizacion"
+            "detalle":"Cotización"
             }
     template_path = 'quote/pdfprint.html'
     context = data
     response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="quote.pdf"'
+    response['Content-Disposition'] = 'attachment; filename="cotizacion.pdf"'
     template = get_template(template_path)
     html = template.render(context)
 
@@ -235,7 +235,7 @@ def quotepdfPrint(request,pk):
        html, dest=response)
     # if error then show some funy view
     if pisa_status.err:
-       return HttpResponse('We had some errors <pre>' + html + '</pre>')
+       return HttpResponse('Hubo algunos errores <pre>' + html + '</pre>')
     return response
 
 @csrf_exempt
@@ -250,7 +250,7 @@ def quoteNew(request):
             'url_create':'',
             'url_js':'/static/lib/java/quote/list.js',
             'btnId':'btnOrderList',
-            'newBtn':'Cotizacion',
+            'newBtn':'Cotización',
             'home':'home',
             'clients':clients,
             'default_client_id':default_client_id
@@ -268,7 +268,7 @@ def quoteLast(request):
             "items":items,
             }
     response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="quote.pdf"'
+    response['Content-Disposition'] = 'attachment; filename="cotizacion.pdf"'
     template = get_template(template_path)
     html = template.render(context)
 
@@ -277,7 +277,7 @@ def quoteLast(request):
        html, dest=response)
     # if error then show some funy view
     if pisa_status.err:
-       return HttpResponse('We had some errors <pre>' + html + '</pre>')
+       return HttpResponse('Hubo algunos errores <pre>' + html + '</pre>')
     return response
 
 @csrf_exempt
@@ -288,7 +288,7 @@ def quote_ticket_json(request, pk):
     items_data = []
     for i in items:
         items_data.append({
-            "name": i.product.compose_name if i.product else "Deleted Product",
+            "name": i.product.compose_name if i.product else "Producto eliminado",
             "price": float(i.precioUnitario),
             "quantity": float(i.quantity),
             "item_total": float(i.get_total),
@@ -326,7 +326,7 @@ def quoteToSale(request, quote_id):
         # Return error response if stock is insufficient
         return JsonResponse({
             'success': False,
-            'error': 'Insufficient stock for some products',
+            'error': 'No hay existencias suficientes para algunos productos',
             'details': insufficient_stock
         }, status=400)
     
@@ -371,11 +371,11 @@ def quoteCheckStock(request, quote_id):
     if insufficient_stock:
         return JsonResponse({
             'success': False,
-            'error': 'Insufficient stock for some products',
+            'error': 'No hay existencias suficientes para algunos productos',
             'details': insufficient_stock
         }, status=400)
     else:
         return JsonResponse({
             'success': True,
-            'message': 'All items have sufficient stock'
+            'message': 'Todos los productos tienen existencias suficientes'
         })

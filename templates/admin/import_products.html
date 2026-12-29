@@ -5,29 +5,29 @@
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
-            <h4 class="mb-4">📤 Bulk Import Products</h4>
+            <h4 class="mb-4">📤 Importar productos en masa</h4>
             
             {% if preview %}
                 <!-- PREVIEW STEP -->
                 <div class="card">
                     <div class="card-header bg-info text-white">
-                        <h5 class="mb-0">📋 Preview — Review before importing</h5>
+                        <h5 class="mb-0">📋 Vista previa — Revisa antes de importar</h5>
                     </div>
                     <div class="card-body">
                         <div class="alert alert-info">
-                            <strong>Total rows to import:</strong> {{ total_rows }} products
+                            <strong>Filas totales por importar:</strong> {{ total_rows }} productos
                         </div>
                         
-                        <h6>First 5 rows preview:</h6>
+                        <h6>Vista previa de las primeras 5 filas:</h6>
                         <div class="table-responsive">
                             <table class="table table-bordered table-sm">
                                 <thead class="thead-light">
                                     <tr>
-                                        <th>Name</th>
-                                        <th>Barcode</th>
-                                        <th>Cost</th>
-                                        <th>Margin</th>
-                                        <th>Active</th>
+                                        <th>Nombre</th>
+                                        <th>Código de barras</th>
+                                        <th>Costo</th>
+                                        <th>Margen</th>
+                                        <th>Activo</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -48,9 +48,9 @@
                             {% csrf_token %}
                             <input type="hidden" name="confirm_import" value="1">
                             <button type="submit" class="btn btn-success">
-                                ✓ Confirm & Import {{ total_rows }} Products
+                                ✓ Confirmar e importar {{ total_rows }} productos
                             </button>
-                            <a href="{% url 'im:import_products_csv' %}" class="btn btn-secondary">✕ Cancel</a>
+                            <a href="{% url 'im:import_products_csv' %}" class="btn btn-secondary">✕ Cancelar</a>
                         </form>
                     </div>
                 </div>
@@ -59,7 +59,7 @@
                 <!-- UPLOAD STEP -->
                 <div class="card">
                     <div class="card-header bg-primary text-white">
-                        <h5 class="mb-0">Step 1: Upload CSV File</h5>
+                        <h5 class="mb-0">Paso 1: Sube tu archivo CSV</h5>
                     </div>
                     <div class="card-body">
                         <form method="post" enctype="multipart/form-data">
@@ -82,7 +82,7 @@
                             </div>
                             
                             <button type="submit" class="btn btn-primary">
-                                📋 Preview Products
+                                📋 Vista previa de productos
                             </button>
                         </form>
                     </div>
@@ -90,15 +90,15 @@
                 
                 <div class="card mt-3">
                     <div class="card-header bg-light">
-                        <h5 class="mb-0">📋 CSV Format Guide</h5>
+                        <h5 class="mb-0">📋 Guía del formato CSV</h5>
                     </div>
                     <div class="card-body">
-                        <p><strong>Required columns:</strong> <code>name</code>, <code>barcode</code></p>
-                        <p><strong>Optional columns:</strong> <code>costo</code>, <code>margen</code>, <code>margenMayoreo</code>, <code>margenGranel</code>, <code>active</code>, <code>sat</code>, <code>category</code>, <code>brand</code>, <code>stockMax</code>, <code>stockMin</code>, <code>minimo</code>, <code>unidad</code>, <code>granel</code></p>
-                        <h6>Example CSV:</h6>
+                        <p><strong>Columnas obligatorias:</strong> <code>name</code>, <code>barcode</code></p>
+                        <p><strong>Columnas opcionales:</strong> <code>costo</code>, <code>margen</code>, <code>margenMayoreo</code>, <code>margenGranel</code>, <code>active</code>, <code>sat</code>, <code>category</code>, <code>brand</code>, <code>stockMax</code>, <code>stockMin</code>, <code>minimo</code>, <code>unidad</code>, <code>granel</code></p>
+                        <h6>Ejemplo de CSV:</h6>
                         <pre class="bg-light p-3 border rounded">name,barcode,costo,margen,active,sat
-Product A,EAN123456,50,0.3,TRUE,FALSE
-Product B,EAN123457,75.5,0.35,TRUE,TRUE</pre>
+Producto A,EAN123456,50,0.3,TRUE,FALSE
+Producto B,EAN123457,75.5,0.35,TRUE,TRUE</pre>
                     </div>
                 </div>
             {% endif %}

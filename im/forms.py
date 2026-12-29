@@ -14,13 +14,13 @@ class productForm(ModelForm):
 
 class ProductCSVUploadForm(forms.Form):
     csv_file = forms.FileField(
-        label='Select CSV File',
-        help_text='Upload a CSV file with product data',
+        label='Selecciona el archivo CSV',
+        help_text='Sube un archivo CSV con los datos de los productos',
         widget=forms.FileInput(attrs={'accept': '.csv'})
     )
     skip_errors = forms.BooleanField(
-        label='Skip rows with errors',
+        label='Omitir filas con errores',
         required=False,
         initial=False,
-        help_text='If checked, import will continue even if some rows fail'
+        help_text='Si lo marcas, la importación seguirá aunque algunas filas fallen'
     )

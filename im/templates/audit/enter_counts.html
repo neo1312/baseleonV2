@@ -8,9 +8,9 @@
     <h1 class="mb-4">{{ title }}</h1>
 
     <div class="alert alert-info">
-        <strong>Audit #{{ audit.id }}</strong> | 
-        {{ items.count }} product(s) to count | 
-        Started on {{ audit.started_at|date:"M d, Y H:i" }}
+        <strong>Auditoría #{{ audit.id }}</strong> | 
+        {{ items.count }} producto(s) por contar | 
+        Iniciado el {{ audit.started_at|date:"M d, Y H:i" }}
     </div>
 
     <form method="post">
@@ -22,11 +22,11 @@
                     <tr>
                         <th>ID</th>
                         <th>Clave</th>
-                        <th>Product</th>
-                        <th>SKU/Barcode</th>
-                        <th class="text-center" style="width: 150px;">System Count</th>
-                        <th class="text-center" style="width: 150px;">Physical Count <span class="text-danger">*</span></th>
-                        <th class="text-center" style="width: 120px;">Discrepancy</th>
+                        <th>Producto</th>
+                        <th>SKU/Código de barras</th>
+                        <th class="text-center" style="width: 150px;">Conteo del sistema</th>
+                        <th class="text-center" style="width: 150px;">Conteo físico <span class="text-danger">*</span></th>
+                        <th class="text-center" style="width: 120px;">Discrepancia</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -79,10 +79,10 @@
 
         <div class="d-grid gap-2 d-md-flex justify-content-md-end">
             <a href="{% url 'im:audit_list' %}" class="btn btn-outline-secondary">
-                Cancel
+                Cancelar
             </a>
             <button type="submit" class="btn btn-primary btn-lg">
-                <i class="fas fa-arrow-right"></i> Review Discrepancies
+                <i class="fas fa-arrow-right"></i> Revisar discrepancias
             </button>
         </div>
     </form>

@@ -5,9 +5,9 @@
     <div class="row mb-4">
         <div class="col-md-12">
             <div class="d-flex justify-content-between align-items-center">
-                <h2>Daily Sales Report</h2>
+                <h2>Reporte diario de ventas</h2>
                 <a href="{% url 'crm:home' %}" class="btn btn-secondary">
-                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    <i class="fas fa-arrow-left"></i> Regresar al panel
                 </a>
             </div>
         </div>
@@ -20,19 +20,19 @@
                 <div class="card-body">
                     <form method="GET" action="{% url 'crm:daily_report' %}" class="row g-3 align-items-end">
                         <div class="col-md-3">
-                            <label for="date_from" class="form-label">From Date</label>
+                            <label for="date_from" class="form-label">Desde</label>
                             <input type="date" class="form-control" id="date_from" name="date_from" value="{{ date_from }}">
                         </div>
                         <div class="col-md-3">
-                            <label for="date_to" class="form-label">To Date</label>
+                            <label for="date_to" class="form-label">Hasta</label>
                             <input type="date" class="form-control" id="date_to" name="date_to" value="{{ date_to }}">
                         </div>
                         <div class="col-md-auto">
                             <button type="submit" class="btn btn-primary">
-                                <i class="fas fa-search"></i> Generate Report
+                                <i class="fas fa-search"></i> Generar reporte
                             </button>
                             <a href="{% url 'crm:daily_report' %}" class="btn btn-secondary">
-                                <i class="fas fa-redo"></i> Today
+                                <i class="fas fa-redo"></i> Hoy
                             </a>
                         </div>
                     </form>
@@ -49,61 +49,61 @@
         <div class="col-md-12">
             <div class="card border-primary shadow">
                 <div class="card-header bg-primary text-white py-2">
-                    <h6 class="mb-0"><i class="fas fa-chart-line"></i> General Financial (IVA out)</h6>
+                    <h6 class="mb-0"><i class="fas fa-chart-line"></i> Resumen financiero general (sin IVA)</h6>
                 </div>
                 <div class="card-body">
                     <!-- Total sales collected flow -->
                     <div class="row text-center border-bottom pb-2 mb-2">
                         <div class="col-12">
-                            <small class="text-muted">Total Sales</small>
+                            <small class="text-muted">Ventas totales</small>
                             <h4 class="text-primary mb-0"><strong>${{ totals.combined.sales_total|floatformat:2 }}</strong></h4>
-                            <small class="text-muted">{{ totals.combined.sales_count }} transactions</small>
+                            <small class="text-muted">{{ totals.combined.sales_count }} transacciones</small>
                         </div>
                     </div>
                     <!-- Sales flow -->
                     <div class="row text-center mb-2">
                         <div class="col-4">
-                            <small class="text-muted">Sales</small>
+                            <small class="text-muted">Ventas</small>
                             <h4 class="text-primary mb-0">${{ totals.combined.real_sales|floatformat:2 }}</h4>
                         </div>
                         <div class="col-4">
-                            <small class="text-muted">− Devolutions</small>
+                            <small class="text-muted">− Devoluciones</small>
                             <h4 class="mb-0">${{ totals.combined.real_dev_adjusted|floatformat:2 }}</h4>
                         </div>
                         <div class="col-4">
-                            <small class="text-muted">= Net Sales</small>
+                            <small class="text-muted">= Ventas netas</small>
                             <h4 class="text-primary mb-0"><strong>${{ totals.combined.real_sales_net|floatformat:2 }}</strong></h4>
                         </div>
                     </div>
                     <!-- Cost flow -->
                     <div class="row text-center mb-2">
                         <div class="col-4">
-                            <small class="text-muted">Cost</small>
+                            <small class="text-muted">Costo</small>
                             <h4 class="text-danger mb-0">${{ totals.combined.real_cost|floatformat:2 }}</h4>
                         </div>
                         <div class="col-4">
-                            <small class="text-muted">− Dev Cost</small>
+                            <small class="text-muted">− Costo de devoluciones</small>
                             <h4 class="mb-0">${{ totals.combined.real_dev_cost_adjusted|floatformat:2 }}</h4>
                         </div>
                         <div class="col-4">
-                            <small class="text-muted">= Net Cost</small>
+                            <small class="text-muted">= Costo neto</small>
                             <h4 class="text-danger mb-0"><strong>${{ totals.combined.real_cost_net|floatformat:2 }}</strong></h4>
                         </div>
                     </div>
                     <!-- Profit flow -->
                     <div class="row text-center border-top pt-2">
                         <div class="col-4">
-                            <small class="text-muted">Gross Profit</small>
+                            <small class="text-muted">Ganancia bruta</small>
                             <h4 class="text-success mb-0">${{ totals.combined.real_profit|floatformat:2 }}</h4>
                         </div>
                         <div class="col-4">
-                            <small class="text-muted">− Dev Profit</small>
+                            <small class="text-muted">− Ganancia de devoluciones</small>
                             <h4 class="mb-0">${{ totals.combined.real_dev_profit_adjusted|floatformat:2 }}</h4>
                         </div>
                         <div class="col-4">
-                            <small class="text-muted">= Net Profit</small>
+                            <small class="text-muted">= Ganancia neta</small>
                             <h4 class="text-success mb-0"><strong>${{ totals.combined.real_profit_net|floatformat:2 }}</strong></h4>
-                            <small class="text-muted">{{ totals.combined.real_margin_net }}% margin</small>
+                            <small class="text-muted">{{ totals.combined.real_margin_net }}% de margen</small>
                         </div>
                     </div>
                     <!-- KPIs -->
@@ -113,15 +113,15 @@
                             <h6 class="mb-0">{{ totals.combined.sales_count }}</h6>
                         </div>
                         <div class="col-3">
-                            <small class="text-muted">Avg Ticket</small>
+                            <small class="text-muted">Ticket promedio</small>
                             <h6 class="mb-0">${{ totals.combined.avg_transaction_value|floatformat:2 }}</h6>
                         </div>
                         <div class="col-3">
-                            <small class="text-muted">Items Sold</small>
+                            <small class="text-muted">Artículos vendidos</small>
                             <h6 class="mb-0">{{ totals.combined.items_sold }}</h6>
                         </div>
                         <div class="col-3">
-                            <small class="text-muted">Return Rate</small>
+                            <small class="text-muted">Tasa de devoluciones</small>
                             <h6 class="mb-0">{{ totals.combined.return_rate|floatformat:1 }}%</h6>
                         </div>
                     </div>
@@ -135,22 +135,22 @@
         <div class="col-md-12">
             <div class="card border-secondary">
                 <div class="card-header bg-secondary text-white py-2">
-                    <h6 class="mb-0"><i class="fas fa-receipt"></i> Non-IVA Products</h6>
+                    <h6 class="mb-0"><i class="fas fa-receipt"></i> Productos sin IVA</h6>
                 </div>
                 <div class="card-body">
                     <div class="row text-center">
                         <div class="col-4 border-end">
-                            <small class="text-muted">Sales</small>
+                            <small class="text-muted">Ventas</small>
                             <h4 class="text-primary mb-0">${{ totals.combined.sales_no_iva_total|floatformat:2 }}</h4>
                         </div>
                         <div class="col-4 border-end">
-                            <small class="text-muted">Cost</small>
+                            <small class="text-muted">Costo</small>
                             <h4 class="text-danger mb-0">${{ totals.combined.sales_cost_no_iva|floatformat:2 }}</h4>
                         </div>
                         <div class="col-4">
-                            <small class="text-muted">Profit</small>
+                            <small class="text-muted">Ganancia</small>
                             <h4 class="text-success mb-0">${{ totals.combined.real_profit_no_iva|floatformat:2 }}</h4>
-                            <small class="text-muted">{{ totals.combined.no_iva_margin }}% margin</small>
+                            <small class="text-muted">{{ totals.combined.no_iva_margin }}% de margen</small>
                         </div>
                     </div>
                 </div>
@@ -163,25 +163,25 @@
         <div class="col-md-12">
             <div class="card border-info">
                 <div class="card-header bg-info text-white py-2">
-                    <h6 class="mb-0"><i class="fas fa-file-invoice-dollar"></i> IVA Products</h6>
+                    <h6 class="mb-0"><i class="fas fa-file-invoice-dollar"></i> Productos con IVA</h6>
                 </div>
                 <div class="card-body">
                     <div class="row text-center">
                         <div class="col-3 border-end">
-                            <small class="text-muted">Sale not IVA</small>
+                            <small class="text-muted">Venta sin IVA</small>
                             <h4 class="text-primary mb-0">${{ totals.combined.sales_iva_base|floatformat:2 }}</h4>
                         </div>
                         <div class="col-3 border-end">
-                            <small class="text-muted">Cost FIFO (IVA true)</small>
+                            <small class="text-muted">Costo FIFO (con IVA)</small>
                             <h4 class="text-danger mb-0">${{ totals.combined.sales_cost_fifo_iva|floatformat:2 }}</h4>
                         </div>
                         <div class="col-3 border-end">
-                            <small class="text-muted">Profit</small>
+                            <small class="text-muted">Ganancia</small>
                             <h4 class="text-success mb-0">${{ totals.combined.fifo_gross_profit_iva|floatformat:2 }}</h4>
-                            <small class="text-muted">{{ totals.combined.iva_margin }}% margin</small>
+                            <small class="text-muted">{{ totals.combined.iva_margin }}% de margen</small>
                         </div>
                         <div class="col-3">
-                            <small class="text-muted">IVA trasladar</small>
+                            <small class="text-muted">IVA trasladado</small>
                             <h4 class="text-warning mb-0">${{ totals.combined.iva_collected|floatformat:2 }}</h4>
                         </div>
                     </div>
@@ -195,23 +195,23 @@
         <div class="col-md-12">
             <div class="card border-info">
                 <div class="card-header bg-info text-white py-2">
-                    <h6 class="mb-0"><i class="fas fa-boxes"></i> Wholesale</h6>
+                    <h6 class="mb-0"><i class="fas fa-boxes"></i> Mayoreo</h6>
                 </div>
                 <div class="card-body">
                     <div class="row text-center">
                         <div class="col-4 border-end">
-                            <small class="text-muted">Sales</small>
+                            <small class="text-muted">Ventas</small>
                             <h4 class="text-primary mb-0">${{ totals.mayoreo.net_sales|floatformat:2 }}</h4>
-                            <small class="text-muted">{{ totals.mayoreo.sales_count }} transactions</small>
+                            <small class="text-muted">{{ totals.mayoreo.sales_count }} transacciones</small>
                         </div>
                         <div class="col-4 border-end">
-                            <small class="text-muted">Cost</small>
+                            <small class="text-muted">Costo</small>
                             <h4 class="text-danger mb-0">${{ totals.mayoreo.cost_of_goods|floatformat:2 }}</h4>
                         </div>
                         <div class="col-4">
-                            <small class="text-muted">Profit</small>
+                            <small class="text-muted">Ganancia</small>
                             <h4 class="text-success mb-0">${{ totals.mayoreo.gross_profit|floatformat:2 }}</h4>
-                            <small class="text-muted">{{ totals.mayoreo.gross_profit_margin }}% margin</small>
+                            <small class="text-muted">{{ totals.mayoreo.gross_profit_margin }}% de margen</small>
                         </div>
                     </div>
                 </div>
@@ -224,23 +224,23 @@
         <div class="col-md-12">
             <div class="card border-success">
                 <div class="card-header bg-success text-white py-2">
-                    <h6 class="mb-0"><i class="fas fa-tag"></i> Transfer (Cost)</h6>
+                    <h6 class="mb-0"><i class="fas fa-tag"></i> Traspaso (costo)</h6>
                 </div>
                 <div class="card-body">
                     <div class="row text-center">
                         <div class="col-4 border-end">
-                            <small class="text-muted">Sales</small>
+                            <small class="text-muted">Ventas</small>
                             <h4 class="text-primary mb-0">${{ totals.transfer.net_sales|floatformat:2 }}</h4>
-                            <small class="text-muted">{{ totals.transfer.sales_count }} transactions</small>
+                            <small class="text-muted">{{ totals.transfer.sales_count }} transacciones</small>
                         </div>
                         <div class="col-4 border-end">
-                            <small class="text-muted">Cost</small>
+                            <small class="text-muted">Costo</small>
                             <h4 class="text-danger mb-0">${{ totals.transfer.cost_of_goods|floatformat:2 }}</h4>
                         </div>
                         <div class="col-4">
-                            <small class="text-muted">Profit</small>
+                            <small class="text-muted">Ganancia</small>
                             <h4 class="text-success mb-0">${{ totals.transfer.gross_profit|floatformat:2 }}</h4>
-                            <small class="text-muted">{{ totals.transfer.gross_profit_margin }}% margin</small>
+                            <small class="text-muted">{{ totals.transfer.gross_profit_margin }}% de margen</small>
                         </div>
                     </div>
                 </div>
@@ -252,7 +252,7 @@
     
     {% else %}
     <div class="alert alert-info">
-        <i class="fas fa-info-circle"></i> Select a date range to generate the report
+        <i class="fas fa-info-circle"></i> Selecciona un rango de fechas para generar el reporte
     </div>
     {% endif %}
 </div>

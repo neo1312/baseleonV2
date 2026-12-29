@@ -8,7 +8,7 @@ class PrintJob(models.Model):
     JOB_LABEL = 'label'
     JOB_TYPES = [
         (JOB_TICKET, 'Ticket'),
-        (JOB_LABEL, 'Label'),
+        (JOB_LABEL, 'Etiqueta'),
     ]
 
     STATUS_PENDING = 'pending'
@@ -16,10 +16,10 @@ class PrintJob(models.Model):
     STATUS_DONE = 'done'
     STATUS_FAILED = 'failed'
     STATUSES = [
-        (STATUS_PENDING, 'Pending'),
-        (STATUS_PROCESSING, 'Processing'),
-        (STATUS_DONE, 'Done'),
-        (STATUS_FAILED, 'Failed'),
+        (STATUS_PENDING, 'Pendiente'),
+        (STATUS_PROCESSING, 'Procesando'),
+        (STATUS_DONE, 'Listo'),
+        (STATUS_FAILED, 'Falló'),
     ]
 
     job_type = models.CharField(max_length=10, choices=JOB_TYPES, default=JOB_TICKET)

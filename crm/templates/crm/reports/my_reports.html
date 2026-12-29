@@ -5,13 +5,13 @@
     <div class="row mb-4">
         <div class="col-md-12">
             <div class="d-flex justify-content-between align-items-center">
-                <h2>My Reports</h2>
+                <h2>Mis reportes</h2>
                 <div class="btn-group">
-                    <a href="?days=7" class="btn btn-sm {% if days == 7 %}btn-primary{% else %}btn-outline-primary{% endif %}">7D</a>
-                    <a href="?days=15" class="btn btn-sm {% if days == 15 %}btn-primary{% else %}btn-outline-primary{% endif %}">15D</a>
-                    <a href="?days=30" class="btn btn-sm {% if days == 30 %}btn-primary{% else %}btn-outline-primary{% endif %}">30D</a>
-                    <a href="?days=90" class="btn btn-sm {% if days == 90 %}btn-primary{% else %}btn-outline-primary{% endif %}">90D</a>
-                    <a href="?days=365" class="btn btn-sm {% if days == 365 %}btn-primary{% else %}btn-outline-primary{% endif %}">1Y</a>
+                    <a href="?days=7" class="btn btn-sm {% if days == 7 %}btn-primary{% else %}btn-outline-primary{% endif %}">7d</a>
+                    <a href="?days=15" class="btn btn-sm {% if days == 15 %}btn-primary{% else %}btn-outline-primary{% endif %}">15d</a>
+                    <a href="?days=30" class="btn btn-sm {% if days == 30 %}btn-primary{% else %}btn-outline-primary{% endif %}">30d</a>
+                    <a href="?days=90" class="btn btn-sm {% if days == 90 %}btn-primary{% else %}btn-outline-primary{% endif %}">90d</a>
+                    <a href="?days=365" class="btn btn-sm {% if days == 365 %}btn-primary{% else %}btn-outline-primary{% endif %}">1a</a>
                 </div>
             </div>
         </div>
@@ -22,7 +22,7 @@
         <div class="col-md-3">
             <div class="card border-primary">
                 <div class="card-body">
-                    <h6 class="card-title text-muted">Total Sales</h6>
+                    <h6 class="card-title text-muted">Ventas totales</h6>
                     <h3 class="text-primary" id="totalSales">$0.00</h3>
                 </div>
             </div>
@@ -30,39 +30,39 @@
         <div class="col-md-3">
             <div class="card border-danger">
                 <div class="card-body">
-                    <h6 class="card-title text-muted">Total Cost</h6>
+                    <h6 class="card-title text-muted">Costo total</h6>
                     <h3 class="text-danger" id="totalCostFifo">$0.00</h3>
-                    <small class="text-muted">FIFO (financial)</small>
+                    <small class="text-muted">FIFO (financiero)</small>
                     <h5 class="text-danger" id="totalCostAcctg">$0.00</h5>
-                    <small class="text-muted">Product.costo (accounting)</small>
+                    <small class="text-muted">Costo del producto (contable)</small>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="card border-success">
                 <div class="card-body">
-                    <h6 class="card-title text-muted">Gross Profit</h6>
+                    <h6 class="card-title text-muted">Ganancia bruta</h6>
                     <h3 class="text-success" id="totalProfitFifo">$0.00</h3>
-                    <small class="text-muted">FIFO (financial)</small>
+                    <small class="text-muted">FIFO (financiero)</small>
                     <h5 class="text-success" id="totalProfitAcctg">$0.00</h5>
-                    <small class="text-muted">Product.costo (accounting)</small>
+                    <small class="text-muted">Costo del producto (contable)</small>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="card border-info">
                 <div class="card-body">
-                    <h6 class="card-title text-muted">Inventory Value</h6>
+                    <h6 class="card-title text-muted">Valor del inventario</h6>
                     <h3 class="text-info" id="inventoryValue">
                         <button class="btn btn-sm btn-outline-info" onclick="loadInventoryValue()">
-                            <i class="fas fa-calculator"></i> Calculate
+                            <i class="fas fa-calculator"></i> Calcular
                         </button>
                     </h3>
                     <div id="inventoryDetails" style="display:none;">
                         <h5 class="text-info" id="invFifoValue">$0.00</h5>
-                        <small class="text-muted">FIFO (financial)</small>
+                        <small class="text-muted">FIFO (financiero)</small>
                         <h5 class="text-info" id="invAcctgValue">$0.00</h5>
-                        <small class="text-muted">Product.costo (accounting)</small>
+                        <small class="text-muted">Costo del producto (contable)</small>
                         <br>
                         <small id="inventoryUnits" class="text-muted"></small>
                     </div>
@@ -76,7 +76,7 @@
         <div class="col-md-8">
             <div class="card">
                 <div class="card-header bg-dark text-white">
-                    <h5 class="mb-0">Sales, Costs & Profit Trend</h5>
+                    <h5 class="mb-0">Tendencia de ventas, costos y ganancias</h5>
                 </div>
                 <div class="card-body">
                     <canvas id="trendChart" height="300"></canvas>
@@ -86,7 +86,7 @@
         <div class="col-md-4">
             <div class="card">
                 <div class="card-header bg-dark text-white">
-                    <h5 class="mb-0">Profit Margin</h5>
+                    <h5 class="mb-0">Margen de ganancia</h5>
                 </div>
                 <div class="card-body">
                     <canvas id="marginChart" height="300"></canvas>
@@ -100,15 +100,15 @@
         <div class="col-md-12">
             <div class="card">
                 <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Product Lookup</h5>
+                    <h5 class="mb-0">Búsqueda de producto</h5>
                 </div>
                 <div class="card-body">
                     <div class="row mb-3">
                         <div class="col-md-4">
                             <div class="input-group">
-                                <input type="text" id="productSearchInput" class="form-control" placeholder="Enter Product ID or Barcode...">
+                                <input type="text" id="productSearchInput" class="form-control" placeholder="Escribe el ID o código de barras del producto...">
                                 <div class="input-group-append">
-                                    <button class="btn btn-primary" onclick="lookupProduct()">Search</button>
+                                    <button class="btn btn-primary" onclick="lookupProduct()">Buscar</button>
                                 </div>
                             </div>
                         </div>
@@ -118,18 +118,18 @@
                             <div class="col-md-6">
                                 <table class="table table-sm table-bordered">
                                     <tr><th>ID</th><td id="pId"></td></tr>
-                                    <tr><th>Name</th><td id="pName"></td></tr>
-                                    <tr><th>Barcode</th><td id="pBarcode"></td></tr>
-                                    <tr><th>Stock</th><td id="pStock"></td></tr>
-                                    <tr><th>ABC Class</th><td id="pAbc"></td></tr>
-                                    <tr><th>ABC Revenue (30d)</th><td id="pAbcRevenue"></td></tr>
-                                    <tr><th>Last Purchase</th><td id="pLastPurchase"></td></tr>
-                                    <tr><th>Stock Before Purchase</th><td id="pStockBeforePurchase"></td></tr>
-                                    <tr><th>Stock at Purchase</th><td id="pStockAtPurchase"></td></tr>
-                                    <tr><th>Sold Since Last Purchase</th><td id="pSoldSincePurchase"></td></tr>
-                                    <tr><th>Audit Adjustments</th><td id="pAuditAdjustments"></td></tr>
-                                    <tr><th>Formula Check</th><td id="pFormulaCheck"></td></tr>
-                                    <tr><th>Last Sale</th><td id="pLastSale"></td></tr>
+                                    <tr><th>Nombre</th><td id="pName"></td></tr>
+                                    <tr><th>Código de barras</th><td id="pBarcode"></td></tr>
+                                    <tr><th>Existencias</th><td id="pStock"></td></tr>
+                                    <tr><th>Clase ABC</th><td id="pAbc"></td></tr>
+                                    <tr><th>Ingresos ABC (30d)</th><td id="pAbcRevenue"></td></tr>
+                                    <tr><th>Última compra</th><td id="pLastPurchase"></td></tr>
+                                    <tr><th>Existencias antes de la compra</th><td id="pStockBeforePurchase"></td></tr>
+                                    <tr><th>Existencias al momento de la compra</th><td id="pStockAtPurchase"></td></tr>
+                                    <tr><th>Vendidos desde la última compra</th><td id="pSoldSincePurchase"></td></tr>
+                                    <tr><th>Ajustes de auditoría</th><td id="pAuditAdjustments"></td></tr>
+                                    <tr><th>Verificación de fórmula</th><td id="pFormulaCheck"></td></tr>
+                                    <tr><th>Última venta</th><td id="pLastSale"></td></tr>
                                 </table>
                             </div>
                             <div class="col-md-6">
@@ -137,7 +137,7 @@
                             </div>
                         </div>
                     </div>
-                    <div id="productNotFound" class="alert alert-warning" style="display:none;">Product not found.</div>
+                    <div id="productNotFound" class="alert alert-warning" style="display:none;">Producto no encontrado.</div>
                 </div>
             </div>
         </div>
@@ -178,11 +178,11 @@ function loadReportData(days) {
                 data: {
                     labels: trend.labels,
                     datasets: [
-                        { label: 'Sales', data: trend.sales, borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,0.1)', fill: true, tension: 0.3 },
-                        { label: 'Cost (FIFO)', data: trend.cost_fifo, borderColor: '#dc3545', backgroundColor: 'rgba(220,53,69,0.1)', fill: false, tension: 0.3, borderDash: [5, 5] },
-                        { label: 'Cost (Product.costo)', data: trend.cost_accounting, borderColor: '#fd7e14', backgroundColor: 'rgba(253,126,20,0.1)', fill: false, tension: 0.3, borderDash: [2, 2] },
-                        { label: 'Profit (FIFO)', data: trend.profit_fifo, borderColor: '#198754', backgroundColor: 'rgba(25,135,84,0.1)', fill: false, tension: 0.3, borderDash: [5, 5] },
-                        { label: 'Profit (Product.costo)', data: trend.profit_accounting, borderColor: '#20c997', backgroundColor: 'rgba(32,201,151,0.1)', fill: false, tension: 0.3, borderDash: [2, 2] },
+                        { label: 'Ventas', data: trend.sales, borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,0.1)', fill: true, tension: 0.3 },
+                        { label: 'Costo (FIFO)', data: trend.cost_fifo, borderColor: '#dc3545', backgroundColor: 'rgba(220,53,69,0.1)', fill: false, tension: 0.3, borderDash: [5, 5] },
+                        { label: 'Costo (costo del producto)', data: trend.cost_accounting, borderColor: '#fd7e14', backgroundColor: 'rgba(253,126,20,0.1)', fill: false, tension: 0.3, borderDash: [2, 2] },
+                        { label: 'Ganancia (FIFO)', data: trend.profit_fifo, borderColor: '#198754', backgroundColor: 'rgba(25,135,84,0.1)', fill: false, tension: 0.3, borderDash: [5, 5] },
+                        { label: 'Ganancia (costo del producto)', data: trend.profit_accounting, borderColor: '#20c997', backgroundColor: 'rgba(32,201,151,0.1)', fill: false, tension: 0.3, borderDash: [2, 2] },
                     ]
                 },
                 options: {
@@ -213,14 +213,14 @@ function loadReportData(days) {
                     labels: trend.labels,
                     datasets: [
                         {
-                            label: 'Margin % (FIFO)',
+                            label: 'Margen % (FIFO)',
                             data: marginFifo,
                             backgroundColor: marginFifo.map(v => v >= 0 ? 'rgba(25,135,84,0.6)' : 'rgba(220,53,69,0.6)'),
                             borderColor: marginFifo.map(v => v >= 0 ? '#198754' : '#dc3545'),
                             borderWidth: 1,
                         },
                         {
-                            label: 'Margin % (Product.costo)',
+                            label: 'Margen % (costo del producto)',
                             data: marginAcctg,
                             backgroundColor: marginAcctg.map(v => v >= 0 ? 'rgba(32,201,151,0.6)' : 'rgba(253,126,20,0.6)'),
                             borderColor: marginAcctg.map(v => v >= 0 ? '#20c997' : '#fd7e14'),
@@ -263,14 +263,14 @@ function lookupProduct() {
             document.getElementById('pStock').textContent = p.stock;
             document.getElementById('pAbc').textContent = p.abc;
             document.getElementById('pAbcRevenue').textContent = '$' + p.abc_revenue.toFixed(2);
-            document.getElementById('pLastPurchase').textContent = p.last_purchase_date + ' (qty: ' + p.last_purchase_qty + ')';
+            document.getElementById('pLastPurchase').textContent = p.last_purchase_date + ' (cantidad: ' + p.last_purchase_qty + ')';
             document.getElementById('pStockBeforePurchase').textContent = p.stock_before_purchase;
             document.getElementById('pStockAtPurchase').textContent = p.stock_at_purchase;
             document.getElementById('pSoldSincePurchase').textContent = p.sold_since_purchase;
             document.getElementById('pAuditAdjustments').textContent = (p.audit_adjustments >= 0 ? '+' : '') + p.audit_adjustments;
             var expected = p.stock_at_purchase - p.sold_since_purchase + p.audit_adjustments;
-            document.getElementById('pFormulaCheck').textContent = expected + ' (actual stock: ' + p.stock + ') ' + (expected === p.stock ? '✓' : '✗');
-            document.getElementById('pLastSale').textContent = p.last_sale_date + ' (qty: ' + p.last_sale_qty + ')';
+            document.getElementById('pFormulaCheck').textContent = expected + ' (existencias actuales: ' + p.stock + ') ' + (expected === p.stock ? '✓' : '✗');
+            document.getElementById('pLastSale').textContent = p.last_sale_date + ' (cantidad: ' + p.last_sale_qty + ')';
             document.getElementById('productResult').style.display = 'block';
 
             // Product trend chart
@@ -281,7 +281,7 @@ function lookupProduct() {
                 data: {
                     labels: p.trend_labels,
                     datasets: [{
-                        label: 'Units Sold',
+                        label: 'Unidades vendidas',
                         data: p.trend_qty,
                         borderColor: '#0d6efd',
                         backgroundColor: 'rgba(13,110,253,0.1)',
@@ -294,7 +294,7 @@ function lookupProduct() {
                     plugins: { legend: { display: false } },
                     scales: {
                         x: { ticks: { maxTicksLimit: 10 } },
-                        y: { beginAtZero: true, title: { display: true, text: 'Qty' } }
+                        y: { beginAtZero: true, title: { display: true, text: 'Cant.' } }
                     }
                 }
             });
@@ -303,7 +303,7 @@ function lookupProduct() {
 
 function loadInventoryValue() {
     const el = document.getElementById('inventoryValue');
-    el.innerHTML = '<span class="spinner-border spinner-border-sm text-info"></span> Calculating...';
+    el.innerHTML = '<span class="spinner-border spinner-border-sm text-info"></span> Calculando...';
     document.getElementById('inventoryDetails').style.display = 'none';
     fetch('/report/my-reports/inventory-value/')
         .then(r => r.json())
@@ -311,11 +311,11 @@ function loadInventoryValue() {
             el.textContent = '';
             document.getElementById('invFifoValue').textContent = '$' + data.fifo_value.toFixed(2);
             document.getElementById('invAcctgValue').textContent = '$' + data.accounting_value.toFixed(2);
-            document.getElementById('inventoryUnits').textContent = data.total_units + ' units';
+            document.getElementById('inventoryUnits').textContent = data.total_units + ' unidades';
             document.getElementById('inventoryDetails').style.display = 'block';
         })
         .catch(() => {
-            el.innerHTML = '<button class="btn btn-sm btn-outline-info" onclick="loadInventoryValue()"><i class="fas fa-calculator"></i> Calculate</button>';
+            el.innerHTML = '<button class="btn btn-sm btn-outline-info" onclick="loadInventoryValue()"><i class="fas fa-calculator"></i> Calcular</button>';
         });
 }
 

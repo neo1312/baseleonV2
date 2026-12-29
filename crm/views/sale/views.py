@@ -33,7 +33,7 @@ def add_section_context(data):
 def saleCreateNew(request):
     data = {
             'product_create':'/im/product/create',
-            'title' : 'Listado products',
+            'title' : 'Listado de productos',
             'products' : Product.objects.all(),
             'entity':'products',
             'url_create':'/im/product/create',
@@ -64,7 +64,7 @@ def saleList(request):
 
     data = {
         'sale_create': '/sale/create',
-        'title': 'Listado sales',
+        'title': 'Listado de ventas',
         'sales': sales,
         'entity': 'Crear Nueva Venta',
         'url_create': '/sale/create',
@@ -90,7 +90,7 @@ def saleEdit(request,pk):
             return redirect ( '/sale/list')
     context={
             'form':form,
-            'title' : 'sale Edit',
+            'title' : 'Editar venta',
             'entity':'salees',
             'retornoLista':'/sale/list',
             } 
@@ -105,7 +105,7 @@ def saleDelete(request,pk):
 
     context = {
             'item':sale,
-            'title' : 'sale Delete',
+            'title' : 'Eliminar venta',
             'entity':'salees',
             'retornoLista':'/sale/list',
             }
@@ -136,12 +136,12 @@ def saleGetData(request):
         sale_id = call.get('sale_id')
 
         if not sale_id:
-            return JsonResponse({'error':'sale_id is required'},status=400)
+            return JsonResponse({'error':'El ID de venta es obligatorio'},status=400)
 
         try:
             sale = Sale.objects.get(id=sale_id)
         except Sale.DoesNotExist:
-            return JsonResponse({'error':'Sale not found'},status=404)
+            return JsonResponse({'error':'Venta no encontrada'},status=404)
 
         qs=Product.objects.filter(barcode=pk)
 
@@ -149,7 +149,7 @@ def saleGetData(request):
         if not product:
             product = qs.filter(sat=True).first()
         if not product:
-            return JsonResponse({'error':'No valid product found'},status=404)
+            return JsonResponse({'error':'No se encontró un producto válido'},status=404)
 
         if sale.tipo=='menudeo':
             name = [product.id,product.compose_name,product.priceLista]
@@ -193,12 +193,12 @@ def saleItemView(request):
         sale_id = data[2] if len(data) > 2 else None
 
         if not sale_id:
-            return JsonResponse({'error':'sale_id is required'}, safe=False)
+            return JsonResponse({'error':'El ID de venta es obligatorio'}, safe=False)
 
         try:
             sale = Sale.objects.get(id=sale_id)
         except Sale.DoesNotExist:
-            return JsonResponse({'error':'Sale not found'}, safe=False)
+            return JsonResponse({'error':'Venta no encontrada'}, safe=False)
 
         pk=int(data[0])
         product=Product.objects.get(id=pk)
@@ -221,7 +221,7 @@ def saleItemView(request):
             else:
                 margen=product.margen
         if float(quantity) > total_stock:
-            return JsonResponse('No hay stock suficiente', safe=False)
+            return JsonResponse('No hay existencias suficientes', safe=False)
         else:
             itemssale=sale.saleitem_set.all()
             outputlist=list(filter(lambda x:x.product.id==pk,itemssale))
@@ -231,11 +231,11 @@ def saleItemView(request):
                 saleItem.objects.filter(id=repetido.id).delete()
                 saleItem.objects.create(product=product,sale=sale,quantity=quantity,cost=cost,margen=margen,monedero=monedero,sat=sat)
                 # Stock deduction is handled by post_save signal
-                return JsonResponse({'success': True, 'message': 'se sumaron', 'cart_total': sale.get_cart_total}, safe=False)
+                return JsonResponse({'success': True, 'message': 'Se sumaron', 'cart_total': sale.get_cart_total}, safe=False)
             else:
                 saleItem.objects.create(product=product,sale=sale,quantity=quantity,cost=cost,margen=margen,monedero=monedero,sat=sat)
                 # Stock deduction is handled by post_save signal
-                return JsonResponse({'success': True, 'message': 'creo nuevo registro', 'cart_total': sale.get_cart_total}, safe=False)
+                return JsonResponse({'success': True, 'message': 'Se creó un nuevo registro', 'cart_total': sale.get_cart_total}, safe=False)
 
 @csrf_exempt
 def saleItemDelete(request,pk):
@@ -244,8 +244,8 @@ def saleItemDelete(request,pk):
         item.delete()
         sale=item.sale
         cart_total = sale.get_cart_total
-        return JsonResponse({'success':True, 'message':'Item deleted succesfully.','cart_total':cart_total})
-    return JsonResponse({'success':False, 'message':'invalid request method.'})
+        return JsonResponse({'success':True, 'message':'Producto eliminado correctamente.','cart_total':cart_total})
+    return JsonResponse({'success':False, 'message':'Método de solicitud inválido.'})
 
 csrf_exempt
 def salepdfPrint(request,pk):
@@ -269,7 +269,7 @@ def salepdfPrint(request,pk):
     template_path = 'sale/pdfprint.html'
     context = data
     response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="sale.pdf"'
+    response['Content-Disposition'] = 'attachment; filename="venta.pdf"'
     template = get_template(template_path)
     html = template.render(context)
 
@@ -278,7 +278,7 @@ def salepdfPrint(request,pk):
        html, dest=response)
     # if error then show some funy view
     if pisa_status.err:
-       return HttpResponse('We had some errors <pre>' + html + '</pre>')
+       return HttpResponse('Hubo algunos errores <pre>' + html + '</pre>')
     return response
 
 @csrf_exempt
@@ -289,7 +289,7 @@ def sale_ticket_json(request, pk):
     items_data = []
     for i in items:
         items_data.append({
-            "name": i.product.compose_name if i.product else "Deleted Product",
+            "name": i.product.compose_name if i.product else "Producto eliminado",
             "price": float(i.price),
             "quantity": float(i.quantity),
             "item_total": float(i.price) * float(i.quantity),
@@ -338,7 +338,7 @@ def saleLast(request):
             "items":items,
             }
     response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="sale.pdf"'
+    response['Content-Disposition'] = 'attachment; filename="venta.pdf"'
     template = get_template(template_path)
     html = template.render(context)
 
@@ -347,7 +347,7 @@ def saleLast(request):
        html, dest=response)
     # if error then show some funy view
     if pisa_status.err:
-       return HttpResponse('We had some errors <pre>' + html + '</pre>')
+       return HttpResponse('Hubo algunos errores <pre>' + html + '</pre>')
     return response
 
 
@@ -360,12 +360,12 @@ def saleItemUpdateQuantity(request):
         action = data.get('action')  # 'increment' or 'decrement'
         
         if not item_id or not action:
-            return JsonResponse({'error': 'Missing item_id or action'}, status=400)
+            return JsonResponse({'error': 'Falta item_id o action'}, status=400)
         
         try:
             sale_item = saleItem.objects.get(id=item_id)
         except saleItem.DoesNotExist:
-            return JsonResponse({'error': 'Sale item not found'}, status=404)
+            return JsonResponse({'error': 'Producto de venta no encontrado'}, status=404)
         
         current_qty = float(sale_item.quantity)
         
@@ -373,10 +373,10 @@ def saleItemUpdateQuantity(request):
             new_qty = current_qty + 1
         elif action == 'decrement':
             if current_qty <= 0:
-                return JsonResponse({'error': 'Cannot decrement below 0'}, status=400)
+                return JsonResponse({'error': 'No se puede reducir por debajo de 0'}, status=400)
             new_qty = current_qty - 1
         else:
-            return JsonResponse({'error': 'Invalid action'}, status=400)
+            return JsonResponse({'error': 'Acción inválida'}, status=400)
         
         # If quantity reaches 0, delete the item
         if new_qty <= 0:
@@ -389,7 +389,7 @@ def saleItemUpdateQuantity(request):
             
             return JsonResponse({
                 'success': True,
-                'message': 'Item removed (quantity reached 0)',
+                'message': 'Producto eliminado (la cantidad llegó a 0)',
                 'deleted': True,
                 'cart_total': float(new_total)
             })
@@ -409,4 +409,4 @@ def saleItemUpdateQuantity(request):
                 'deleted': False
             })
     
-    return JsonResponse({'error': 'Invalid method'}, status=405)
+    return JsonResponse({'error': 'Método inválido'}, status=405)

@@ -13,31 +13,45 @@ case $ENV in
 		python3 manage.py runserver 
 		;;
 	stage)
-		echo "Starting staging deployment ..."
-		COMPOSE="docker compose -f docker-compose.stage.yml --env-file .env.stage"
-
-		# Pre-flight checks
+		echo "Starting remote staging deployment ..."
 		if [ ! -f docker-compose.stage.yml ]; then
 			echo "ERROR: docker-compose.stage.yml not found"
 			exit 1
 		fi
-		if [ ! -f .env.stage ]; then
-			echo "ERROR: .env.stage not found"
-			exit 1
+
+		if [ -n "$3" ]; then
+			MSG="$3"
+		elif [ -n "$2" ]; then
+			MSG="$2"
+		else
+			MSG="$COMMIT_MSG"
 		fi
+		git add .
+		git commit -m "$MSG" --allow-empty
+		git push
 
-		echo "Building and starting containers..."
-		$COMPOSE down
-
-		# Start db first so healthcheck passes before web starts
-		$COMPOSE up -d db
-
-		# Build and start all services (migration runs inside web entrypoint)
-		$COMPOSE up --build -d --remove-orphans
-		echo "Waiting for containers to come up..."
-		echo "Current container status:"
-		$COMPOSE ps
-		echo "Staging deployment completed"
+		CMDS="set -e
+if [ ! -d /app/baseleonV2_stage/.git ]; then
+	echo \"No .git found in /app/baseleonV2_stage — cloning fresh copy...\"
+	if [ -d /app/baseleonV2_stage ] && [ -n \"\$(ls -A /app/baseleonV2_stage)\" ]; then
+		echo \"ERROR: /app/baseleonV2_stage exists but is not a git checkout\"
+		exit 1
+	fi
+	rm -rf /app/baseleonV2_stage
+	git clone git@github.com:neo1312/baseleonV2.git /app/baseleonV2_stage
+fi
+cd /app/baseleonV2_stage
+git pull
+if [ ! -f .env.stage ]; then
+	echo \"ERROR: /app/baseleonV2_stage/.env.stage not found\"
+	exit 1
+fi
+docker compose -f docker-compose.stage.yml --env-file .env.stage up --build -d --remove-orphans
+echo \">>> Estado del stack de stage (puerto 8088):\"
+docker compose -f docker-compose.stage.yml --env-file .env.stage ps
+"
+		ssh root@5.75.162.179 "$CMDS"
+		echo "remote staging deployment completed (puerto 8088)"
 		;;
 
 	prod)

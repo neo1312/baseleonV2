@@ -38,7 +38,7 @@ def create_po_from_forecast(provider, created_by='system'):
     ).select_related('product')
     
     if not forecasts.exists():
-        raise ValueError(f"No active forecasts found for provider {provider.name}")
+        raise ValueError(f"No se encontraron pronósticos activos para el proveedor {provider.name}")
     
     with transaction.atomic():
         po = PurchaseOrder.objects.create(
@@ -78,7 +78,7 @@ def create_po_from_forecast(provider, created_by='system'):
                 po_item=po_item,
                 action='created',
                 performed_by=created_by,
-                notes=f'Auto-created from forecast. ROP: {forecast.reorder_point}, EOQ: {forecast.reorder_quantity}'
+                notes=f'Creada automáticamente desde el pronóstico. Punto de reorden: {forecast.reorder_point}, EOQ: {forecast.reorder_quantity}'
             )
         
         # Update PO totals
@@ -91,7 +91,7 @@ def create_po_from_forecast(provider, created_by='system'):
             purchase_order=po,
             action='created',
             performed_by=created_by,
-            notes=f'Auto-created from forecasts with {len(forecasts)} products'
+            notes=f'Creada automáticamente desde pronósticos con {len(forecasts)} productos'
         )
         
         return po
@@ -104,7 +104,7 @@ def create_po_from_manual(provider, items_data, created_by='system'):
     items_data: list of dicts with {'product_id': X, 'quantity': Y, 'cost_per_unit': Z}
     """
     if not items_data:
-        raise ValueError("items_data cannot be empty")
+        raise ValueError("items_data no puede estar vacío")
     
     # Merge duplicate product_ids (one PO item per product is allowed)
     merged = {}
@@ -162,7 +162,7 @@ def create_po_from_manual(provider, items_data, created_by='system'):
             purchase_order=po,
             action='created',
             performed_by=created_by,
-            notes=f'Manually created with {len(items_data)} products'
+            notes=f'Creada manualmente con {len(items_data)} productos'
         )
         
         return po
@@ -171,7 +171,7 @@ def create_po_from_manual(provider, items_data, created_by='system'):
 def approve_purchase_order(po, approved_by='system'):
     """Approve a purchase order (draft -> approved) and create initial inventory units"""
     if po.status != 'draft':
-        raise ValueError(f"Cannot approve PO with status '{po.status}'. Only draft orders can be approved.")
+        raise ValueError(f"No se puede aprobar la orden con estado '{po.status}'. Solo se pueden aprobar órdenes en borrador.")
     
     with transaction.atomic():
         po.status = 'approved'
@@ -195,7 +195,7 @@ def approve_purchase_order(po, approved_by='system'):
 def send_purchase_order(po, tracking_reference=None, sent_by='system'):
     """Send a purchase order to supplier (approved -> sent) and update inventory units status"""
     if po.status != 'approved':
-        raise ValueError(f"Cannot send PO with status '{po.status}'. Only approved orders can be sent.")
+        raise ValueError(f"No se puede enviar la orden con estado '{po.status}'. Solo se pueden enviar órdenes aprobadas.")
     
     with transaction.atomic():
         po.status = 'sent'
@@ -211,7 +211,7 @@ def send_purchase_order(po, tracking_reference=None, sent_by='system'):
             purchase_order=po,
             action='sent',
             performed_by=sent_by,
-            notes=f'Tracking reference: {tracking_reference}' if tracking_reference else None
+            notes=f'Referencia de rastreo: {tracking_reference}' if tracking_reference else None
         )
 
 
@@ -247,7 +247,7 @@ def create_inventory_units_for_po(po, created_by='system'):
             purchase_order=po,
             action='inventory_units_created',
             performed_by=created_by,
-            notes=f'Created {units_created} inventory units with tracking IDs'
+            notes=f'Se crearon {units_created} unidades de inventario con IDs de rastreo'
         )
 
 
@@ -280,14 +280,14 @@ def update_inventory_units_status(po, new_status, updated_by='system'):
             purchase_order=po,
             action='inventory_units_updated',
             performed_by=updated_by,
-            notes=f'Updated {units.count()} inventory units to status: {new_status}'
+            notes=f'Se actualizaron {units.count()} unidades de inventario al estado: {new_status}'
         )
 
 
 def receive_purchase_order(po, received_by='system'):
     """Receive a purchase order (sent -> received) and update inventory units status"""
     if po.status != 'sent':
-        raise ValueError(f"Cannot receive PO with status '{po.status}'. Only sent orders can be received.")
+        raise ValueError(f"No se puede recibir la orden con estado '{po.status}'. Solo se pueden recibir órdenes enviadas.")
     
     with transaction.atomic():
         po.status = 'received'
@@ -302,7 +302,7 @@ def receive_purchase_order(po, received_by='system'):
             purchase_order=po,
             action='received',
             performed_by=received_by,
-            notes='Purchase order marked as received'
+            notes='Orden de compra marcada como recibida'
         )
 
 
@@ -314,7 +314,7 @@ def complete_purchase_order(po, completed_by='system'):
     Returns the created Purchase object.
     """
     if po.status != 'received':
-        raise ValueError(f"Cannot complete PO with status '{po.status}'. Only received orders can be completed.")
+        raise ValueError(f"No se puede completar la orden con estado '{po.status}'. Solo se pueden completar órdenes recibidas.")
     
     from im.signals import purchase_item_post_save
     
@@ -388,7 +388,7 @@ def complete_purchase_order(po, completed_by='system'):
                     po_item=po_item,
                     action='completed',
                     performed_by=completed_by,
-                    notes=f'Created purchaseItem with {quantity} units @ {cost_per_unit} each'
+                    notes=f'Se creó purchaseItem con {quantity} unidades @ {cost_per_unit} cada una'
                 )
         finally:
             # Re-enable signals
@@ -416,7 +416,7 @@ def complete_purchase_order(po, completed_by='system'):
             purchase_order=po,
             action='completed',
             performed_by=completed_by,
-            notes=f'Converted to Purchase #{purchase.id}'
+            notes=f'Convertida a compra #{purchase.id}'
         )
         
         return purchase
@@ -425,7 +425,7 @@ def complete_purchase_order(po, completed_by='system'):
 def update_po_item_quantity(po_item, new_quantity, updated_by='system'):
     """Update ordered quantity in draft PO"""
     if po_item.purchase_order.status != 'draft':
-        raise ValueError(f"Cannot update quantities in {po_item.purchase_order.status} order")
+        raise ValueError(f"No se pueden actualizar cantidades en una orden en estado {po_item.purchase_order.status}")
     
     with transaction.atomic():
         old_value = po_item.ordered_quantity
@@ -449,7 +449,7 @@ def update_po_item_quantity(po_item, new_quantity, updated_by='system'):
 def update_po_item_cost(po_item, new_cost, updated_by='system'):
     """Update cost per unit in draft PO"""
     if po_item.purchase_order.status != 'draft':
-        raise ValueError(f"Cannot update costs in {po_item.purchase_order.status} order")
+        raise ValueError(f"No se pueden actualizar costos en una orden en estado {po_item.purchase_order.status}")
     
     with transaction.atomic():
         old_value = po_item.ordered_cost_per_unit
@@ -473,7 +473,7 @@ def update_po_item_cost(po_item, new_cost, updated_by='system'):
 def update_received_quantity(po_item, received_quantity, updated_by='system'):
     """Update received quantity in received or sent PO"""
     if po_item.purchase_order.status not in ['sent', 'received']:
-        raise ValueError(f"Cannot update received quantities in {po_item.purchase_order.status} order")
+        raise ValueError(f"No se pueden actualizar cantidades recibidas en una orden en estado {po_item.purchase_order.status}")
     
     with transaction.atomic():
         old_value = po_item.received_quantity
@@ -497,7 +497,7 @@ def update_received_quantity(po_item, received_quantity, updated_by='system'):
 def update_received_cost(po_item, received_cost_per_unit, updated_by='system'):
     """Update received cost per unit in received or sent PO"""
     if po_item.purchase_order.status not in ['sent', 'received']:
-        raise ValueError(f"Cannot update received costs in {po_item.purchase_order.status} order")
+        raise ValueError(f"No se pueden actualizar costos recibidos en una orden en estado {po_item.purchase_order.status}")
     
     with transaction.atomic():
         old_value = po_item.received_cost_per_unit

@@ -35,7 +35,7 @@ def purchaseInicia(request):
 def purchaseList(request):
     data = {
             'purchase_create':'/purchase/create',
-            'title' : 'Listado purchases',
+            'title' : 'Listado de compras',
             'purchases' : Purchase.objects.all(),
             'entity':'Crear compra',
             'url_create':'/purchase/create',
@@ -58,7 +58,7 @@ def purchaseEdit(request,pk):
             return redirect ( '/purchase/list')
     context={
             'form':form,
-            'title' : 'purchase Edit',
+            'title' : 'Editar compra',
             'entity':'purchasees',
             'retornoLista':'/purchase/list',
             } 
@@ -72,7 +72,7 @@ def purchaseDelete(request,pk):
 
     context = {
             'item':purchase,
-            'title' : 'purchase Delete',
+            'title' : 'Eliminar compra',
             'entity':'purchasees',
             'retornoLista':'/purchase/list',
             }
@@ -106,7 +106,7 @@ def purchaseItemView(request):
         if purchase is None:
             provider = Provider.objects.filter(name='general').first() or Provider.objects.first()
             if provider is None:
-                return JsonResponse('No provider available for purchase.', safe=False, status=400)
+                return JsonResponse('No hay proveedor disponible para la compra.', safe=False, status=400)
             purchase = Purchase.objects.create(provider=provider)
         pk=int(data[0])
         quantity=int(data[1])
@@ -121,10 +121,10 @@ def purchaseItemView(request):
             new_quantity=int(repetido.quantity)+quantity
             repetido.quantity = new_quantity
             repetido.save()
-            return JsonResponse({'status': 'updated', 'message': 'se sumaron', 'item_id': repetido.id, 'quantity': new_quantity, 'total': float(repetido.get_total)}, safe=False)
+            return JsonResponse({'status': 'updated', 'message': 'Se sumaron', 'item_id': repetido.id, 'quantity': new_quantity, 'total': float(repetido.get_total)}, safe=False)
         else:
             new_item = purchaseItem.objects.create(product=product,purchase=purchase,quantity=quantity,cost=costo)
-            return JsonResponse({'status': 'created', 'message': 'creo nuevo registro', 'item_id': new_item.id, 'quantity': quantity, 'total': float(new_item.get_total)}, safe=False)
+            return JsonResponse({'status': 'created', 'message': 'Se creó un nuevo registro', 'item_id': new_item.id, 'quantity': quantity, 'total': float(new_item.get_total)}, safe=False)
 
 
 def purchaseItemDelete(request,pk):
@@ -134,7 +134,7 @@ def purchaseItemDelete(request,pk):
         return redirect ( '/purchase/create')
     context = {
             'item':item,
-            'title' : 'item Delete',
+            'title' : 'Eliminar producto',
             'entity':'orders',
             'retornoLista':'/purchase/list',
             }
@@ -149,7 +149,7 @@ def purchaseUpdateQuantity(request):
             quantity = int(data.get('quantity', 1))
             
             if quantity < 1:
-                return JsonResponse({'status': 'error', 'message': 'Quantity must be at least 1'}, status=400)
+                return JsonResponse({'status': 'error', 'message': 'La cantidad debe ser al menos 1'}, status=400)
             
             item = purchaseItem.objects.get(id=item_id)
             item.quantity = quantity
@@ -162,11 +162,11 @@ def purchaseUpdateQuantity(request):
                 'total': float(item.get_total)
             })
         except purchaseItem.DoesNotExist:
-            return JsonResponse({'status': 'error', 'message': 'Item not found'}, status=404)
+            return JsonResponse({'status': 'error', 'message': 'Producto no encontrado'}, status=404)
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
     
-    return JsonResponse({'status': 'error', 'message': 'Invalid request method'}, status=405)
+    return JsonResponse({'status': 'error', 'message': 'Método de solicitud inválido'}, status=405)
 
 
 def purchaseOrder(request, pk):
@@ -259,8 +259,8 @@ def purchaseNew(request):
     
     data = {
         'purchase_create':'/purchase/create',
-        'title' : 'Alta de Compra',
-        'entity':'Lista de Compras',
+        'title' : 'Alta de compra',
+        'entity':'Lista de compras',
         'url_create':'/purchase/create',
         'url_js':'/static/lib/java/purchase/list.js',
         'btnId':'btnOrderList',
@@ -298,11 +298,11 @@ def upload_purchase_items(request):
 
 
 def htmx_one(request):
-    return HttpResponse("<p>Hello from the server!</p>")
+    return HttpResponse("<p>¡Hola desde el servidor!</p>")
 
 def htmx_form(request):
-    name = request.POST.get('name','Anonymous')
-    return HttpResponse(f"<p>Hello, {name}! This came form HMTX form.</p>")
+    name = request.POST.get('name','Anónimo')
+    return HttpResponse(f"<p>¡Hola, {name}! Esto vino del formulario HTMX.</p>")
 
 def upload_csv(request):
     return render(request, "purchase/upload_purchase_items.html")
@@ -387,37 +387,37 @@ def validate_csv_row(row, row_number):
 
     product_reference = get_first_csv_value(row, 'product', 'product_id', 'pv1', 'Clave', 'clave', 'id')
     if not product_reference:
-        errors.append('missing product reference')
+        errors.append('falta la referencia del producto')
 
     product = resolve_csv_product(row)
     if product_reference and not product:
-        errors.append('product not found')
+        errors.append('producto no encontrado')
 
     quantity_value = get_first_csv_value(row, 'quantity', 'cantidad', 'Cantidad')
     if quantity_value is None:
         quantity = None
-        errors.append('quantity is required')
+        errors.append('la cantidad es obligatoria')
     else:
         try:
             quantity = int(str(quantity_value).strip())
             if quantity <= 0:
-                errors.append('quantity must be greater than 0')
+                errors.append('la cantidad debe ser mayor a 0')
         except (TypeError, ValueError):
             quantity = None
-            errors.append('quantity must be a whole number')
+            errors.append('la cantidad debe ser un número entero')
 
     cost_value = get_first_csv_value(row, 'cost', 'costo', 'Costo')
     if cost_value is None:
         cost = None
-        errors.append('cost is required')
+        errors.append('el costo es obligatorio')
     else:
         try:
             cost = Decimal(str(cost_value).strip().replace(',', ''))
             if cost < 0:
-                errors.append('cost must be 0 or greater')
+                errors.append('el costo debe ser 0 o mayor')
         except (InvalidOperation, TypeError, ValueError):
             cost = None
-            errors.append('cost must be numeric')
+            errors.append('el costo debe ser numérico')
 
     return {
         'row_number': row_number,
@@ -439,42 +439,42 @@ def render_csv_validation_response(file_name, validations):
     preview_headers = list(validations[0]['row'].keys())[:4] if validations else []
     preview_rows = validations[:5]
 
-    html = '<div class="alert alert-info">Found {} rows in "{}".</div>'.format(
+    html = '<div class="alert alert-info">Se encontraron {} filas en "{}".</div>'.format(
         total_rows, file_name
     )
     html += (
         '<div class="alert alert-secondary">'
-        'A new purchase will be created automatically if the import succeeds. '
-        'All rows will be linked to that same purchase.'
+        'Se creará una nueva compra automáticamente si la importación tiene éxito. '
+        'Todas las filas se vincularán a esa misma compra.'
         '</div>'
     )
 
     if error_rows:
         html += (
             '<div class="alert alert-danger">'
-            'Import aborted. Fix the CSV before continuing. {} row(s) have errors.'
+            'Importación cancelada. Corrige el CSV antes de continuar. {} fila(s) tienen errores.'
             '</div>'
         ).format(len(error_rows))
         html += '<ul class="mb-3">'
         for validation in error_rows[:20]:
-            html += '<li>Row {}: {}</li>'.format(
+            html += '<li>Fila {}: {}</li>'.format(
                 validation['row_number'],
                 ', '.join(validation['errors']),
             )
         if len(error_rows) > 20:
-            html += '<li>...and {} more row(s).</li>'.format(len(error_rows) - 20)
+            html += '<li>...y {} fila(s) más.</li>'.format(len(error_rows) - 20)
         html += '</ul>'
     else:
         html += (
             '<div class="alert alert-success">'
-            'Validation passed. {} row(s) ready to import.'
+            'Validación aprobada. {} fila(s) listas para importar.'
             '</div>'
         ).format(total_rows)
 
-    html += '<table class="table table-sm table-bordered mt-3"><thead><tr><th>Row</th>'
+    html += '<table class="table table-sm table-bordered mt-3"><thead><tr><th>Fila</th>'
     for header in preview_headers:
         html += '<th>{}</th>'.format(header)
-    html += '<th>Status</th></tr></thead><tbody>'
+    html += '<th>Estado</th></tr></thead><tbody>'
 
     for validation in preview_rows:
         html += '<tr>'
@@ -491,7 +491,7 @@ def render_csv_validation_response(file_name, validations):
           <div class="mt-3">
             <button class="btn btn-success" type="button"
                     hx-post="{}" hx-target="#upload-result">
-              Import these {} rows
+              Importar estas {} filas
             </button>
           </div>
         '''.format(reverse('scm:uploadcsv_confirm'), total_rows)
@@ -506,42 +506,42 @@ def render_csv_validation_response_barcode(file_name, validations):
     preview_headers = list(validations[0]['row'].keys())[:4] if validations else []
     preview_rows = validations[:5]
 
-    html = '<div class="alert alert-info">Found {} rows in "{}".</div>'.format(
+    html = '<div class="alert alert-info">Se encontraron {} filas en "{}".</div>'.format(
         total_rows, file_name
     )
     html += (
         '<div class="alert alert-secondary">'
-        'A new purchase will be created automatically if the import succeeds. '
-        'All rows will be linked to that same purchase.'
+        'Se creará una nueva compra automáticamente si la importación tiene éxito. '
+        'Todas las filas se vincularán a esa misma compra.'
         '</div>'
     )
 
     if error_rows:
         html += (
             '<div class="alert alert-danger">'
-            'Import aborted. Fix the CSV before continuing. {} row(s) have errors.'
+            'Importación cancelada. Corrige el CSV antes de continuar. {} fila(s) tienen errores.'
             '</div>'
         ).format(len(error_rows))
         html += '<ul class="mb-3">'
         for validation in error_rows[:20]:
-            html += '<li>Row {}: {}</li>'.format(
+            html += '<li>Fila {}: {}</li>'.format(
                 validation['row_number'],
                 ', '.join(validation['errors']),
             )
         if len(error_rows) > 20:
-            html += '<li>...and {} more row(s).</li>'.format(len(error_rows) - 20)
+            html += '<li>...y {} fila(s) más.</li>'.format(len(error_rows) - 20)
         html += '</ul>'
     else:
         html += (
             '<div class="alert alert-success">'
-            'Validation passed. {} row(s) ready to import.'
+            'Validación aprobada. {} fila(s) listas para importar.'
             '</div>'
         ).format(total_rows)
 
-    html += '<table class="table table-sm table-bordered mt-3"><thead><tr><th>Row</th>'
+    html += '<table class="table table-sm table-bordered mt-3"><thead><tr><th>Fila</th>'
     for header in preview_headers:
         html += '<th>{}</th>'.format(header)
-    html += '<th>Status</th></tr></thead><tbody>'
+    html += '<th>Estado</th></tr></thead><tbody>'
 
     for validation in preview_rows:
         html += '<tr>'
@@ -558,7 +558,7 @@ def render_csv_validation_response_barcode(file_name, validations):
           <div class="mt-3">
             <button class="btn btn-success" type="button"
                     hx-post="{}" hx-target="#upload-result">
-              Import these {} rows
+              Importar estas {} filas
             </button>
           </div>
         '''.format(reverse('scm:uploadcsv_confirm_barcode'), total_rows)
@@ -572,16 +572,16 @@ def render_csv_validation_response_barcode(file_name, validations):
 def upload_csv_action(request):
     file = request.FILES.get('csv')
     if not file:
-        return HttpResponse('<div class="alert alert-danger">No file.</div>')
+        return HttpResponse('<div class="alert alert-danger">No se recibió archivo.</div>')
 
     try:
         raw = file.read()
         if len(raw) > 10 * 1024 * 1024:
-            return HttpResponse('<div class="alert alert-danger">File too large (max 10 MB).</div>')
+            return HttpResponse('<div class="alert alert-danger">El archivo es demasiado grande (máx. 10 MB).</div>')
         decoded = raw.decode('utf-8-sig', errors='replace').replace('\x00', '')
     except Exception as e:
         logger.error('CSV upload read error: %s', e, exc_info=True)
-        return HttpResponse('<div class="alert alert-danger">Could not read file: {}</div>'.format(e))
+        return HttpResponse('<div class="alert alert-danger">No se pudo leer el archivo: {}</div>'.format(e))
 
     sample = decoded[:2048]
     try:
@@ -601,17 +601,17 @@ def upload_csv_action(request):
         ]
     except Exception as e:
         logger.error('CSV parse error: %s', e, exc_info=True)
-        return HttpResponse('<div class="alert alert-danger">Could not parse CSV: {}</div>'.format(e))
+        return HttpResponse('<div class="alert alert-danger">No se pudo analizar el CSV: {}</div>'.format(e))
 
     if not rows:
         request.session.pop('csv_rows', None)
-        return HttpResponse('<div class="alert alert-warning">CSV is empty or has no data rows.</div>')
+        return HttpResponse('<div class="alert alert-warning">El CSV está vacío o no tiene filas de datos.</div>')
 
     try:
         validations = validate_csv_rows(rows)
     except Exception as e:
         logger.error('CSV validation error: %s', e, exc_info=True)
-        return HttpResponse('<div class="alert alert-danger">Error validating CSV data: {}</div>'.format(e))
+        return HttpResponse('<div class="alert alert-danger">Error al validar los datos del CSV: {}</div>'.format(e))
 
     if any(validation['errors'] for validation in validations):
         request.session.pop('csv_rows', None)
@@ -628,28 +628,28 @@ def upload_csv_action(request):
 def upload_csv_confirm(request):
     rows = request.session.pop('csv_rows', [])
     if not rows:
-        return HttpResponse('<div class="alert alert-danger">No data to import. Please upload a CSV first.</div>')
+        return HttpResponse('<div class="alert alert-danger">No hay datos para importar. Sube un CSV primero.</div>')
 
     try:
         validations = validate_csv_rows(rows)
     except Exception as e:
         logger.error('CSV re-validation error: %s', e, exc_info=True)
-        return HttpResponse('<div class="alert alert-danger">Error re-validating CSV data: {}</div>'.format(e))
+        return HttpResponse('<div class="alert alert-danger">Error al revalidar los datos del CSV: {}</div>'.format(e))
 
     error_rows = [validation for validation in validations if validation['errors']]
     if error_rows:
         html = (
             '<div class="alert alert-danger">'
-            'Import aborted. No rows were inserted.'
+            'Importación cancelada. No se insertó ninguna fila.'
             '</div><ul>'
         )
         for validation in error_rows[:20]:
-            html += '<li>Row {}: {}</li>'.format(
+            html += '<li>Fila {}: {}</li>'.format(
                 validation['row_number'],
                 ', '.join(validation['errors']),
             )
         if len(error_rows) > 20:
-            html += '<li>...and {} more row(s).</li>'.format(len(error_rows) - 20)
+            html += '<li>...y {} fila(s) más.</li>'.format(len(error_rows) - 20)
         html += '</ul>'
         return HttpResponse(html)
 
@@ -657,7 +657,7 @@ def upload_csv_confirm(request):
     if provider is None:
         return HttpResponse(
             '<div class="alert alert-danger">'
-            'Import aborted. No provider is available to create the purchase.'
+            'Importación cancelada. No hay proveedor disponible para crear la compra.'
             '</div>'
         )
 
@@ -677,16 +677,16 @@ def upload_csv_confirm(request):
         logger.error('CSV import creation error: %s', exc, exc_info=True)
         return HttpResponse(
             '<div class="alert alert-danger">'
-            'Import aborted. No rows were inserted. Error: {}'
+            'Importación cancelada. No se insertó ninguna fila. Error: {}'
             '</div>'.format(exc)
         )
 
     html = (
         '<div class="alert alert-success">'
-        'Inserted {} new rows into purchase {}. Import completed successfully.'
+        'Se insertaron {} filas nuevas en la compra {}. Importación completada con éxito.'
         '</div>'
     ).format(len(validations), purchase.id)
-    html += '<table class="table table-sm table-bordered mt-3"><thead><tr><th>PV1</th><th>Quantity</th></tr></thead><tbody>'
+    html += '<table class="table table-sm table-bordered mt-3"><thead><tr><th>PV1</th><th>Cantidad</th></tr></thead><tbody>'
     for validation in validations:
         pv1 = validation['product'].get_pv1()
         html += '<tr><td>{}</td><td>{}</td></tr>'.format(
@@ -733,37 +733,37 @@ def validate_csv_row_barcode(row, row_number):
 
     product_reference = get_first_csv_value(row, 'product', 'product_id', 'barcode', 'Barcode', 'codigo', 'id')
     if not product_reference:
-        errors.append('missing product reference')
+        errors.append('falta la referencia del producto')
 
     product = resolve_csv_product_barcode(row)
     if product_reference and not product:
-        errors.append('product not found')
+        errors.append('producto no encontrado')
 
     quantity_value = get_first_csv_value(row, 'quantity', 'cantidad', 'Cantidad')
     if quantity_value is None:
         quantity = None
-        errors.append('quantity is required')
+        errors.append('la cantidad es obligatoria')
     else:
         try:
             quantity = int(str(quantity_value).strip())
             if quantity <= 0:
-                errors.append('quantity must be greater than 0')
+                errors.append('la cantidad debe ser mayor a 0')
         except (TypeError, ValueError):
             quantity = None
-            errors.append('quantity must be a whole number')
+            errors.append('la cantidad debe ser un número entero')
 
     cost_value = get_first_csv_value(row, 'cost', 'costo', 'Costo')
     if cost_value is None:
         cost = None
-        errors.append('cost is required')
+        errors.append('el costo es obligatorio')
     else:
         try:
             cost = Decimal(str(cost_value).strip().replace(',', ''))
             if cost < 0:
-                errors.append('cost must be 0 or greater')
+                errors.append('el costo debe ser 0 o mayor')
         except (InvalidOperation, TypeError, ValueError):
             cost = None
-            errors.append('cost must be numeric')
+            errors.append('el costo debe ser numérico')
 
     return {
         'row_number': row_number,
@@ -789,16 +789,16 @@ def upload_csv_action_barcode(request):
     """Process barcode CSV file upload"""
     file = request.FILES.get('csv')
     if not file:
-        return HttpResponse('<div class="alert alert-danger">No file.</div>')
+        return HttpResponse('<div class="alert alert-danger">No se recibió archivo.</div>')
 
     try:
         raw = file.read()
         if len(raw) > 10 * 1024 * 1024:
-            return HttpResponse('<div class="alert alert-danger">File too large (max 10 MB).</div>')
+            return HttpResponse('<div class="alert alert-danger">El archivo es demasiado grande (máx. 10 MB).</div>')
         decoded = raw.decode('utf-8-sig', errors='replace').replace('\x00', '')
     except Exception as e:
         logger.error('Barcode CSV read error: %s', e, exc_info=True)
-        return HttpResponse('<div class="alert alert-danger">Could not read file: {}</div>'.format(e))
+        return HttpResponse('<div class="alert alert-danger">No se pudo leer el archivo: {}</div>'.format(e))
 
     sample = decoded[:2048]
     try:
@@ -818,17 +818,17 @@ def upload_csv_action_barcode(request):
         ]
     except Exception as e:
         logger.error('Barcode CSV parse error: %s', e, exc_info=True)
-        return HttpResponse('<div class="alert alert-danger">Could not parse CSV: {}</div>'.format(e))
+        return HttpResponse('<div class="alert alert-danger">No se pudo analizar el CSV: {}</div>'.format(e))
 
     if not rows:
         request.session.pop('csv_rows_barcode', None)
-        return HttpResponse('<div class="alert alert-warning">CSV is empty or has no data rows.</div>')
+        return HttpResponse('<div class="alert alert-warning">El CSV está vacío o no tiene filas de datos.</div>')
 
     try:
         validations = validate_csv_rows_barcode(rows)
     except Exception as e:
         logger.error('Barcode CSV validation error: %s', e, exc_info=True)
-        return HttpResponse('<div class="alert alert-danger">Error validating CSV data: {}</div>'.format(e))
+        return HttpResponse('<div class="alert alert-danger">Error al validar los datos del CSV: {}</div>'.format(e))
 
     if any(validation['errors'] for validation in validations):
         request.session.pop('csv_rows_barcode', None)
@@ -843,28 +843,28 @@ def upload_csv_confirm_barcode(request):
     """Confirm and import barcode CSV data"""
     rows = request.session.pop('csv_rows_barcode', [])
     if not rows:
-        return HttpResponse('<div class="alert alert-danger">No data to import. Please upload a CSV first.</div>')
+        return HttpResponse('<div class="alert alert-danger">No hay datos para importar. Sube un CSV primero.</div>')
 
     try:
         validations = validate_csv_rows_barcode(rows)
     except Exception as e:
         logger.error('Barcode CSV re-validation error: %s', e, exc_info=True)
-        return HttpResponse('<div class="alert alert-danger">Error re-validating CSV data: {}</div>'.format(e))
+        return HttpResponse('<div class="alert alert-danger">Error al revalidar los datos del CSV: {}</div>'.format(e))
 
     error_rows = [validation for validation in validations if validation['errors']]
     if error_rows:
         html = (
             '<div class="alert alert-danger">'
-            'Import aborted. No rows were inserted.'
+            'Importación cancelada. No se insertó ninguna fila.'
             '</div><ul>'
         )
         for validation in error_rows[:20]:
-            html += '<li>Row {}: {}</li>'.format(
+            html += '<li>Fila {}: {}</li>'.format(
                 validation['row_number'],
                 ', '.join(validation['errors']),
             )
         if len(error_rows) > 20:
-            html += '<li>...and {} more row(s).</li>'.format(len(error_rows) - 20)
+            html += '<li>...y {} fila(s) más.</li>'.format(len(error_rows) - 20)
         html += '</ul>'
         return HttpResponse(html)
 
@@ -872,7 +872,7 @@ def upload_csv_confirm_barcode(request):
     if provider is None:
         return HttpResponse(
             '<div class="alert alert-danger">'
-            'Import aborted. No provider is available to create the purchase.'
+            'Importación cancelada. No hay proveedor disponible para crear la compra.'
             '</div>'
         )
 
@@ -892,16 +892,16 @@ def upload_csv_confirm_barcode(request):
         logger.error('Barcode CSV import creation error: %s', exc, exc_info=True)
         return HttpResponse(
             '<div class="alert alert-danger">'
-            'Import aborted. No rows were inserted. Error: {}'
+            'Importación cancelada. No se insertó ninguna fila. Error: {}'
             '</div>'.format(exc)
         )
 
     html = (
         '<div class="alert alert-success">'
-        'Inserted {} new rows into purchase {}. Import completed successfully.'
+        'Se insertaron {} filas nuevas en la compra {}. Importación completada con éxito.'
         '</div>'
     ).format(len(validations), purchase.id)
-    html += '<table class="table table-sm table-bordered mt-3"><thead><tr><th>Barcode</th><th>Quantity</th></tr></thead><tbody>'
+    html += '<table class="table table-sm table-bordered mt-3"><thead><tr><th>Código de barras</th><th>Cantidad</th></tr></thead><tbody>'
     for validation in validations:
         html += '<tr><td>{}</td><td>{}</td></tr>'.format(
             validation['product'].barcode,
@@ -916,12 +916,12 @@ def upload_csv_confirm_barcode(request):
 def mark_ready_to_sale(request):
     """Mark a purchase and its inventory items as ready to sale"""
     if request.method != 'POST':
-        return JsonResponse({'success': False, 'message': 'Method not allowed'}, status=405)
+        return JsonResponse({'success': False, 'message': 'Método no permitido'}, status=405)
     
     purchase_id = request.POST.get('purchase_id')
     
     if not purchase_id:
-        return JsonResponse({'success': False, 'message': 'Purchase ID required'})
+        return JsonResponse({'success': False, 'message': 'Se requiere el ID de compra'})
     
     try:
         from django.db.models import Q
@@ -933,7 +933,7 @@ def mark_ready_to_sale(request):
         purchase_items = purchase.purchaseitem_set.all()
         
         if not purchase_items.exists():
-            return JsonResponse({'success': False, 'message': 'No items found in this purchase'})
+            return JsonResponse({'success': False, 'message': 'No se encontraron productos en esta compra'})
         
         # IMPORTANT: Only update inventory units that are directly linked to this purchase's items
         # Do NOT use product_id search as it would update units from other purchases
@@ -957,11 +957,11 @@ def mark_ready_to_sale(request):
         else:
             return JsonResponse({
                 'success': False,
-                'message': f'No hay unidades de inventario en estado recibido para esta compra. Items en compra: {purchase_items.count()}'
+                'message': f'No hay unidades de inventario en estado recibido para esta compra. Productos en compra: {purchase_items.count()}'
             })
     
     except Purchase.DoesNotExist:
-        return JsonResponse({'success': False, 'message': 'Purchase not found'})
+        return JsonResponse({'success': False, 'message': 'Compra no encontrada'})
     except Exception as e:
         import traceback
         traceback.print_exc()

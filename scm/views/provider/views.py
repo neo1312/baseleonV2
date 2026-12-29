@@ -9,7 +9,7 @@ from scm.forms import providerForm
 def providerList(request):
     data = {
             'provider_create':'/provider/create',
-            'title' : 'Listado providers',
+            'title' : 'Listado de proveedores',
             'providers' : Provider.objects.all(),
             'entity':'providers',
             'url_create':'/provider/create',
@@ -18,7 +18,7 @@ def providerList(request):
 
 def providerCreate(request):
     data = {
-            'title':'provider Create',
+            'title':'Crear proveedor',
             'form':providerForm,
             'entity':'provideres',
             'retornoLista':'/provider/list',
@@ -48,7 +48,7 @@ def providerEdit(request,pk):
             return redirect ( '/provider/list')
     context={
             'form':form,
-            'title' : 'provider Edit',
+            'title' : 'Editar proveedor',
             'entity':'provideres',
             'retornoLista':'/provider/list',
             } 
@@ -62,7 +62,7 @@ def providerDelete(request,pk):
 
     context = {
             'item':provider,
-            'title' : 'provider Delete',
+            'title' : 'Eliminar proveedor',
             'entity':'provideres',
             'retornoLista':'/provider/list',
             }

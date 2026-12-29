@@ -156,19 +156,19 @@ def _evaluate_line(item):
         'product': None,
     }
     if quantity <= 0:
-        result['reason'] = 'Invalid quantity'
+        result['reason'] = 'Cantidad inválida'
         return result
     if not barcode:
-        result['reason'] = 'Missing barcode'
+        result['reason'] = 'Falta el código de barras'
         return result
     product = Product.objects.filter(barcode=barcode).first()
     if product is None:
-        result['reason'] = 'Product not found on target'
+        result['reason'] = 'Producto no encontrado en el destino'
         return result
     result['product'] = product
     result['target_product_name'] = product.name or ''
     if not names_match(name, product.name):
-        result['reason'] = f'Name conflict: target has "{product.name}"'
+        result['reason'] = f'Conflicto de nombre: el destino tiene "{product.name}"'
         return result
     result['status'] = 'accepted'
     return result
@@ -195,7 +195,7 @@ def preflight_transfer(payload):
     local_id, local_name = local_profile['id'], local_profile['name']
     items = payload.get('items') if isinstance(payload, dict) else None
     if not isinstance(items, list) or not items:
-        raise TransferError('No items received')
+        raise TransferError('No se recibieron productos')
     lines = [_evaluate_line(_clean_line(raw)) for raw in items]
     serialized = [_serialize_line(line) for line in lines]
     accepted = sum(1 for line in serialized if line['status'] == 'accepted')
@@ -256,12 +256,12 @@ def apply_incoming_transfer(payload):
     local_profile = store_profile_dict()
     local_id, local_name = local_profile['id'], local_profile['name']
     if not isinstance(payload, dict):
-        raise TransferError('Invalid payload')
+        raise TransferError('Datos inválidos')
 
     try:
         transfer_uuid = uuid.UUID(str(payload.get('transfer_id') or ''))
     except (ValueError, AttributeError, TypeError):
-        raise TransferError('Invalid or missing transfer_id')
+        raise TransferError('transfer_id inválido o faltante')
 
     existing = TransferOrder.objects.filter(uuid=transfer_uuid, direction='incoming').first()
     if existing is not None:
@@ -278,7 +278,7 @@ def apply_incoming_transfer(payload):
 
     raw_items = payload.get('items')
     if not isinstance(raw_items, list) or not raw_items:
-        raise TransferError('No items received')
+        raise TransferError('No se recibieron productos')
 
     source_instance = str(payload.get('source_instance') or 'unknown')[:100]
     source_name = str(payload.get('source_name') or source_instance)[:200]
@@ -314,15 +314,15 @@ def apply_incoming_transfer(payload):
         status = 'skipped'
 
         if item['quantity'] <= 0:
-            reason = 'Invalid quantity'
+            reason = 'Cantidad inválida'
         elif not barcode:
-            reason = 'Missing barcode'
+            reason = 'Falta el código de barras'
         else:
             product = Product.objects.select_for_update(of=('self',)).filter(barcode=barcode).first()
             if product is None:
-                reason = 'Product not found on target'
+                reason = 'Producto no encontrado en el destino'
             elif not names_match(item['name'], product.name):
-                reason = f'Name conflict: target has "{product.name}"'
+                reason = f'Conflicto de nombre: el destino tiene "{product.name}"'
             else:
                 status = 'transferred'
 
@@ -414,10 +414,10 @@ def apply_incoming_transfer(payload):
 def _post_peer(path, payload, base_url=None, timeout_override=None):
     base = (base_url or getattr(settings, 'PEER_TRANSFER_URL', '') or '').rstrip('/')
     if not base:
-        raise TransferError('PEER_TRANSFER_URL is not configured for this instance')
+        raise TransferError('PEER_TRANSFER_URL no está configurado para esta instancia')
     token = getattr(settings, 'TRANSFER_API_TOKEN', '') or ''
     if not token:
-        raise TransferError('TRANSFER_API_TOKEN is not configured for this instance')
+        raise TransferError('TRANSFER_API_TOKEN no está configurado para esta instancia')
     timeout = timeout_override or int(getattr(settings, 'TRANSFER_HTTP_TIMEOUT', 30) or 30)
     body = json.dumps(payload).encode('utf-8')
     request = urllib.request.Request(
@@ -441,11 +441,11 @@ def _post_peer(path, payload, base_url=None, timeout_override=None):
             detail = parsed.get('error') or raw
         except Exception:
             detail = str(exc)
-        raise TransferError(f'Peer returned HTTP {exc.code}: {detail}')
+        raise TransferError(f'La instancia remota respondió HTTP {exc.code}: {detail}')
     except urllib.error.URLError as exc:
-        raise TransferError(f'Could not reach peer instance: {exc.reason}')
+        raise TransferError(f'No se pudo conectar con la instancia remota: {exc.reason}')
     except Exception as exc:
-        raise TransferError(f'Could not reach peer instance: {exc}')
+        raise TransferError(f'No se pudo conectar con la instancia remota: {exc}')
 
 
 def fetch_peer_profile(base_url=None, store_id=None):
@@ -453,11 +453,11 @@ def fetch_peer_profile(base_url=None, store_id=None):
     if base_url is None:
         entry = get_peer_entry(store_id)
         if entry is None:
-            raise TransferError('Peer instance is not configured')
+            raise TransferError('La instancia remota no está configurada')
         base_url = entry['base_url']
     response = _post_peer('/im/api/transfer/info/', {}, base_url=base_url, timeout_override=4)
     if not response.get('success'):
-        raise TransferError(response.get('error') or 'Peer info failed')
+        raise TransferError(response.get('error') or 'No se pudo obtener la información de la instancia remota')
     return sanitize_profile(
         response.get('profile'),
         response.get('instance_id') or '',
@@ -508,20 +508,20 @@ def list_store_options():
 def _resolve_target_entry(target_instance_id=None, target_base_url=None):
     local_id, _ = instance_identity()
     if target_instance_id and target_instance_id == local_id:
-        raise TransferError('Source and target instances must be different')
+        raise TransferError('Las instancias de origen y destino deben ser diferentes')
     if target_instance_id:
         entry = get_peer_entry(target_instance_id)
         if entry is None:
-            raise TransferError(f'Target instance "{target_instance_id}" is not configured')
+            raise TransferError(f'La instancia destino "{target_instance_id}" no está configurada')
         base_url = (target_base_url or entry['base_url'] or '').rstrip('/')
         if not base_url:
-            raise TransferError(f'Target instance "{target_instance_id}" has no base URL')
+            raise TransferError(f'La instancia destino "{target_instance_id}" no tiene URL base')
         return target_instance_id, base_url
     if target_base_url:
         return '', target_base_url.rstrip('/')
     entry = get_peer_entry(None)
     if entry is None:
-        raise TransferError('PEER_TRANSFER_URL is not configured for this instance')
+        raise TransferError('PEER_TRANSFER_URL no está configurado para esta instancia')
     return entry['store_id'], entry['base_url']
 
 
@@ -533,24 +533,24 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
     from crm.models import Sale, saleItem
 
     if not item_data_list:
-        raise TransferError('No items in cart')
+        raise TransferError('No hay productos en el carrito')
 
     resolved = []
     for raw in item_data_list:
         product = Product.objects.get(id=raw['product_id'])
         quantity = int(raw.get('quantity') or 0)
         if quantity <= 0:
-            raise ValueError(f'Invalid quantity for {product.compose_name}')
+            raise ValueError(f'Cantidad inválida para {product.compose_name}')
         available = product.stock_ready_to_sale
         if available < quantity:
-            raise ValueError(f'Insufficient stock for {product.compose_name}')
+            raise ValueError(f'Existencias insuficientes para {product.compose_name}')
         resolved.append((product, quantity))
 
     local_profile = store_profile_dict()
     source_instance, source_name = local_profile['id'], local_profile['name']
     target_id, target_base = _resolve_target_entry(target_instance_id, target_base_url)
     if target_id and target_id == source_instance:
-        raise TransferError('Source and target instances must be different')
+        raise TransferError('Las instancias de origen y destino deben ser diferentes')
     transfer_uuid = uuid.uuid4()
     payload_items = [{
         'barcode': product.barcode,
@@ -570,7 +570,7 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
 
     preflight = _post_peer('/im/api/transfer/preflight/', payload, base_url=target_base)
     if not preflight.get('success'):
-        raise TransferError(preflight.get('error') or 'Peer preflight failed')
+        raise TransferError(preflight.get('error') or 'Falló la verificación previa en la instancia remota')
     preview_profile = sanitize_profile(
         preflight.get('profile'),
         preflight.get('instance_id') or target_id or '',
@@ -578,17 +578,17 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
     )
     if target_id and preview_profile['id'] and preview_profile['id'] != target_id:
         raise TransferError(
-            f'Target mismatch: selected "{target_id}" but remote reports "{preview_profile["id"]}"'
+            f'Destino no coincide: se eligió "{target_id}" pero la instancia remota reporta "{preview_profile["id"]}"'
         )
 
     received = _post_peer('/im/api/transfer/receive/', payload, base_url=target_base)
     if not received.get('success'):
-        raise TransferError(received.get('error') or 'Peer transfer failed')
+        raise TransferError(received.get('error') or 'Falló la transferencia en la instancia remota')
 
     report = received.get('report') or {}
     report_lines = report.get('lines') or []
     if len(report_lines) != len(resolved):
-        raise TransferError('Peer returned an unexpected transfer report')
+        raise TransferError('La instancia remota devolvió un reporte de transferencia inesperado')
     target_profile = sanitize_profile(
         received.get('profile') or report.get('target_profile') or preview_profile,
         received.get('instance_id') or preview_profile['id'] or 'peer',
@@ -608,7 +608,7 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
             'quantity': quantity,
             'cost': float(product.costo or 0),
             'status': status,
-            'reason': line.get('reason') or ('' if status == 'transferred' else 'Rejected by target'),
+            'reason': line.get('reason') or ('' if status == 'transferred' else 'Rechazado por el destino'),
             'line_total': float(line.get('line_total') or 0),
         }
         line_results.append(line_result)
@@ -704,7 +704,7 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
         'transfer_order_id': order.id,
         'transfer_report': final_report,
         'total': float(sale.total_amount) if sale else 0.0,
-        'message': f'Transferencia completada: {len(transferred)} linea(s)',
+        'message': f'Transferencia completada: {len(transferred)} línea(s)',
     }
 
 
@@ -810,13 +810,13 @@ def catalog_product_by_barcode(barcode):
 def apply_initiated_transfer(payload):
     """API handler: another instance asked this instance (source) to transfer to a target."""
     if not isinstance(payload, dict):
-        raise TransferError('Invalid payload')
+        raise TransferError('Datos inválidos')
     target_id = str(payload.get('target_instance') or '').strip()
     if not target_id:
-        raise TransferError('target_instance is required')
+        raise TransferError('target_instance es obligatorio')
     items = payload.get('items')
     if not isinstance(items, list) or not items:
-        raise TransferError('No items in cart')
+        raise TransferError('No hay productos en el carrito')
     from crm.models import Client
     client, _ = Client.objects.get_or_create(
         name='mostrador',
@@ -836,7 +836,7 @@ def peer_post(store_id, path, payload):
     """POST to a configured peer instance by store ID."""
     entry = get_peer_entry(store_id)
     if entry is None:
-        raise TransferError(f'Instance "{store_id}" is not configured')
+        raise TransferError(f'La instancia "{store_id}" no está configurada')
     return _post_peer(path, payload, base_url=entry['base_url'])
 
 
@@ -844,7 +844,7 @@ def initiate_remote_transfer(source_id, target_id, items, actor=None):
     """Call the source instance and ask it to run an outgoing transfer to target_id."""
     entry = get_peer_entry(source_id)
     if entry is None:
-        raise TransferError(f'Source instance "{source_id}" is not configured')
+        raise TransferError(f'La instancia de origen "{source_id}" no está configurada')
     payload = {
         'target_instance': target_id,
         'created_by': str(actor) if actor is not None else '',
@@ -855,5 +855,5 @@ def initiate_remote_transfer(source_id, target_id, items, actor=None):
     }
     response = _post_peer('/im/api/transfer/initiate/', payload, base_url=entry['base_url'])
     if not response.get('success'):
-        raise TransferError(response.get('error') or 'Source transfer failed')
+        raise TransferError(response.get('error') or 'Falló la transferencia en la instancia de origen')
     return response

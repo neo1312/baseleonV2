@@ -50,7 +50,7 @@ def despiece_list(request):
         'q': q,
         'date_from': date_from,
         'date_to': date_to,
-        'title': 'Despiece de Productos',
+        'title': 'Despiece de productos',
         'entity': 'Despiece',
     }
     return render(request, 'product/despiece_list.html', data)
@@ -95,7 +95,7 @@ def despiece_process(request, pk):
     )
 
     if request.method != 'POST':
-        return JsonResponse({'error': 'POST required'}, status=405)
+        return JsonResponse({'error': 'Se requiere POST'}, status=405)
 
     try:
         source_qty = Decimal(str(request.POST.get('source_quantity', 0)))
@@ -108,7 +108,7 @@ def despiece_process(request, pk):
     available = config.source_product.stock_ready_to_sale
     if source_qty > available:
         return JsonResponse({
-            'error': f'Stock insuficiente. Disponible: {available} unidad(es) de {config.source_product.compose_name}'
+            'error': f'Existencias insuficientes. Disponible: {available} unidad(es) de {config.source_product.compose_name}'
         }, status=400)
 
     # 1. Retire source InventoryUnits (FIFO)
@@ -292,7 +292,7 @@ def despiece_create(request):
     'Despiece' provider with cost calculated from the source.
     """
     if request.method != 'POST':
-        return JsonResponse({'error': 'POST required'}, status=405)
+        return JsonResponse({'error': 'Se requiere POST'}, status=405)
 
     try:
         source_product_id = int(request.POST.get('source_product_id', 0))
@@ -420,7 +420,7 @@ def despiece_delete(request, pk):
     auto-created destination product (and its stock) is kept.
     """
     if request.method != 'POST':
-        return JsonResponse({'error': 'POST required'}, status=405)
+        return JsonResponse({'error': 'Se requiere POST'}, status=405)
 
     config = get_object_or_404(
         DespieceConfig.objects.select_related('source_product'),
@@ -447,7 +447,7 @@ def despiece_revert(request):
     from scm.models import PurchaseOrder
 
     if request.method != 'POST':
-        return JsonResponse({'error': 'POST required'}, status=405)
+        return JsonResponse({'error': 'Se requiere POST'}, status=405)
 
     try:
         config_id = int(request.POST.get('config_id', 0))

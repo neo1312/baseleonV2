@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es-MX">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="x-ua-compatible" content="ie=edge">
-    <title>FL|Manual Purchase Order</title>
+    <title>FL|Orden de compra manual</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
     <style>
         body { padding: 20px; }
@@ -29,9 +29,9 @@
                     
                     <!-- Provider Selection -->
                     <div class="form-group mb-3">
-                        <label for="provider_id"><strong>Select Provider:</strong></label>
+                        <label for="provider_id"><strong>Elige un proveedor:</strong></label>
                         <select class="form-control" id="provider_id" required>
-                            <option value="">Choose a provider...</option>
+                            <option value="">Elige un proveedor...</option>
                             {% for provider in providers %}
                             <option value="{{ provider.id }}">{{ provider.name }}</option>
                             {% endfor %}
@@ -41,23 +41,23 @@
                     <!-- Items Table -->
                     <div class="card mt-4">
                         <div class="card-header">
-                            <h5>Order Items</h5>
+                            <h5>Productos de la orden</h5>
                         </div>
                         <div class="card-body">
                             <div class="row mb-3">
                                 <div class="col-md-8">
-                                    <label for="pv1_input"><strong>Enter PV1:</strong></label>
-                                    <input type="text" class="form-control" id="pv1_input" placeholder="Scan or type PV1...">
+                                    <label for="pv1_input"><strong>Escribe el PV1:</strong></label>
+                                    <input type="text" class="form-control" id="pv1_input" placeholder="Escanea o escribe el PV1...">
                                 </div>
                                 <div class="col-md-4">
-                                    <label for="quantity_input"><strong>Quantity:</strong></label>
-                                    <input type="number" class="form-control" id="quantity_input" placeholder="Qty" min="1" value="1">
+                                    <label for="quantity_input"><strong>Cantidad:</strong></label>
+                                    <input type="number" class="form-control" id="quantity_input" placeholder="Cant." min="1" value="1">
                                 </div>
                             </div>
 
                             <!-- Add Item Button -->
                             <button type="button" class="btn btn-primary mb-3" id="add_item_btn">
-                                <i class="fas fa-plus"></i> Add Item
+                                <i class="fas fa-plus"></i> Agregar producto
                             </button>
 
                             <!-- Items List -->
@@ -66,12 +66,12 @@
                                 <thead class="table-dark">
                                     <tr>
                                         <th>SKU</th>
-                                        <th>Qty</th>
-                                        <th>Description</th>
-                                        <th>Cost/U</th>
+                                        <th>Cant.</th>
+                                        <th>Descripción</th>
+                                        <th>Costo unit.</th>
                                         <th>IVA</th>
                                         <th>Total</th>
-                                        <th>Action</th>
+                                        <th>Acción</th>
                                     </tr>
                                 </thead>
                                 <tbody id="items_tbody">
@@ -85,13 +85,13 @@
                                 <div class="col-md-6 offset-md-6">
                                     <div class="card bg-light">
                                         <div class="card-body">
-                                            <h5>Order Summary</h5>
+                                            <h5>Resumen de la orden</h5>
                                             <div class="d-flex justify-content-between mb-2">
-                                                <span>Total Items:</span>
+                                                <span>Total de productos:</span>
                                                 <strong id="total_items">0</strong>
                                             </div>
                                             <div class="d-flex justify-content-between">
-                                                <span>Total Cost:</span>
+                                                <span>Costo total:</span>
                                                 <strong id="total_cost">$0.00</strong>
                                             </div>
                                         </div>
@@ -113,9 +113,9 @@
                     <!-- Action Buttons -->
                     <div class="mt-4">
                         <button type="button" class="btn btn-success btn-lg" id="submit_btn">
-                            <i class="fas fa-check"></i> Create Order
+                            <i class="fas fa-check"></i> Crear orden
                         </button>
-                        <a href="/" class="btn btn-secondary btn-lg">Cancel</a>
+                        <a href="/" class="btn btn-secondary btn-lg">Cancelar</a>
                     </div>
                 </div>
             </div>
@@ -157,17 +157,17 @@ function addItem() {
     const quantity = parseInt(document.getElementById('quantity_input').value) || 1;
 
     if (!provider_id) {
-        alert('❌ Please select a provider');
+        alert('❌ Elige un proveedor');
         return;
     }
 
     if (!pv1) {
-        alert('❌ Please enter a PV1');
+        alert('❌ Escribe un PV1');
         return;
     }
 
     if (quantity < 1) {
-        alert('❌ Quantity must be at least 1');
+        alert('❌ La cantidad debe ser al menos 1');
         return;
     }
 
@@ -175,7 +175,7 @@ function addItem() {
     const btn = document.getElementById('add_item_btn');
     const originalText = btn.innerHTML;
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Validating PV1...';
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Validando PV1...';
 
     console.log(`Attempting to lookup: PV1=${pv1}, Provider=${provider_id}`);
 
@@ -192,7 +192,7 @@ function addItem() {
             btn.innerHTML = originalText;
             
             if (data.error) {
-                alert(`❌ PV1 Not Found!\n\nError: ${data.error}\n\nPlease verify:\n• PV1 code is correct\n• Provider has this product`);
+                alert(`❌ ¡No se encontró el PV1!\n\nError: ${data.error}\n\nVerifica:\n• Que el código PV1 sea correcto\n• Que el proveedor tenga este producto`);
                 return;
             }
 
@@ -203,7 +203,7 @@ function addItem() {
                 // Update existing item quantity
                 items[existingIndex].quantity += quantity;
                 console.log(`✓ Updated existing item: ${data.product_name}, new quantity: ${items[existingIndex].quantity}`);
-                alert(`✓ Updated: ${data.product_name}\n\nNew Quantity: ${items[existingIndex].quantity}`);
+                alert(`✓ Actualizado: ${data.product_name}\n\nNueva cantidad: ${items[existingIndex].quantity}`);
             } else {
                 // Add new item
                 items.push({
@@ -214,7 +214,7 @@ function addItem() {
                     quantity: quantity,
                 });
                 console.log(`✓ Added new item: ${data.product_name}`);
-                alert(`✓ Item added: ${data.product_name} (Qty: ${quantity})`);
+                alert(`✓ Producto agregado: ${data.product_name} (Cant.: ${quantity})`);
             }
 
             // Clear inputs
@@ -229,7 +229,7 @@ function addItem() {
             console.error('Fetch error:', error);
             btn.disabled = false;
             btn.innerHTML = originalText;
-            alert(`❌ Connection Error!\n\nUnable to validate PV1.\n\nError: ${error}\n\nPlease check:\n• Your internet connection\n• The PV1 code`);
+            alert(`❌ ¡Error de conexión!\n\nNo se pudo validar el PV1.\n\nError: ${error}\n\nRevisa:\n• Tu conexión a internet\n• El código PV1`);
         });
 }
 
@@ -259,11 +259,11 @@ function renderItems() {
             <td>${item.pv1}</td>
             <td>
                 <div style="display: flex; gap: 5px; align-items: center; width: fit-content;">
-                    <button type="button" class="btn btn-sm btn-danger" onclick="decrementItem(${index})" title="Decrease">−</button>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="decrementItem(${index})" title="Disminuir">−</button>
                     <input type="number" class="form-control form-control-sm text-center" 
                            value="${item.quantity}" min="1" 
                            style="width: 60px; font-weight: bold;" readonly>
-                    <button type="button" class="btn btn-sm btn-success" onclick="incrementItem(${index})" title="Increase">+</button>
+                    <button type="button" class="btn btn-sm btn-success" onclick="incrementItem(${index})" title="Aumentar">+</button>
                 </div>
             </td>
             <td>${item.product_name}</td>
@@ -304,7 +304,7 @@ function decrementItem(index) {
 function removeItem(index) {
     if (index >= 0 && index < items.length) {
         const item = items[index];
-        if (confirm(`Remove "${item.product_name}" from order?`)) {
+        if (confirm(`¿Quitar "${item.product_name}" de la orden?`)) {
             items.splice(index, 1);
             console.log(`Removed: ${item.product_name}`);
             renderItems();
@@ -317,23 +317,23 @@ document.getElementById('submit_btn').addEventListener('click', function() {
     const provider_id = document.getElementById('provider_id').value;
 
     if (!provider_id) {
-        alert('❌ Please select a provider');
+        alert('❌ Elige un proveedor');
         return;
     }
 
     if (items.length === 0) {
-        alert('❌ Please add at least one item to the order');
+        alert('❌ Agrega al menos un producto a la orden');
         return;
     }
 
-    if (!confirm(`✓ Create order with ${items.length} item(s)?\n\nTotal: $${calculateTotal().toFixed(2)}`)) {
+    if (!confirm(`✓ ¿Crear la orden con ${items.length} producto(s)?\n\nTotal: $${calculateTotal().toFixed(2)}`)) {
         return;
     }
 
     // Disable button and show loading
     const btn = this;
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating Order...';
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creando orden...';
 
     // Submit form
     const formData = new FormData();
@@ -351,18 +351,18 @@ document.getElementById('submit_btn').addEventListener('click', function() {
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            alert(`✓ SUCCESS!\n\n${data.message}\n\nPO Number: ${data.po_number}`);
+            alert(`✓ ¡Listo!\n\n${data.message}\n\nNúmero de orden: ${data.po_number}`);
             window.location.href = `/po/placed/`;
         } else {
-            alert(`❌ Error Creating Order\n\n${data.error}`);
+            alert(`❌ Error al crear la orden\n\n${data.error}`);
             btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-check"></i> Create Order';
+            btn.innerHTML = '<i class="fas fa-check"></i> Crear orden';
         }
     })
     .catch(error => {
-        alert(`❌ Connection Error!\n\nUnable to create order.\n\nError: ${error}`);
+        alert(`❌ ¡Error de conexión!\n\nNo se pudo crear la orden.\n\nError: ${error}`);
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-check"></i> Create Order';
+        btn.innerHTML = '<i class="fas fa-check"></i> Crear orden';
     });
 });
 

@@ -41,19 +41,19 @@ def import_products_csv_view(request):
                 except Exception as e:
                     errors += 1
                     if not skip_errors:
-                        messages.error(request, f"Row {row_num}: {str(e)}")
+                        messages.error(request, f"Fila {row_num}: {str(e)}")
                         return redirect('im:import_products_csv')
             
             messages.success(
                 request,
-                f"Import complete! Created: {created} | Updated: {updated} | Errors: {errors}"
+                f"¡Importación terminada! Creados: {created} | Actualizados: {updated} | Errores: {errors}"
             )
             request.session.pop('csv_preview_data', None)
             request.session.pop('csv_skip_errors', None)
             return redirect('im:import_products_csv')
             
         except Exception as e:
-            messages.error(request, f"Error during import: {str(e)}")
+            messages.error(request, f"Error durante la importación: {str(e)}")
             return redirect('im:import_products_csv')
     
     elif request.method == 'POST' and 'csv_file' in request.FILES:
@@ -68,12 +68,12 @@ def import_products_csv_view(request):
                 csv_reader = csv.DictReader(StringIO(decoded_file))
                 
                 if not csv_reader.fieldnames:
-                    messages.error(request, "CSV file is empty or invalid")
+                    messages.error(request, "El archivo CSV está vacío o no es válido")
                     return redirect('im:import_products_csv')
                 
                 rows = list(csv_reader)
                 if not rows:
-                    messages.error(request, "CSV file has no data rows")
+                    messages.error(request, "El archivo CSV no tiene filas de datos")
                     return redirect('im:import_products_csv')
                 
                 request.session['csv_preview_data'] = {'rows': rows}
@@ -89,7 +89,7 @@ def import_products_csv_view(request):
                 return render(request, TEMPLATE, context)
                 
             except Exception as e:
-                messages.error(request, f"Error reading file: {str(e)}")
+                messages.error(request, f"Error al leer el archivo: {str(e)}")
     else:
         form = ProductCSVUploadForm()
     

@@ -148,7 +148,7 @@ def counter_view(request):
     else:
         random_product = None
     data={
-            "message":"hello from FDajnago",
+            "message":"Hola desde Django",
             "status":"success",
             "id":product_id,
             "name":product_name,
@@ -171,8 +171,8 @@ def update_stock(request):
     This endpoint no longer works as Product.stock field has been removed.
     """
     return JsonResponse({
-        'error': 'DEPRECATED: Use InventoryUnit model instead',
-        'message': 'Product.stock field removed. Stock is tracked via InventoryUnit (status=ready_to_sale)',
+        'error': 'OBSOLETO: Usa el modelo InventoryUnit en su lugar',
+        'message': 'El campo Product.stock se eliminó. Las existencias se rastrean con InventoryUnit (status=ready_to_sale)',
     }, status=400)
 
 

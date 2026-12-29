@@ -11,7 +11,7 @@ from crm.decorators import role_required
 @require_http_methods(["GET", "POST"])
 @role_required('Admin', 'Manager', 'Buyer')
 def group_create(request):
-    context = {'title': 'Create Group'}
+    context = {'title': 'Crear grupo'}
 
     if request.method == 'POST':
         name = request.POST.get('name', '').strip()
@@ -29,32 +29,32 @@ def group_create(request):
         errors = []
 
         if not name:
-            errors.append('Group name is required.')
+            errors.append('El nombre del grupo es obligatorio.')
 
         if not stockMin:
-            errors.append('Min stock is required.')
+            errors.append('Las existencias mínimas son obligatorias.')
         if not stockMax:
-            errors.append('Max stock is required.')
+            errors.append('Las existencias máximas son obligatorias.')
 
         stockMinVal = 0
         stockMaxVal = 0
         try:
             stockMinVal = int(stockMin) if stockMin else 0
         except ValueError:
-            errors.append('Min stock must be a valid number.')
+            errors.append('Las existencias mínimas deben ser un número válido.')
 
         try:
             stockMaxVal = int(stockMax) if stockMax else 0
         except ValueError:
-            errors.append('Max stock must be a valid number.')
+            errors.append('Las existencias máximas deben ser un número válido.')
 
         if stockMinVal < 0:
-            errors.append('Min stock cannot be negative.')
+            errors.append('Las existencias mínimas no pueden ser negativas.')
         if stockMaxVal < 0:
-            errors.append('Max stock cannot be negative.')
+            errors.append('Las existencias máximas no pueden ser negativas.')
 
         if stockMinVal and stockMaxVal and stockMinVal > stockMaxVal:
-            errors.append('Min stock cannot be greater than max stock.')
+            errors.append('Las existencias mínimas no pueden ser mayores que las máximas.')
 
         product_ids = []
         if product_ids_raw:
@@ -64,7 +64,7 @@ def group_create(request):
                     product_ids.append(int(pid))
 
         if len(product_ids) < 2:
-            errors.append(f'A group must have at least 2 products (selected: {len(product_ids)}).')
+            errors.append(f'Un grupo debe tener al menos 2 productos (seleccionados: {len(product_ids)}).')
 
         if errors:
             for err in errors:
@@ -77,7 +77,7 @@ def group_create(request):
             stockMax=stockMaxVal,
         )
         Product.objects.filter(id__in=product_ids).update(group=group)
-        messages.success(request, f'Group "{group.name}" created with {len(product_ids)} products.')
+        messages.success(request, f'Grupo "{group.name}" creado con {len(product_ids)} productos.')
         return redirect('im:groupEdit', pk=group.id)
 
     return render(request, 'group/create.html', context)
@@ -91,7 +91,7 @@ def group_list(request):
     ).order_by('name')
 
     context = {
-        'title': 'Product Groups',
+        'title': 'Grupos de productos',
         'groups': groups,
     }
     return render(request, 'group/list.html', context)
@@ -109,18 +109,18 @@ def group_edit(request, pk):
         stockMax = request.POST.get('stockMax', 0)
 
         if not name:
-            messages.error(request, 'Group name is required.')
+            messages.error(request, 'El nombre del grupo es obligatorio.')
         else:
             group.name = name
             group.stockMin = int(stockMin) if stockMin else 0
             group.stockMax = int(stockMax) if stockMax else 0
             group.save()
-            messages.success(request, f'Group "{group.name}" updated.')
+            messages.success(request, f'Grupo "{group.name}" actualizado.')
 
         return redirect('im:groupEdit', pk=pk)
 
     context = {
-        'title': f'Edit Group: {group.name}',
+        'title': f'Editar grupo: {group.name}',
         'group': group,
         'products': products,
     }
@@ -137,7 +137,7 @@ def group_delete(request, pk):
 
     group_name = group.name
     group.delete()
-    messages.success(request, f'Group "{group_name}" deleted.')
+    messages.success(request, f'Grupo "{group_name}" eliminado.')
     return redirect('im:groupList')
 
 
@@ -193,7 +193,7 @@ def group_add_product(request, pk):
     product_ids_raw = request.POST.get('product_ids', '').strip()
 
     if not product_ids_raw:
-        messages.error(request, 'No product specified.')
+        messages.error(request, 'No se especificó ningún producto.')
         return redirect('im:groupEdit', pk=pk)
 
     product_ids = []
@@ -203,11 +203,11 @@ def group_add_product(request, pk):
             product_ids.append(int(pid))
 
     if not product_ids:
-        messages.error(request, 'No valid product IDs.')
+        messages.error(request, 'No hay IDs de producto válidos.')
         return redirect('im:groupEdit', pk=pk)
 
     count = Product.objects.filter(id__in=product_ids).update(group=group)
-    messages.success(request, f'{count} product(s) added to group "{group.name}".')
+    messages.success(request, f'{count} producto(s) agregados al grupo "{group.name}".')
     return redirect('im:groupEdit', pk=pk)
 
 
@@ -218,15 +218,15 @@ def group_remove_product(request, pk, product_id):
     product = get_object_or_404(Product, id=product_id)
 
     if product.group_id != group.id:
-        messages.error(request, 'This product is not in this group.')
+        messages.error(request, 'Este producto no está en este grupo.')
         return redirect('im:groupEdit', pk=pk)
 
     if group.products.count() <= 2:
-        messages.error(request, f'Cannot remove: a group must have at least 2 products (currently {group.products.count()}).')
+        messages.error(request, f'No se puede quitar: un grupo debe tener al menos 2 productos (actualmente tiene {group.products.count()}).')
         return redirect('im:groupEdit', pk=pk)
 
     product.group = None
     product.save()
 
-    messages.success(request, f'"{product.compose_name}" removed from group "{group.name}".')
+    messages.success(request, f'"{product.compose_name}" se quitó del grupo "{group.name}".')
     return redirect('im:groupEdit', pk=pk)

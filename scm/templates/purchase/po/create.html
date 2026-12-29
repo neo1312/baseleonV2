@@ -11,9 +11,9 @@
                 <div class="card-body">
                     <form method="get" id="poForm">
                         <div class="form-group mb-3">
-                            <label for="provider_id">Select Provider:</label>
+                            <label for="provider_id">Elige un proveedor:</label>
                             <select class="form-control" id="provider_id" name="provider_id" required>
-                                <option value="">Choose a provider...</option>
+                                <option value="">Elige un proveedor...</option>
                                 {% for provider in providers %}
                                 <option value="{{ provider.id }}">{{ provider.name }}</option>
                                 {% endfor %}
@@ -21,29 +21,29 @@
                         </div>
 
                         <div class="form-group mb-3">
-                            <label for="method">Order Method:</label>
+                            <label for="method">Método de pedido:</label>
                             <div class="btn-group w-100" role="group">
                                 <input type="radio" class="btn-check" id="manual" name="method" value="manual" checked>
-                                <label class="btn btn-outline-primary" for="manual">Manual (Edit quantities)</label>
+                                <label class="btn btn-outline-primary" for="manual">Manual (edita cantidades)</label>
 
                                 <input type="radio" class="btn-check" id="auto" name="method" value="auto">
-                                <label class="btn btn-outline-primary" for="auto">Auto (From Forecast)</label>
+                                <label class="btn btn-outline-primary" for="auto">Automático (según pronóstico)</label>
                             </div>
                         </div>
 
                         <div class="alert alert-info mt-3">
-                            <strong>Manual:</strong> Enter quantities for each product<br>
-                            <strong>Auto:</strong> Uses demand forecast EOQ recommendations
+                            <strong>Manual:</strong> Escribe las cantidades de cada producto<br>
+                            <strong>Automático:</strong> Usa las recomendaciones EOQ del pronóstico de demanda
                         </div>
 
                         <div class="mt-4">
                             <button type="submit" class="btn btn-success btn-lg w-100">
-                                <i class="fas fa-arrow-right"></i> Continue
+                                <i class="fas fa-arrow-right"></i> Continuar
                             </button>
                             <a href="{% url 'scm:po_upload_csv' %}" class="btn btn-info w-100 mt-2">
-                                <i class="fas fa-upload"></i> Upload CSV Instead
+                                <i class="fas fa-upload"></i> Subir CSV en su lugar
                             </a>
-                            <a href="/" class="btn btn-secondary w-100 mt-2">Cancel</a>
+                            <a href="/" class="btn btn-secondary w-100 mt-2">Cancelar</a>
                         </div>
                     </form>
                 </div>
@@ -59,7 +59,7 @@ document.getElementById('poForm').onsubmit = function(e) {
     
     if (!provider_id) {
         e.preventDefault();
-        alert('Please select a provider');
+        alert('Elige un proveedor');
         return false;
     }
     

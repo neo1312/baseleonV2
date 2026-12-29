@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es-MX">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,29 +15,29 @@
         <!-- TOP BAR -->
         <div class="pos-top-bar">
             <div class="pos-header-info">
-                <h1>FERRETERÍA LEÓN - POS</h1>
+                <h1>FERRETERÍA LEÓN · Punto de venta</h1>
                 <div class="sale-info">
-                    <span id="sale-type-display">Sale: -</span>
-                    <span id="client-display">Client: -</span>
+                    <span id="sale-type-display">Venta: -</span>
+                    <span id="client-display">Cliente: -</span>
                 </div>
             </div>
-            <span id="conn-status" class="conn-status conn-online" title="Connection status">● Online</span>
+            <span id="conn-status" class="conn-status conn-online" title="Estado de conexión">● En línea</span>
             <div class="mode-toggle">
                 <button class="mode-btn active" data-mode="sale">Venta</button>
                 <button class="mode-btn" data-mode="devolucion">Devolución</button>
                 <button class="mode-btn" data-mode="cotizacion">Cotización</button>
             </div>
-            <button class="btn-config" onclick="openSettings()" title="Start New Sale">📝 NUEVA VENTA</button>
-            <button class="btn-config" onclick="openDisplayLink()" title="Customer Display Link" style="margin-left:8px;">🖥️ Pantalla</button>
-            <button id="toggleMayoreoBtn" class="btn-config" title="Show/hide wholesale price" style="margin-left:8px;">💰 Mayoreo</button>
+            <button class="btn-config" onclick="openSettings()" title="Iniciar nueva venta">📝 NUEVA VENTA</button>
+            <button class="btn-config" onclick="openDisplayLink()" title="Enlace para la pantalla del cliente" style="margin-left:8px;">🖥️ Pantalla</button>
+            <button id="toggleMayoreoBtn" class="btn-config" title="Mostrar u ocultar precio de mayoreo" style="margin-left:8px;">💰 Mayoreo</button>
         </div>
 
         <!-- SEARCH BAR -->
         <div class="pos-search-bar">
             <div style="display:flex;align-items:center;gap:10px;">
-                <input type="text" id="search-input" placeholder="Search by product name or barcode..." autofocus style="flex:1;">
+                <input type="text" id="search-input" placeholder="Busca por nombre del producto o código de barras..." autofocus style="flex:1;">
             </div>
-            <span class="search-hint">Type to search • Enter to add • ESC clears cart</span>
+            <span class="search-hint">Escribe para buscar • Intro para agregar • ESC vacía el carrito</span>
         </div>
 
         <!-- MAIN LAYOUT: Products (Left) + Cart (Right) -->
@@ -47,12 +47,12 @@
                     <table class="products-table" id="products-table">
                         <thead>
                             <tr>
-                                <th>Barcode</th>
-                                <th>Product</th>
-                                <th>Stock</th>
-                                <th>Regular</th>
+                                <th>Código de barras</th>
+                                <th>Producto</th>
+                                <th>Existencias</th>
+                                <th>Precio normal</th>
                                 <th class="col-mayoreo">Mayoreo</th>
-                                <th>Action</th>
+                                <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="products-tbody">
@@ -60,7 +60,7 @@
                             <tr data-product-id="{{ product.id }}" data-price-granel="{{ product.price_granel }}" data-minimo="{{ product.minimo }}" data-despiece-config-id="{{ product.despiece_config_id }}" data-despiece-source-name="{{ product.despiece_source_name|escapejs }}" data-despiece-source-stock="{{ product.despiece_source_stock }}" data-despiece-units-per="{{ product.despiece_units_per }}" class="{% if product.Granel_Item %}row-granel{% endif %}{% if product.stock == 0 and product.despiece_config_id %} zero-despiece{% endif %}">
                                 <td class="barcode">{{ product.barcode }}</td>
                                 <td class="name">{{ product.compose_name }}{% if product.Granel_Item %} <span class="badge-granel">GRANEL</span>{% endif %}</td>
-                                <td class="stock">{% if product.stock > 0 %}{{ product.stock }}{% else %}{% if product.despiece_config_id and product.despiece_source_stock > 0 %}0 · src: {{ product.despiece_source_stock }}{% else %}0{% endif %}{% endif %}</td>
+                                <td class="stock">{% if product.stock > 0 %}{{ product.stock }}{% else %}{% if product.despiece_config_id and product.despiece_source_stock > 0 %}0 · origen: {{ product.despiece_source_stock }}{% else %}0{% endif %}{% endif %}</td>
                                 <td class="price-regular">${{ product.price|floatformat:2 }}</td>
                                 <td class="price-mayoreo col-mayoreo">${{ product.price_mayoreo|floatformat:2 }}</td>
                                 <td class="action">
@@ -77,17 +77,17 @@
             <!-- RIGHT: CART -->
             <div class="pos-cart-section">
                 <div class="cart-header">
-                    <h2>Cart</h2>
+                    <h2>Carrito</h2>
                     <span id="cart-count" class="cart-count">0</span>
                 </div>
                 
                 <div class="cart-items" id="cart-items">
-                    <div class="empty-cart">Empty</div>
+                    <div class="empty-cart">Carrito vacío</div>
                 </div>
 
                 <div class="cart-totals">
                     <div class="total-row">
-                        <span>Items:</span>
+                        <span>Artículos:</span>
                         <span id="total-items">0</span>
                     </div>
                     <div class="total-row">
@@ -101,7 +101,7 @@
                 </div>
 
                 <div class="cart-actions">
-                    <button class="btn-clear" onclick="clearCart()">Clear Cart</button>
+                    <button class="btn-clear" onclick="clearCart()">Vaciar carrito</button>
                     <button class="btn-checkout" id="pos-checkout-btn" onclick="proceedCheckout()">💳 COBRAR</button>
                 </div>
             </div>
@@ -112,27 +112,27 @@
     <div id="settings-modal" class="modal">
         <div class="modal-content">
             <span class="close" onclick="closeSettings()">&times;</span>
-            <h2>Sale Settings</h2>
+            <h2>Datos de la venta</h2>
             
             <div class="settings-group">
-                <label>Sale Type:</label>
+                <label>Tipo de venta:</label>
                 <select id="sale-type-select" class="form-control">
-                    <option value="menudeo">Menudeo (Retail)</option>
-                    <option value="mayoreo">Mayoreo (Wholesale)</option>
+                    <option value="menudeo">Menudeo</option>
+                    <option value="mayoreo">Mayoreo</option>
                 </select>
             </div>
 
             <div class="settings-group">
-                <label>Client:</label>
+                <label>Cliente:</label>
                 <select id="client-select" class="form-control">
-                    <option value="" data-wallet="0">-- General Client --</option>
+                    <option value="" data-wallet="0">-- Cliente general --</option>
                     {% for client in clients %}
                     <option value="{{ client.id }}" data-wallet="{{ client.monedero|default:0 }}">{{ client.name }}</option>
                     {% endfor %}
                 </select>
             </div>
 
-            <button class="btn-save" onclick="saveSettings()">Save Settings</button>
+            <button class="btn-save" onclick="saveSettings()">Guardar configuración</button>
         </div>
     </div>
 
@@ -140,19 +140,19 @@
     <div id="checkout-modal" class="modal">
         <div class="modal-content checkout-modal">
             <span class="close" onclick="closeCheckout()">&times;</span>
-            <h2 id="checkout-title">Complete Sale</h2>
+            <h2 id="checkout-title">Finalizar venta</h2>
             
             <div class="checkout-summary">
                 <div class="checkout-row">
-                    <span>Sale Type:</span>
+                    <span>Tipo de venta:</span>
                     <span id="checkout-tipo" class="font-bold">Menudeo</span>
                 </div>
                 <div class="checkout-row">
-                    <span>Client:</span>
-                    <span id="checkout-client" class="font-bold">General</span>
+                    <span>Cliente:</span>
+                    <span id="checkout-client" class="font-bold">Cliente general</span>
                 </div>
                 <div class="checkout-row">
-                    <span>Total Items:</span>
+                    <span>Total de artículos:</span>
                     <span id="checkout-items" class="font-bold">0</span>
                 </div>
                 <div class="checkout-row total-row">
@@ -162,21 +162,21 @@
             </div>
 
             <div class="checkout-group">
-                <label>Payment Method:</label>
+                <label>Método de pago:</label>
                 <div class="payment-options">
-                    <label><input type="radio" name="payment" value="cash" checked> Cash</label>
-                    <label><input type="radio" name="payment" value="card"> Card</label>
-                    <label><input type="radio" name="payment" value="check"> Check</label>
+                    <label><input type="radio" name="payment" value="cash" checked> Efectivo</label>
+                    <label><input type="radio" name="payment" value="card"> Tarjeta</label>
+                    <label><input type="radio" name="payment" value="check"> Cheque</label>
                 </div>
             </div>
 
             <div class="checkout-group">
-                <label>Notes (Optional):</label>
+                <label>Notas (opcional):</label>
                 <textarea id="notes" rows="3" class="form-control"></textarea>
             </div>
 
             <div class="checkout-actions">
-                <button class="btn-cancel" onclick="closeCheckout()">Cancel</button>
+                <button class="btn-cancel" onclick="closeCheckout()">Cancelar</button>
                 <button class="btn-confirm" id="checkout-confirm-btn" onclick="confirmCheckout()">💳 COBRAR</button>
             </div>
         </div>
@@ -268,7 +268,7 @@
         input.select();
         input.setSelectionRange(0, 99999);
         navigator.clipboard.writeText(input.value).catch(() => {});
-        alert('✅ Link copiado');
+        alert('✅ Enlace copiado');
     }
     </script>
     

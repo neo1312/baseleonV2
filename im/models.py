@@ -13,7 +13,7 @@ from django.core.validators import RegexValidator
 
 class Brand(models.Model):
     id=models.AutoField(primary_key=True)
-    name=models.CharField(max_length=100000,verbose_name='brand',unique=True)
+    name=models.CharField(max_length=100000,verbose_name='Marca',unique=True)
 
 #utility fields
     date_created = models.DateTimeField(blank=True, null=True)
@@ -29,14 +29,14 @@ class Brand(models.Model):
             super (Brand, self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name = 'brand'
-        verbose_name_plural = 'brands'
+        verbose_name = 'Marca'
+        verbose_name_plural = 'Marcas'
         ordering = [Lower('name')]
 
 class Category(models.Model):
     #Basic Fields
     id=models.CharField(primary_key=True,max_length=100)
-    name = models.CharField(max_length=150, verbose_name='name', unique=True)
+    name = models.CharField(max_length=150, verbose_name='Nombre', unique=True)
 
     #utility fields
     date_created = models.DateTimeField(blank=True, null=True)
@@ -52,14 +52,14 @@ class Category(models.Model):
             super (Category, self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name = 'Category'
-        verbose_name_plural = 'Categories'
+        verbose_name = 'Categoría'
+        verbose_name_plural = 'Categorías'
         ordering = ['name']
 
 class ProductGroup(models.Model):
-    name = models.CharField(max_length=200, verbose_name='Group Name')
-    stockMin = models.PositiveIntegerField(default=0, verbose_name='Min Stock (Group)')
-    stockMax = models.PositiveIntegerField(default=0, verbose_name='Max Stock (Group)')
+    name = models.CharField(max_length=200, verbose_name='Nombre del grupo')
+    stockMin = models.PositiveIntegerField(default=0, verbose_name='Existencias mínimas (grupo)')
+    stockMax = models.PositiveIntegerField(default=0, verbose_name='Existencias máximas (grupo)')
     active = models.BooleanField(default=True)
 
     date_created = models.DateTimeField(blank=True, null=True)
@@ -77,11 +77,11 @@ class ProductGroup(models.Model):
 
     def clean(self):
         if self.stockMin is not None and self.stockMax is not None and self.stockMin > self.stockMax:
-            raise ValidationError({'stockMin': 'Stock min cannot be greater than stock max.'})
+            raise ValidationError({'stockMin': 'Las existencias mínimas no pueden ser mayores que las máximas.'})
 
     class Meta:
-        verbose_name = 'Product Group'
-        verbose_name_plural = 'Product Groups'
+        verbose_name = 'Grupo de productos'
+        verbose_name_plural = 'Grupos de productos'
 
 class Product(models.Model):
 
@@ -96,38 +96,38 @@ class Product(models.Model):
             )
 
     id=models.AutoField(primary_key=True,verbose_name='id')
-    clave = models.CharField(max_length=100, verbose_name='Clave', null=True, blank=True, help_text='Unique identifier for the product. Defaults to the product ID.')
+    clave = models.CharField(max_length=100, verbose_name='Clave', null=True, blank=True, help_text='Identificador único del producto. Si se deja vacío, usa el ID del producto.')
     active=models.BooleanField(default=True)
     sat=models.BooleanField(default=False)
-    Granel_Item = models.BooleanField(default=False, verbose_name='Granel Item')
-    name=models.CharField(max_length=500,verbose_name='name')
-    barcode=models.CharField(max_length=500,verbose_name='barcode',unique=True)
-    stockMax=models.PositiveIntegerField(default=0,verbose_name='stockMaximo')
-    stockMin=models.PositiveIntegerField(default=0,verbose_name='stockMinimo')
+    Granel_Item = models.BooleanField(default=False, verbose_name='Producto a granel')
+    name=models.CharField(max_length=500,verbose_name='Nombre')
+    barcode=models.CharField(max_length=500,verbose_name='Código de barras',unique=True)
+    stockMax=models.PositiveIntegerField(default=0,verbose_name='Existencias máximas')
+    stockMin=models.PositiveIntegerField(default=0,verbose_name='Existencias mínimas')
     #image = models.ImageField(upload_to='product/%Y/%m/%d', null=True, blank=True)
-    margen= models.CharField(max_length=100, verbose_name='margen',default=0)
-    margenMayoreo= models.CharField(max_length=100, verbose_name='margenMayoreo',default=0.05)
+    margen= models.CharField(max_length=100, verbose_name='Margen',default=0)
+    margenMayoreo= models.CharField(max_length=100, verbose_name='Margen de mayoreo',default=0.05)
     costo= models.DecimalField(max_digits=14,default=0.000000,decimal_places=6)
-    granel= models.BooleanField(verbose_name='granel',default=False)
-    minimo= models.PositiveIntegerField(verbose_name='minimo',default=0)
-    margenGranel= models.CharField(max_length=100, verbose_name='margenGranel',default=0)
-    unidad= models.CharField(max_length=100, verbose_name='unidad',default="Pieza",choices=unidad_choices)
+    granel= models.BooleanField(verbose_name='Granel',default=False)
+    minimo= models.PositiveIntegerField(verbose_name='Mínimo',default=0)
+    margenGranel= models.CharField(max_length=100, verbose_name='Margen a granel',default=0)
+    unidad= models.CharField(max_length=100, verbose_name='Unidad',default="Pieza",choices=unidad_choices)
     
     # Manual pricing fields (nullable - None means use calculated price)
-    precio_manual = models.DecimalField(max_digits=14, default=None, decimal_places=2, null=True, blank=True, verbose_name='Precio Manual')
-    precio_mayoreo_manual = models.DecimalField(max_digits=14, default=None, decimal_places=2, null=True, blank=True, verbose_name='Precio Mayoreo Manual')
-    precio_granel_manual = models.DecimalField(max_digits=14, default=None, decimal_places=2, null=True, blank=True, verbose_name='Precio Granel Manual')
+    precio_manual = models.DecimalField(max_digits=14, default=None, decimal_places=2, null=True, blank=True, verbose_name='Precio manual')
+    precio_mayoreo_manual = models.DecimalField(max_digits=14, default=None, decimal_places=2, null=True, blank=True, verbose_name='Precio de mayoreo manual')
+    precio_granel_manual = models.DecimalField(max_digits=14, default=None, decimal_places=2, null=True, blank=True, verbose_name='Precio a granel manual')
     
     # IVA flag — marks products sold with IVA (16% added to price)
     tiene_iva = models.BooleanField(default=False, verbose_name='Producto con IVA')
 
     # Promotion flag — low margin alarm skips products on promotion
-    on_promotion = models.BooleanField(default=False, verbose_name='En Promoción/Oferta')
+    on_promotion = models.BooleanField(default=False, verbose_name='En promoción/oferta')
     
     # Pricing mode selectors (margin vs manual price)
-    pricing_mode = models.CharField(max_length=10, verbose_name='Modo Precio Regular', default='margin', choices=[('margin', 'Usar Margen'), ('price', 'Usar Precio Manual')])
-    mayoreo_pricing_mode = models.CharField(max_length=10, verbose_name='Modo Precio Mayoreo', default='margin', choices=[('margin', 'Usar Margen'), ('price', 'Usar Precio Manual')])
-    granel_pricing_mode = models.CharField(max_length=10, verbose_name='Modo Precio Granel', default='margin', choices=[('margin', 'Usar Margen'), ('price', 'Usar Precio Manual')])
+    pricing_mode = models.CharField(max_length=10, verbose_name='Modo de precio regular', default='margin', choices=[('margin', 'Usar Margen'), ('price', 'Usar Precio Manual')])
+    mayoreo_pricing_mode = models.CharField(max_length=10, verbose_name='Modo de precio de mayoreo', default='margin', choices=[('margin', 'Usar Margen'), ('price', 'Usar Precio Manual')])
+    granel_pricing_mode = models.CharField(max_length=10, verbose_name='Modo de precio a granel', default='margin', choices=[('margin', 'Usar Margen'), ('price', 'Usar Precio Manual')])
     
     #foreing Fields
     category = models.ForeignKey(Category, on_delete=models.SET_NULL,null=True)
@@ -208,16 +208,16 @@ class Product(models.Model):
     def clean(self):
         if self.stockMin is not None and self.stockMax is not None and self.stockMin > self.stockMax:
             raise ValidationError({
-                'stockMin': 'Stock min cannot be greater than stock max.',
-                'stockMax': 'Stock max must be greater than or equal to stock min.',
+                'stockMin': 'Las existencias mínimas no pueden ser mayores que las máximas.',
+                'stockMax': 'Las existencias máximas deben ser mayores o iguales que las mínimas.',
             })
         if self.category_id is None:
             category, _ = Category.objects.get_or_create(name='General')
             self.category = category
 
     class Meta:
-        verbose_name = 'Product'
-        verbose_name_plural = 'Products'
+        verbose_name = 'Producto'
+        verbose_name_plural = 'Productos'
         ordering = ['brand']
         #constraints = [ quitmnao seste constrain problematico
         #   models.UniqueConstraint(fields=['category', 'brand', 'name'], name='unique_product_full_name')
@@ -420,14 +420,14 @@ class Cost(models.Model):
             super (Cost, self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name = 'Cost'
-        verbose_name_plural = 'Costs'
+        verbose_name = 'Costo'
+        verbose_name_plural = 'Costos'
         ordering = ['id']
 
 
 class Margin(models.Model):
     id=models.AutoField(primary_key=True)
-    values=models.CharField(max_length=100000,verbose_name='margin')
+    values=models.CharField(max_length=100000,verbose_name='Margen')
     product=models.ForeignKey(Product, on_delete=models.CASCADE)
 
 #utility fields
@@ -444,40 +444,40 @@ class Margin(models.Model):
             super (Margin, self).save(*args,**kwargs)
 
     class Meta:
-        verbose_name = 'Margin'
-        verbose_name_plural = 'Margins'
+        verbose_name = 'Margen'
+        verbose_name_plural = 'Márgenes'
         ordering = ['id']
 
 
 class InventoryUnit(models.Model):
     STATUS_CHOICES = [
-        ('ordered', 'Ordered'),
-        ('send', 'Send'),
-        ('received', 'Received'),
-        ('ready_to_sale', 'Ready to Sale'),
-        ('sold', 'Sold'),
-        ('retired_stolen', 'Retired - Stolen'),
-        ('retired_damaged', 'Retired - Damaged'),
-        ('retired_warranty', 'Retired - Warranty Return'),
-        ('retired_miscounted', 'Retired - System Miscounted'),
-        ('retired_expired', 'Retired - Expired/Obsolete'),
-        ('retired_shrinkage', 'Retired - Unknown Shrinkage'),
-        ('retired_correction', 'Retired - Manual Correction'),
-        ('retired_converted', 'Retired - Despiece'),
-        ('retired_other', 'Retired - Other'),
+        ('ordered', 'Pedido'),
+        ('send', 'Enviado'),
+        ('received', 'Recibido'),
+        ('ready_to_sale', 'Listo para venta'),
+        ('sold', 'Vendido'),
+        ('retired_stolen', 'Retirado - Robado'),
+        ('retired_damaged', 'Retirado - Dañado'),
+        ('retired_warranty', 'Retirado - Devolución por garantía'),
+        ('retired_miscounted', 'Retirado - Error de conteo del sistema'),
+        ('retired_expired', 'Retirado - Caducado/Obsoleto'),
+        ('retired_shrinkage', 'Retirado - Merma desconocida'),
+        ('retired_correction', 'Retirado - Corrección manual'),
+        ('retired_converted', 'Retirado - Despiece'),
+        ('retired_other', 'Retirado - Otro'),
     ]
     
     ABC_CHOICES = [
-        ('A', 'A - High Value'),
-        ('B', 'B - Medium Value'),
-        ('C', 'C - Low Value'),
-        ('unclassified', 'Unclassified'),
+        ('A', 'A - Alto valor'),
+        ('B', 'B - Valor medio'),
+        ('C', 'C - Bajo valor'),
+        ('unclassified', 'Sin clasificar'),
     ]
     
     tracking_id = models.CharField(
         max_length=100,
         unique=True,
-        verbose_name='Tracking ID',
+        verbose_name='ID de rastreo',
         db_index=True
     )
     product = models.ForeignKey(
@@ -508,8 +508,8 @@ class InventoryUnit(models.Model):
         max_digits=14,
         decimal_places=6,
         default=Decimal('0.00'),
-        verbose_name='Purchase Cost',
-        help_text='Cost per unit at time of purchase'
+        verbose_name='Costo de compra',
+        help_text='Costo por unidad al momento de la compra'
     )
     
     received_cost = models.DecimalField(
@@ -518,8 +518,8 @@ class InventoryUnit(models.Model):
         default=Decimal('0.00'),
         null=True,
         blank=True,
-        verbose_name='Received Cost',
-        help_text='Actual cost per unit when received (may differ from purchase cost)'
+        verbose_name='Costo recibido',
+        help_text='Costo real por unidad al recibirse (puede diferir del costo de compra)'
     )
 
     purchase_with_iva = models.BooleanField(
@@ -555,7 +555,7 @@ class InventoryUnit(models.Model):
         null=True,
         blank=True,
         related_name='created_units',
-        help_text='Incoming transfer line that created this unit'
+        help_text='Línea de transferencia entrante que creó esta unidad'
     )
     
     date_created = models.DateTimeField(blank=True, null=True)
@@ -571,8 +571,8 @@ class InventoryUnit(models.Model):
         super(InventoryUnit, self).save(*args, **kwargs)
     
     class Meta:
-        verbose_name = 'Inventory Unit'
-        verbose_name_plural = 'Inventory Units'
+        verbose_name = 'Unidad de inventario'
+        verbose_name_plural = 'Unidades de inventario'
         ordering = ['-tracking_id']
         indexes = [
             models.Index(fields=['tracking_id']),
@@ -585,48 +585,48 @@ class InventoryUnit(models.Model):
 
 class ABCConfiguration(models.Model):
     TIME_PERIOD_CHOICES = [
-        (30, 'Last 30 days'),
-        (90, 'Last 90 days'),
-        (180, 'Last 6 months'),
-        (365, 'Last 12 months'),
+        (30, 'Últimos 30 días'),
+        (90, 'Últimos 90 días'),
+        (180, 'Últimos 6 meses'),
+        (365, 'Últimos 12 meses'),
     ]
     
     id = models.AutoField(primary_key=True)
     time_period_days = models.IntegerField(
         choices=TIME_PERIOD_CHOICES,
         default=30,
-        verbose_name='Time Period for ABC Calculation (days)'
+        verbose_name='Periodo para el cálculo ABC (días)'
     )
     pareto_a_threshold = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         default=80.00,
-        verbose_name='A Class Revenue Threshold (%)',
-        help_text='Percentage of revenue threshold for A classification (e.g., 80 for 80%)'
+        verbose_name='Umbral de ingresos clase A (%)',
+        help_text='Porcentaje del umbral de ingresos para la clasificación A (ej. 80 para 80%)'
     )
     pareto_b_threshold = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         default=95.00,
-        verbose_name='B Class Revenue Threshold (%)',
-        help_text='Cumulative percentage threshold for B classification (e.g., 95 for 80-95%)'
+        verbose_name='Umbral de ingresos clase B (%)',
+        help_text='Porcentaje acumulado del umbral para la clasificación B (ej. 95 para 80-95%)'
     )
     auto_recalculate = models.BooleanField(
         default=True,
-        verbose_name='Auto-recalculate after sales/devolutions',
-        help_text='If enabled, ABC classification recalculates automatically after each transaction'
+        verbose_name='Recalcular automáticamente después de ventas/devoluciones',
+        help_text='Si está activo, la clasificación ABC se recalcula automáticamente después de cada movimiento'
     )
     last_recalculation = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Last Recalculation Timestamp'
+        verbose_name='Última fecha de recálculo'
     )
     
     date_created = models.DateTimeField(blank=True, null=True)
     last_updated = models.DateTimeField(blank=True, null=True)
     
     def __str__(self):
-        return f'ABC Configuration (Period: {self.time_period_days}d)'
+        return f'Configuración ABC (Periodo: {self.time_period_days} días)'
     
     def save(self, *args, **kwargs):
         if self.date_created is None:
@@ -635,8 +635,8 @@ class ABCConfiguration(models.Model):
         super(ABCConfiguration, self).save(*args, **kwargs)
     
     class Meta:
-        verbose_name = 'ABC Configuration'
-        verbose_name_plural = 'ABC Configuration'
+        verbose_name = 'Configuración ABC'
+        verbose_name_plural = 'Configuración ABC'
 
 
 class ProductABCMetrics(models.Model):
@@ -656,17 +656,17 @@ class ProductABCMetrics(models.Model):
         max_digits=15,
         decimal_places=2,
         default=0.00,
-        verbose_name='Revenue (Last 30 days)'
+        verbose_name='Ingresos (últimos 30 días)'
     )
     last_30_days_units_sold = models.IntegerField(
         default=0,
-        verbose_name='Units Sold (Last 30 days)'
+        verbose_name='Unidades vendidas (últimos 30 días)'
     )
     cumulative_revenue_percentage = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         default=0.00,
-        verbose_name='Cumulative Revenue %'
+        verbose_name='% de ingresos acumulado'
     )
     
     date_created = models.DateTimeField(blank=True, null=True)
@@ -682,8 +682,8 @@ class ProductABCMetrics(models.Model):
         super(ProductABCMetrics, self).save(*args, **kwargs)
     
     class Meta:
-        verbose_name = 'Product ABC Metrics'
-        verbose_name_plural = 'Product ABC Metrics'
+        verbose_name = 'Métricas ABC del producto'
+        verbose_name_plural = 'Métricas ABC del producto'
         ordering = ['-abc_classification']
 
 
@@ -697,33 +697,33 @@ class ForecastConfiguration(models.Model):
         max_digits=3,
         decimal_places=2,
         default=Decimal('0.30'),
-        verbose_name='Alpha (Smoothing Coefficient)',
-        help_text='0.1-0.5: Higher = more responsive to recent changes'
+        verbose_name='Alfa (coeficiente de suavizado)',
+        help_text='0.1-0.5: más alto = más sensible a cambios recientes'
     )
     beta = models.DecimalField(
         max_digits=3,
         decimal_places=2,
         default=Decimal('0.10'),
-        verbose_name='Beta (Trend Coefficient)',
-        help_text='0.01-0.2: Higher = stronger trend influence'
+        verbose_name='Beta (coeficiente de tendencia)',
+        help_text='0.01-0.2: más alto = mayor influencia de la tendencia'
     )
     
     # Forecast parameters
     lookback_period_days = models.IntegerField(
         default=90,
-        verbose_name='Lookback Period (days)',
-        help_text='Number of historical days to use for forecasting'
+        verbose_name='Periodo de historial (días)',
+        help_text='Número de días históricos para usar en el pronóstico'
     )
     forecast_horizon_days = models.IntegerField(
         default=30,
-        verbose_name='Forecast Horizon (days)',
-        help_text='Number of days ahead to forecast'
+        verbose_name='Horizonte del pronóstico (días)',
+        help_text='Número de días hacia adelante que se pronostican'
     )
     
     # Seasonality
     include_seasonality = models.BooleanField(
         default=True,
-        verbose_name='Include Seasonality Adjustment'
+        verbose_name='Incluir ajuste por estacionalidad'
     )
     
     # Safety stock
@@ -731,34 +731,34 @@ class ForecastConfiguration(models.Model):
         max_digits=3,
         decimal_places=2,
         default=Decimal('1.50'),
-        verbose_name='Safety Stock Multiplier',
-        help_text='1.5 = 50% safety buffer'
+        verbose_name='Multiplicador de existencias de seguridad',
+        help_text='1.5 = 50% de colchón de seguridad'
     )
     
     # Lead time
     supplier_lead_time_days = models.IntegerField(
         default=7,
-        verbose_name='Supplier Lead Time (days)'
+        verbose_name='Tiempo de entrega del proveedor (días)'
     )
     
     # Auto recalculation
     auto_recalculate = models.BooleanField(
         default=True,
-        verbose_name='Auto-recalculate forecasts',
-        help_text='Recalculate when new sales are recorded'
+        verbose_name='Recalcular pronósticos automáticamente',
+        help_text='Recalcular cuando se registran nuevas ventas'
     )
     
     last_recalculation = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Last Recalculation'
+        verbose_name='Último recálculo'
     )
     
     date_created = models.DateTimeField(blank=True, null=True)
     last_updated = models.DateTimeField(blank=True, null=True)
     
     def __str__(self):
-        return f'Forecast Configuration (α={self.alpha}, β={self.beta})'
+        return f'Configuración de pronóstico (α={self.alpha}, β={self.beta})'
     
     def save(self, *args, **kwargs):
         if self.date_created is None:
@@ -767,8 +767,8 @@ class ForecastConfiguration(models.Model):
         super(ForecastConfiguration, self).save(*args, **kwargs)
     
     class Meta:
-        verbose_name = 'Forecast Configuration'
-        verbose_name_plural = 'Forecast Configuration'
+        verbose_name = 'Configuración de pronóstico'
+        verbose_name_plural = 'Configuración de pronóstico'
 
 
 class DemandForecast(models.Model):
@@ -786,31 +786,31 @@ class DemandForecast(models.Model):
         max_digits=10,
         decimal_places=2,
         default=Decimal('0.00'),
-        verbose_name='Daily Forecast'
+        verbose_name='Pronóstico diario'
     )
     forecast_30days = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         default=Decimal('0.00'),
-        verbose_name='30-Day Forecast'
+        verbose_name='Pronóstico a 30 días'
     )
     
     # Confidence and bounds
     confidence_level = models.IntegerField(
         default=0,
-        verbose_name='Confidence Level (%)'
+        verbose_name='Nivel de confianza (%)'
     )
     lower_bound = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         default=Decimal('0.00'),
-        verbose_name='Lower Bound (95% CI)'
+        verbose_name='Límite inferior (IC 95%)'
     )
     upper_bound = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         default=Decimal('0.00'),
-        verbose_name='Upper Bound (95% CI)'
+        verbose_name='Límite superior (IC 95%)'
     )
     
     # Trend and error
@@ -818,36 +818,36 @@ class DemandForecast(models.Model):
         max_digits=8,
         decimal_places=2,
         default=Decimal('0.00'),
-        verbose_name='Trend Component'
+        verbose_name='Componente de tendencia'
     )
     mape = models.DecimalField(
         max_digits=8,
         decimal_places=4,
         default=Decimal('0.00'),
-        verbose_name='Mean Absolute % Error'
+        verbose_name='Error porcentual absoluto medio'
     )
     
     # Recommendations
     reorder_point = models.IntegerField(
         default=0,
-        verbose_name='Recommended Reorder Point'
+        verbose_name='Punto de reorden recomendado'
     )
     eoq = models.IntegerField(
         default=0,
-        verbose_name='Economic Order Quantity'
+        verbose_name='Cantidad económica de pedido'
     )
     
     # Metadata
     last_sales_data_count = models.IntegerField(
         default=0,
-        verbose_name='Data Points Used'
+        verbose_name='Datos usados'
     )
     
     date_created = models.DateTimeField(blank=True, null=True)
     last_updated = models.DateTimeField(blank=True, null=True)
     
     def __str__(self):
-        return f'{self.product.compose_name} - Daily: {self.forecast_daily}, Confidence: {self.confidence_level}%'
+        return f'{self.product.compose_name} - Diario: {self.forecast_daily}, Confianza: {self.confidence_level}%'
     
     def save(self, *args, **kwargs):
         if self.date_created is None:
@@ -856,8 +856,8 @@ class DemandForecast(models.Model):
         super(DemandForecast, self).save(*args, **kwargs)
     
     class Meta:
-        verbose_name = 'Demand Forecast'
-        verbose_name_plural = 'Demand Forecasts'
+        verbose_name = 'Pronóstico de demanda'
+        verbose_name_plural = 'Pronósticos de demanda'
         ordering = ['-forecast_daily']
 
 
@@ -867,32 +867,32 @@ class ProductProvider(models.Model):
         Product,
         on_delete=models.CASCADE,
         related_name='provider_pairs',
-        verbose_name='Product'
+        verbose_name='Producto'
     )
     provider = models.ForeignKey(
         'scm.Provider',
         on_delete=models.CASCADE,
         related_name='product_pairs',
-        verbose_name='Provider'
+        verbose_name='Proveedor'
     )
     pv1 = models.CharField(
         max_length=100,
-        verbose_name='Provider PV1',
-        help_text='This provider\'s internal SKU/code for this product'
+        verbose_name='PV1 del proveedor',
+        help_text='Código/SKU interno de este proveedor para este producto'
     )
     bundle_price = models.DecimalField(
         max_digits=14,
         decimal_places=6,
         default=Decimal('0.00'),
-        verbose_name='Bundle Price',
-        help_text='Price for the entire bundle/package from this provider'
+        verbose_name='Precio del paquete',
+        help_text='Precio del paquete completo de este proveedor'
     )
     unidad_empaque = models.CharField(
         max_length=100,
         verbose_name='Unidad Empaque',
         default="1",
         validators=[RegexValidator(r'^[1-9]\d*$', 'Solo se permiten números enteros positivos mayores a cero (sin decimales, sin negativos).')],
-        help_text='Pieces per bundle (1 = individual piece). Enteros solamente.'
+        help_text='Piezas por paquete (1 = pieza individual). Solo números enteros.'
     )
     
     # Utility fields
@@ -935,8 +935,8 @@ class ProductProvider(models.Model):
             self.product.update_average_cost()
     
     class Meta:
-        verbose_name = 'Product Provider'
-        verbose_name_plural = 'Product Providers'
+        verbose_name = 'Proveedor del producto'
+        verbose_name_plural = 'Proveedores del producto'
         unique_together = ('product', 'provider')
         ordering = ['product', 'provider']
 
@@ -971,50 +971,50 @@ def product_provider_post_delete(sender, instance, **kwargs):
 class InventoryAudit(models.Model):
     """Represents an inventory audit cycle"""
     STATUS_CHOICES = [
-        ('draft', 'Draft'),
-        ('in_progress', 'In Progress'),
-        ('under_review', 'Under Review'),
-        ('completed', 'Completed'),
+        ('draft', 'Borrador'),
+        ('in_progress', 'En progreso'),
+        ('under_review', 'En revisión'),
+        ('completed', 'Completada'),
     ]
     
     AUDIT_TYPE_CHOICES = [
-        ('random', 'Random Sample (20 items)'),
-        ('random_custom', 'Random Sample (Custom Count)'),
-        ('full', 'Full Inventory'),
-        ('category', 'By Category'),
-        ('manual', 'Manual Selection'),
-        ('bulk', 'Bulk Audit'),
-        ('physical', 'Physical Inventory (Scan)'),
+        ('random', 'Muestra aleatoria (20 productos)'),
+        ('random_custom', 'Muestra aleatoria (cantidad personalizada)'),
+        ('full', 'Inventario completo'),
+        ('category', 'Por categoría'),
+        ('manual', 'Selección manual'),
+        ('bulk', 'Auditoría masiva'),
+        ('physical', 'Inventario físico (escaneo)'),
         ('provider', 'Por Proveedor (Escáner)'),
     ]
     
     id = models.AutoField(primary_key=True)
-    audit_date = models.DateField(auto_now_add=True, verbose_name='Audit Date')
-    audit_type = models.CharField(max_length=20, choices=AUDIT_TYPE_CHOICES, verbose_name='Audit Type')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft', verbose_name='Status')
-    title = models.CharField(max_length=200, null=True, blank=True, verbose_name='Title')
+    audit_date = models.DateField(auto_now_add=True, verbose_name='Fecha de auditoría')
+    audit_type = models.CharField(max_length=20, choices=AUDIT_TYPE_CHOICES, verbose_name='Tipo de auditoría')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft', verbose_name='Estado')
+    title = models.CharField(max_length=200, null=True, blank=True, verbose_name='Título')
     
     # Auditor info
     auditor = models.CharField(max_length=150, verbose_name='Auditor')
-    reviewed_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Reviewed By')
+    reviewed_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Revisado por')
     
     # Stats
-    total_items_audited = models.IntegerField(default=0, verbose_name='Total Items Audited')
-    total_discrepancies = models.IntegerField(default=0, verbose_name='Total Discrepancies')
-    total_adjustment_value = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Total Adjustment Value')
+    total_items_audited = models.IntegerField(default=0, verbose_name='Total de productos auditados')
+    total_discrepancies = models.IntegerField(default=0, verbose_name='Total de diferencias')
+    total_adjustment_value = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Valor total del ajuste')
     
     # Timestamps
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Created At')
-    started_at = models.DateTimeField(null=True, blank=True, verbose_name='Started At')
-    completed_at = models.DateTimeField(null=True, blank=True, verbose_name='Completed At')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Creado el')
+    started_at = models.DateTimeField(null=True, blank=True, verbose_name='Iniciado el')
+    completed_at = models.DateTimeField(null=True, blank=True, verbose_name='Completado el')
     
     # Notes
-    notes = models.TextField(null=True, blank=True, verbose_name='Notes')
+    notes = models.TextField(null=True, blank=True, verbose_name='Notas')
     
     # Collaborators
     collaborators = models.ManyToManyField(
         settings.AUTH_USER_MODEL, blank=True,
-        verbose_name='Collaborators'
+        verbose_name='Colaboradores'
     )
     
     # Provider (only used for 'provider' audit type)
@@ -1024,12 +1024,12 @@ class InventoryAudit(models.Model):
     )
     
     class Meta:
-        verbose_name = 'Inventory Audit'
-        verbose_name_plural = 'Inventory Audits'
+        verbose_name = 'Auditoría de inventario'
+        verbose_name_plural = 'Auditorías de inventario'
         ordering = ['-audit_date']
     
     def __str__(self):
-        label = self.title or f"Audit #{self.id}"
+        label = self.title or f"Auditoría #{self.id}"
         return f"{label} ({self.get_audit_type_display()}) - {self.audit_date} - {self.get_status_display()}"
     
     def update_stats(self):
@@ -1056,31 +1056,31 @@ class InventoryAudit(models.Model):
 class AuditItem(models.Model):
     """Represents a product audited in an audit"""
     ADJUSTMENT_REASON_CHOICES = [
-        ('stolen', 'Stolen'),
-        ('damaged', 'Damaged/Unusable'),
-        ('warranty', 'Warranty Return'),
-        ('miscounted', 'System Miscounted'),
-        ('expired', 'Expired/Obsolete'),
-        ('shrinkage', 'Unknown Shrinkage'),
-        ('correction', 'Manual Correction'),
-        ('other', 'Other'),
+        ('stolen', 'Robado'),
+        ('damaged', 'Dañado/Inservible'),
+        ('warranty', 'Devolución por garantía'),
+        ('miscounted', 'Error de conteo del sistema'),
+        ('expired', 'Caducado/Obsoleto'),
+        ('shrinkage', 'Merma desconocida'),
+        ('correction', 'Corrección manual'),
+        ('other', 'Otro'),
     ]
     
     ADJUSTMENT_STATUS_CHOICES = [
-        ('pending', 'Pending Approval'),
-        ('approved', 'Approved'),
-        ('applied', 'Applied'),
-        ('rejected', 'Rejected'),
+        ('pending', 'Pendiente de aprobación'),
+        ('approved', 'Aprobado'),
+        ('applied', 'Aplicado'),
+        ('rejected', 'Rechazado'),
     ]
     
     id = models.AutoField(primary_key=True)
-    audit = models.ForeignKey(InventoryAudit, on_delete=models.CASCADE, related_name='items', verbose_name='Audit')
-    product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Product')
+    audit = models.ForeignKey(InventoryAudit, on_delete=models.CASCADE, related_name='items', verbose_name='Auditoría')
+    product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Producto')
     
     # Counts
-    system_count = models.IntegerField(verbose_name='System Count')
-    physical_count = models.IntegerField(verbose_name='Physical Count')
-    discrepancy = models.IntegerField(verbose_name='Discrepancy')  # physical - system
+    system_count = models.IntegerField(verbose_name='Conteo del sistema')
+    physical_count = models.IntegerField(verbose_name='Conteo físico')
+    discrepancy = models.IntegerField(verbose_name='Diferencia')  # physical - system
     
     # Adjustment info
     adjustment_reason = models.CharField(
@@ -1088,32 +1088,32 @@ class AuditItem(models.Model):
         choices=ADJUSTMENT_REASON_CHOICES, 
         null=True, 
         blank=True,
-        verbose_name='Adjustment Reason'
+        verbose_name='Motivo del ajuste'
     )
     adjustment_status = models.CharField(
         max_length=20, 
         choices=ADJUSTMENT_STATUS_CHOICES, 
         default='pending',
-        verbose_name='Adjustment Status'
+        verbose_name='Estado del ajuste'
     )
     
     # Notes
-    notes = models.TextField(null=True, blank=True, verbose_name='Notes')
+    notes = models.TextField(null=True, blank=True, verbose_name='Notas')
     
     # Timestamps
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Created At')
-    counted_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Counted By')
-    verified_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Verified By')
-    approved_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Approved By')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Creado el')
+    counted_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Contado por')
+    verified_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Verificado por')
+    approved_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Aprobado por')
     
     class Meta:
-        verbose_name = 'Audit Item'
-        verbose_name_plural = 'Audit Items'
+        verbose_name = 'Producto de auditoría'
+        verbose_name_plural = 'Productos de auditoría'
         unique_together = ('audit', 'product')
         ordering = ['product__name']
     
     def __str__(self):
-        return f"{self.product.compose_name if self.product else 'Unknown'} - Discrepancy: {self.discrepancy}"
+        return f"{self.product.compose_name if self.product else 'Desconocido'} - Diferencia: {self.discrepancy}"
     
     def save(self, *args, **kwargs):
         # Auto-calculate discrepancy
@@ -1124,39 +1124,39 @@ class AuditItem(models.Model):
 class AdjustmentTransaction(models.Model):
     """Records the result of an approved audit adjustment"""
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('applied', 'Applied'),
-        ('cancelled', 'Cancelled'),
+        ('pending', 'Pendiente'),
+        ('applied', 'Aplicado'),
+        ('cancelled', 'Cancelado'),
     ]
     
     id = models.AutoField(primary_key=True)
-    audit_item = models.OneToOneField(AuditItem, on_delete=models.SET_NULL, null=True, blank=True, related_name='adjustment', verbose_name='Audit Item')
-    product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Product')
+    audit_item = models.OneToOneField(AuditItem, on_delete=models.SET_NULL, null=True, blank=True, related_name='adjustment', verbose_name='Producto de auditoría')
+    product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Producto')
     
     # Adjustment details
-    adjustment_reason = models.CharField(max_length=20, verbose_name='Reason')
-    quantity_adjusted = models.IntegerField(verbose_name='Quantity Adjusted')  # Can be negative
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', verbose_name='Status')
+    adjustment_reason = models.CharField(max_length=20, verbose_name='Motivo')
+    quantity_adjusted = models.IntegerField(verbose_name='Cantidad ajustada')  # Can be negative
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', verbose_name='Estado')
     
     # Cost info
-    unit_cost = models.DecimalField(max_digits=12, decimal_places=6, default=0, verbose_name='Unit Cost')
-    total_value = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Total Adjustment Value')
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=6, default=0, verbose_name='Costo unitario')
+    total_value = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Valor total del ajuste')
     
     # Tracking
-    recorded_by = models.CharField(max_length=150, verbose_name='Recorded By')
-    applied_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Applied By')
+    recorded_by = models.CharField(max_length=150, verbose_name='Registrado por')
+    applied_by = models.CharField(max_length=150, null=True, blank=True, verbose_name='Aplicado por')
     
     # Timestamps
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Created At')
-    applied_at = models.DateTimeField(null=True, blank=True, verbose_name='Applied At')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Creado el')
+    applied_at = models.DateTimeField(null=True, blank=True, verbose_name='Aplicado el')
     
     class Meta:
-        verbose_name = 'Adjustment Transaction'
-        verbose_name_plural = 'Adjustment Transactions'
+        verbose_name = 'Transacción de ajuste'
+        verbose_name_plural = 'Transacciones de ajuste'
         ordering = ['-created_at']
     
     def __str__(self):
-        return f"Adjustment: {self.product.compose_name if self.product else 'Unknown'} ({self.quantity_adjusted:+d} units)"
+        return f"Ajuste: {self.product.compose_name if self.product else 'Desconocido'} ({self.quantity_adjusted:+d} unidades)"
     
     def save(self, *args, **kwargs):
         # Calculate total value
@@ -1168,17 +1168,17 @@ class DespieceConfig(models.Model):
     source_product = models.OneToOneField(
         Product, on_delete=models.CASCADE,
         related_name='granel_conversion_as_source',
-        verbose_name='Producto Origen'
+        verbose_name='Producto origen'
     )
     destination_product = models.ForeignKey(
         Product, on_delete=models.CASCADE,
         related_name='granel_conversion_as_dest',
-        verbose_name='Producto Destino'
+        verbose_name='Producto destino'
     )
     units_per_source = models.DecimalField(
         max_digits=14, decimal_places=2, default=Decimal('1.00'),
-        verbose_name='Unidades por Origen',
-        help_text='Cuantas unidades del producto destino genera una unidad del origen (ej: 100 = 1 rollo → 100 metros)'
+        verbose_name='Unidades por origen',
+        help_text='Cuántas unidades del producto destino genera una unidad del origen (ej. 100 = 1 rollo → 100 metros)'
     )
     date_created = models.DateTimeField(auto_now_add=True)
     last_updated = models.DateTimeField(auto_now=True)
@@ -1227,12 +1227,12 @@ class DespieceLog(models.Model):
     source_quantity = models.DecimalField(
         max_digits=14, decimal_places=2,
         verbose_name='Cantidad Origen',
-        help_text='Cuantas unidades del producto origen se convirtieron'
+        help_text='Cuántas unidades del producto origen se convirtieron'
     )
     destination_quantity = models.DecimalField(
         max_digits=14, decimal_places=2,
         verbose_name='Cantidad Destino',
-        help_text='Cuantas unidades del producto destino se generaron'
+        help_text='Cuántas unidades del producto destino se generaron'
     )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
@@ -1254,14 +1254,14 @@ class DespieceLog(models.Model):
 
 class AlarmConfig(models.Model):
     ALARM_TYPES = [
-        ('low_margin', 'Low Margin'),
-        ('missing_random_audit', 'Missing Random Audit'),
+        ('low_margin', 'Margen bajo'),
+        ('missing_random_audit', 'Falta auditoría aleatoria'),
     ]
     alarm_type = models.CharField(max_length=20, choices=ALARM_TYPES, unique=True, verbose_name='Tipo')
     name = models.CharField(max_length=100, verbose_name='Nombre')
     threshold = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Umbral (%)', help_text='Porcentaje mínimo antes de disparar alarma')
     enabled = models.BooleanField(default=True, verbose_name='Activo')
-    last_checked = models.DateTimeField(null=True, blank=True, verbose_name='Última Comprobación')
+    last_checked = models.DateTimeField(null=True, blank=True, verbose_name='Última comprobación')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Creado')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Actualizado')
 
@@ -1275,9 +1275,9 @@ class AlarmConfig(models.Model):
 
 class Alarm(models.Model):
     STATUS_CHOICES = [
-        ('active', 'Active'),
-        ('skipped', 'Skipped'),
-        ('resolved', 'Resolved'),
+        ('active', 'Activa'),
+        ('skipped', 'Omitida'),
+        ('resolved', 'Resuelta'),
     ]
     config = models.ForeignKey(AlarmConfig, on_delete=models.CASCADE, related_name='alarms', verbose_name='Configuración')
     product = models.ForeignKey(Product, on_delete=models.CASCADE, null=True, blank=True, related_name='alarms', verbose_name='Producto')
@@ -1300,15 +1300,15 @@ class Alarm(models.Model):
 
 class StoreProfile(models.Model):
     """Per-instance store data (single row, pk=1)."""
-    store_id = models.CharField(max_length=100, blank=True, default='', verbose_name='Store ID')
-    name = models.CharField(max_length=200, blank=True, default='', verbose_name='Store Name')
-    address = models.CharField(max_length=300, blank=True, default='', verbose_name='Address')
-    admin_name = models.CharField(max_length=200, blank=True, default='', verbose_name='General Admin Name')
-    phone = models.CharField(max_length=100, blank=True, default='', verbose_name='Phone')
-    last_updated = models.DateTimeField(auto_now=True, verbose_name='Last Updated')
+    store_id = models.CharField(max_length=100, blank=True, default='', verbose_name='ID de tienda')
+    name = models.CharField(max_length=200, blank=True, default='', verbose_name='Nombre de la tienda')
+    address = models.CharField(max_length=300, blank=True, default='', verbose_name='Dirección')
+    admin_name = models.CharField(max_length=200, blank=True, default='', verbose_name='Nombre del administrador general')
+    phone = models.CharField(max_length=100, blank=True, default='', verbose_name='Teléfono')
+    last_updated = models.DateTimeField(auto_now=True, verbose_name='Última actualización')
 
     def __str__(self):
-        return self.name or self.store_id or 'Store Profile'
+        return self.name or self.store_id or 'Perfil de la tienda'
 
     def save(self, *args, **kwargs):
         self.pk = 1
@@ -1326,91 +1326,91 @@ class StoreProfile(models.Model):
         return obj
 
     class Meta:
-        verbose_name = 'Store Profile'
-        verbose_name_plural = 'Store Profile'
+        verbose_name = 'Perfil de la tienda'
+        verbose_name_plural = 'Perfil de la tienda'
 
 
 class PeerInstance(models.Model):
     """Another instance reachable for product transfers (configured in admin)."""
-    store_id = models.CharField(max_length=100, unique=True, verbose_name='Store ID')
-    name = models.CharField(max_length=200, blank=True, default='', verbose_name='Store Name')
-    base_url = models.CharField(max_length=300, verbose_name='Base URL', help_text='Example: http://sistema2:8000')
-    enabled = models.BooleanField(default=True, verbose_name='Enabled')
-    last_updated = models.DateTimeField(auto_now=True, verbose_name='Last Updated')
+    store_id = models.CharField(max_length=100, unique=True, verbose_name='ID de tienda')
+    name = models.CharField(max_length=200, blank=True, default='', verbose_name='Nombre de la tienda')
+    base_url = models.CharField(max_length=300, verbose_name='URL base', help_text='Ejemplo: http://sistema2:8000')
+    enabled = models.BooleanField(default=True, verbose_name='Activo')
+    last_updated = models.DateTimeField(auto_now=True, verbose_name='Última actualización')
 
     def __str__(self):
         return f'{self.store_id} - {self.name}' if self.name else self.store_id
 
     class Meta:
-        verbose_name = 'Peer Instance'
-        verbose_name_plural = 'Peer Instances'
+        verbose_name = 'Instancia remota'
+        verbose_name_plural = 'Instancias remotas'
         ordering = ['store_id']
 
 
 class TransferOrder(models.Model):
     """Inter-instance product transfer order (outgoing on source, incoming on target)."""
     DIRECTION_CHOICES = [
-        ('outgoing', 'Outgoing'),
-        ('incoming', 'Incoming'),
+        ('outgoing', 'Saliente'),
+        ('incoming', 'Entrante'),
     ]
     STATUS_CHOICES = [
-        ('completed', 'Completed'),
-        ('failed', 'Failed'),
+        ('completed', 'Completada'),
+        ('failed', 'Falló'),
     ]
 
-    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name='Transfer UUID')
-    direction = models.CharField(max_length=10, choices=DIRECTION_CHOICES, verbose_name='Direction')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='completed', verbose_name='Status')
-    source_instance = models.CharField(max_length=100, blank=True, default='', verbose_name='Source Instance ID')
-    source_name = models.CharField(max_length=200, blank=True, default='', verbose_name='Source Instance Name')
-    target_instance = models.CharField(max_length=100, blank=True, default='', verbose_name='Target Instance ID')
-    target_name = models.CharField(max_length=200, blank=True, default='', verbose_name='Target Instance Name')
-    created_by = models.CharField(max_length=150, blank=True, default='', verbose_name='Created By')
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name='UUID de transferencia')
+    direction = models.CharField(max_length=10, choices=DIRECTION_CHOICES, verbose_name='Dirección')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='completed', verbose_name='Estado')
+    source_instance = models.CharField(max_length=100, blank=True, default='', verbose_name='ID de instancia origen')
+    source_name = models.CharField(max_length=200, blank=True, default='', verbose_name='Nombre de instancia origen')
+    target_instance = models.CharField(max_length=100, blank=True, default='', verbose_name='ID de instancia destino')
+    target_name = models.CharField(max_length=200, blank=True, default='', verbose_name='Nombre de instancia destino')
+    created_by = models.CharField(max_length=150, blank=True, default='', verbose_name='Creado por')
     sale = models.ForeignKey(
         'crm.Sale', on_delete=models.SET_NULL, null=True, blank=True,
-        related_name='transfer_orders', verbose_name='Source Sale'
+        related_name='transfer_orders', verbose_name='Venta origen'
     )
-    total_items = models.PositiveIntegerField(default=0, verbose_name='Transferred Lines')
-    total_units = models.PositiveIntegerField(default=0, verbose_name='Transferred Units')
-    total_cost = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('0.00'), verbose_name='Total Cost')
-    report = models.JSONField(default=dict, blank=True, verbose_name='Report')
-    date_created = models.DateTimeField(auto_now_add=True, verbose_name='Date')
+    total_items = models.PositiveIntegerField(default=0, verbose_name='Líneas transferidas')
+    total_units = models.PositiveIntegerField(default=0, verbose_name='Unidades transferidas')
+    total_cost = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('0.00'), verbose_name='Costo total')
+    report = models.JSONField(default=dict, blank=True, verbose_name='Reporte')
+    date_created = models.DateTimeField(auto_now_add=True, verbose_name='Fecha')
 
     def __str__(self):
-        return f'Transfer {self.uuid} ({self.get_direction_display()})'
+        return f'Transferencia {self.uuid} ({self.get_direction_display()})'
 
     @property
     def counterpart_label(self):
         if self.direction == 'incoming':
-            return self.source_name or self.source_instance or 'Unknown source'
-        return self.target_name or self.target_instance or 'Unknown target'
+            return self.source_name or self.source_instance or 'Origen desconocido'
+        return self.target_name or self.target_instance or 'Destino desconocido'
 
     class Meta:
-        verbose_name = 'Transfer Order'
-        verbose_name_plural = 'Transfer Orders'
+        verbose_name = 'Orden de transferencia'
+        verbose_name_plural = 'Órdenes de transferencia'
         ordering = ['-date_created']
 
 
 class TransferOrderItem(models.Model):
     STATUS_CHOICES = [
-        ('transferred', 'Transferred'),
-        ('skipped', 'Skipped'),
+        ('transferred', 'Transferido'),
+        ('skipped', 'Omitido'),
     ]
 
     order = models.ForeignKey(
-        TransferOrder, on_delete=models.CASCADE, related_name='items', verbose_name='Transfer Order'
+        TransferOrder, on_delete=models.CASCADE, related_name='items', verbose_name='Orden de transferencia'
     )
-    barcode = models.CharField(max_length=500, verbose_name='Barcode')
+    barcode = models.CharField(max_length=500, verbose_name='Código de barras')
     product = models.ForeignKey(
         Product, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name='transfer_items', verbose_name='Product'
+        related_name='transfer_items', verbose_name='Producto'
     )
-    product_name = models.CharField(max_length=500, blank=True, default='', verbose_name='Product Name')
-    target_product_name = models.CharField(max_length=500, blank=True, default='', verbose_name='Target Product Name')
-    quantity = models.PositiveIntegerField(default=0, verbose_name='Quantity')
-    cost = models.DecimalField(max_digits=14, decimal_places=6, default=Decimal('0.000000'), verbose_name='Unit Cost')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='skipped', verbose_name='Status')
-    reason = models.CharField(max_length=500, blank=True, default='', verbose_name='Reason')
+    product_name = models.CharField(max_length=500, blank=True, default='', verbose_name='Nombre del producto')
+    target_product_name = models.CharField(max_length=500, blank=True, default='', verbose_name='Nombre del producto destino')
+    quantity = models.PositiveIntegerField(default=0, verbose_name='Cantidad')
+    cost = models.DecimalField(max_digits=14, decimal_places=6, default=Decimal('0.000000'), verbose_name='Costo unitario')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='skipped', verbose_name='Estado')
+    reason = models.CharField(max_length=500, blank=True, default='', verbose_name='Motivo')
 
     def __str__(self):
         return f'{self.barcode} x{self.quantity} ({self.status})'
@@ -1420,7 +1420,7 @@ class TransferOrderItem(models.Model):
         return (self.cost or Decimal('0')) * self.quantity
 
     class Meta:
-        verbose_name = 'Transfer Order Item'
-        verbose_name_plural = 'Transfer Order Items'
+        verbose_name = 'Producto de orden de transferencia'
+        verbose_name_plural = 'Productos de orden de transferencia'
         ordering = ['id']
 

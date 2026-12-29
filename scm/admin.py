@@ -38,7 +38,7 @@ class providerAdmin(ImportExportModelAdmin, admin.ModelAdmin):
             # User confirmed the action - process the form
             provider_id = request.POST.get('provider_id')
             if not provider_id:
-                self.message_user(request, 'Please select a provider', level='error')
+                self.message_user(request, 'Selecciona un proveedor', level='error')
                 return
             
             provider = Provider.objects.get(id=provider_id)
@@ -66,13 +66,13 @@ class providerAdmin(ImportExportModelAdmin, admin.ModelAdmin):
             if items_created > 0:
                 self.message_user(
                     request,
-                    f'✓ Purchase order #{purchase.id} created with {items_created} items from {provider.name}',
+                    f'✓ Orden de compra #{purchase.id} creada con {items_created} productos de {provider.name}',
                     level='success'
                 )
                 return redirect('admin:scm_purchase_change', purchase.id)
             else:
                 purchase.delete()
-                self.message_user(request, 'No items were added to the order', level='warning')
+                self.message_user(request, 'No se agregaron productos a la orden', level='warning')
                 return
         
         # Show the form for bulk order creation
@@ -82,7 +82,7 @@ class providerAdmin(ImportExportModelAdmin, admin.ModelAdmin):
             'action': 'create_bulk_order',
         })
     
-    create_bulk_order.short_description = 'Create purchase order for selected provider'
+    create_bulk_order.short_description = 'Crear orden de compra para el proveedor seleccionado'
 
 admin.site.register(Provider, providerAdmin)
 
@@ -153,19 +153,19 @@ class PurchaseOrderAdmin(admin.ModelAdmin):
                        'received_date', 'completed_date', 'total_items', 'total_ordered_cost', 'total_received_cost')
     
     fieldsets = (
-        ('Order Info', {
+        ('Información de la orden', {
             'fields': ('po_number', 'provider', 'status', 'has_iva', 'creation_method')
         }),
-        ('Dates', {
+        ('Fechas', {
             'fields': ('created_date', 'approved_date', 'sent_date', 'received_date', 'completed_date')
         }),
-        ('Users', {
+        ('Usuarios', {
             'fields': ('created_by', 'approved_by', 'received_by', 'completed_by')
         }),
-        ('Tracking', {
+        ('Rastreo', {
             'fields': ('tracking_reference',)
         }),
-        ('Totals', {
+        ('Totales', {
             'fields': ('total_items', 'total_ordered_cost', 'total_received_cost'),
             'classes': ('collapse',)
         }),
@@ -193,9 +193,9 @@ class PurchaseOrderAdmin(admin.ModelAdmin):
                 approve_purchase_order(po, approved_by=str(request.user))
                 count += 1
             except ValueError as e:
-                self.message_user(request, f"Error approving {po.po_number}: {e}", level='error')
-        self.message_user(request, f"✓ {count} orders approved", level='success')
-    approve_action.short_description = "Approve selected orders"
+                self.message_user(request, f"Error al aprobar {po.po_number}: {e}", level='error')
+        self.message_user(request, f"✓ {count} órdenes aprobadas", level='success')
+    approve_action.short_description = "Aprobar órdenes seleccionadas"
     
     def send_action(self, request, queryset):
         """Send selected approved orders"""
@@ -206,9 +206,9 @@ class PurchaseOrderAdmin(admin.ModelAdmin):
                 send_purchase_order(po, sent_by=str(request.user))
                 count += 1
             except ValueError as e:
-                self.message_user(request, f"Error sending {po.po_number}: {e}", level='error')
-        self.message_user(request, f"✓ {count} orders sent", level='success')
-    send_action.short_description = "Send selected orders to suppliers"
+                self.message_user(request, f"Error al enviar {po.po_number}: {e}", level='error')
+        self.message_user(request, f"✓ {count} órdenes enviadas", level='success')
+    send_action.short_description = "Enviar órdenes seleccionadas a proveedores"
     
     def receive_action(self, request, queryset):
         """Receive selected sent orders"""
@@ -219,9 +219,9 @@ class PurchaseOrderAdmin(admin.ModelAdmin):
                 receive_purchase_order(po, received_by=str(request.user))
                 count += 1
             except ValueError as e:
-                self.message_user(request, f"Error receiving {po.po_number}: {e}", level='error')
-        self.message_user(request, f"✓ {count} orders marked as received", level='success')
-    receive_action.short_description = "Mark orders as received"
+                self.message_user(request, f"Error al recibir {po.po_number}: {e}", level='error')
+        self.message_user(request, f"✓ {count} órdenes marcadas como recibidas", level='success')
+    receive_action.short_description = "Marcar órdenes como recibidas"
     
     def complete_action(self, request, queryset):
         """Complete selected received orders"""
@@ -232,9 +232,9 @@ class PurchaseOrderAdmin(admin.ModelAdmin):
                 complete_purchase_order(po, completed_by=str(request.user))
                 count += 1
             except ValueError as e:
-                self.message_user(request, f"Error completing {po.po_number}: {e}", level='error')
-        self.message_user(request, f"✓ {count} orders completed and converted to purchases", level='success')
-    complete_action.short_description = "Complete received orders (create purchases)"
+                self.message_user(request, f"Error al completar {po.po_number}: {e}", level='error')
+        self.message_user(request, f"✓ {count} órdenes completadas y convertidas en compras", level='success')
+    complete_action.short_description = "Completar órdenes recibidas (crear compras)"
 
 
 class OrderLogAdmin(admin.ModelAdmin):

@@ -116,19 +116,19 @@
                     <!-- Welcome Section -->
                     <div class="welcome-section">
                         <h1 class="welcome-title">
-                            <i class="fas fa-hammer mr-3"></i>Bienvenido, {{ request.user.username }}
+                            <i class="fas fa-hammer mr-3"></i>¡Hola, {{ request.user.username }}!
                         </h1>
                         <p class="welcome-subtitle">
                             {% if request.user|user_role %}
-                                Panel de {{ request.user|user_role }}
+                                {{ dashboard.label|default:"Panel principal" }}
                             {% else %}
-                                Sistema de Gestión de Ferretería León
+                                Sistema de gestión de Ferretería León
                             {% endif %}
                         </p>
                         <hr class="my-3">
                         <p class="text-muted mb-0">
                             <i class="fas fa-info-circle mr-2"></i>
-                            Selecciona una opción del menú a continuación para comenzar
+                            Elige una opción del menú para empezar
                         </p>
                     </div>
                     
@@ -151,7 +151,7 @@
                     {% else %}
                         <div class="alert alert-warning">
                             <i class="fas fa-exclamation-triangle mr-2"></i>
-                            No role assigned. Please contact an administrator.
+                            No tienes un rol asignado. Pide a un administrador que te asigne uno.
                         </div>
                     {% endif %}
                 </div>

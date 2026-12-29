@@ -12,7 +12,7 @@
                 </div>
                 <div class="card-body">
                     <div class="alert alert-success">
-                        <i class="fas fa-check-circle"></i> Parsed <strong>{{ rows|length }}</strong> items from CSV.
+                        <i class="fas fa-check-circle"></i> Se encontraron <strong>{{ rows|length }}</strong> filas en el CSV.
                     </div>
 
                     <div class="table-fit">
@@ -20,10 +20,10 @@
                             <thead class="table-dark">
                                 <tr>
                                     <th>PV1</th>
-                                    <th>Product</th>
-                                    <th>Qty</th>
-                                    <th>Cost/U</th>
-                                    <th class="iva-col" style="display:none">Unit Value (sin IVA)</th>
+                                    <th>Producto</th>
+                                    <th>Cant.</th>
+                                    <th>Costo unit.</th>
+                                    <th class="iva-col" style="display:none">Valor unitario (sin IVA)</th>
                                     <th class="iva-col" style="display:none">IVA</th>
                                     <th>Total</th>
                                 </tr>
@@ -41,7 +41,7 @@
                                 </tr>
                                 {% endfor %}
                                 <tr class="table-active">
-                                    <td colspan="6" class="text-end font-weight-bold">TOTAL ORDER VALUE:</td>
+                                    <td colspan="6" class="text-end font-weight-bold">VALOR TOTAL DE LA ORDEN:</td>
                                     <td class="text-end font-weight-bold">${{ total|floatformat:2 }}</td>
                                 </tr>
                             </tbody>
@@ -59,10 +59,10 @@
                                 </label>
                             </div>
                             <button type="submit" class="btn btn-success btn-lg">
-                                <i class="fas fa-check"></i> Confirm & Create Order
+                                <i class="fas fa-check"></i> Confirmar y crear orden
                             </button>
                             <a href="{% url 'scm:po_upload_csv' %}" class="btn btn-secondary btn-lg">
-                                <i class="fas fa-undo"></i> Go Back
+                                <i class="fas fa-undo"></i> Regresar
                             </a>
                         </form>
                     </div>

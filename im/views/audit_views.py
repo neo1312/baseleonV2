@@ -77,7 +77,7 @@ def audit_start(request):
         auditor = request.POST.get('auditor') or str(request.user)
         
         if not audit_type:
-            messages.error(request, 'Audit type is required')
+            messages.error(request, 'El tipo de auditoría es obligatorio')
             return redirect('im:audit_start')
         
         if audit_type == 'bulk':
@@ -87,7 +87,7 @@ def audit_start(request):
             adjustment_reason = request.POST.get('adjustment_reason', '')
             
             if not product_ids:
-                messages.error(request, 'Add at least one product')
+                messages.error(request, 'Agrega al menos un producto')
                 return redirect('im:audit_start')
             
             notes = request.POST.get('notes', '')
@@ -126,7 +126,7 @@ def audit_start(request):
             audit.save()
             audit.update_stats()
             
-            messages.success(request, f'Bulk audit created with {audit.items.count()} products')
+            messages.success(request, f'Auditoría masiva creada con {audit.items.count()} productos')
             return redirect('im:audit_review', audit_id=audit.id)
         
         if audit_type == 'physical':
@@ -176,7 +176,7 @@ def audit_start(request):
     
     providers = Provider.objects.all().order_by('name')
     context = {
-        'title': 'Start Inventory Audit',
+        'title': 'Iniciar auditoría de inventario',
         'audit_types': InventoryAudit.AUDIT_TYPE_CHOICES,
         'providers': providers,
     }
@@ -193,7 +193,7 @@ def audit_select_products(request, audit_id):
         product_ids = request.POST.getlist('product_ids')
         
         if not product_ids:
-            messages.error(request, 'Select at least one product')
+            messages.error(request, 'Selecciona al menos un producto')
             return redirect('im:audit_select_products', audit_id=audit_id)
         
         # Create audit items for selected products
@@ -216,7 +216,7 @@ def audit_select_products(request, audit_id):
         audit.started_at = timezone.now()
         audit.save()
         
-        messages.success(request, f'Audit started with {len(products)} products')
+        messages.success(request, f'Auditoría iniciada con {len(products)} productos')
         return redirect('im:audit_enter_counts', audit_id=audit_id)
     
     # Auto-select products for random types and go straight to counting
@@ -278,7 +278,7 @@ def audit_select_products(request, audit_id):
         audit.started_at = timezone.now()
         audit.save()
         
-        messages.success(request, f'Audit started with {len(selected_products)} products')
+        messages.success(request, f'Auditoría iniciada con {len(selected_products)} productos')
         return redirect('im:audit_enter_counts', audit_id=audit_id)
     
     elif audit.audit_type == 'full':
@@ -304,7 +304,7 @@ def audit_select_products(request, audit_id):
     products_page = page_obj.object_list
 
     context = {
-        'title': 'Select Products for Audit',
+        'title': 'Seleccionar productos para auditoría',
         'audit': audit,
         'products': products_page,
         'page_obj': page_obj,
@@ -329,14 +329,14 @@ def audit_enter_counts(request, audit_id):
                     item.physical_count = int(physical_count)
                     item.save()
                 except (ValueError, TypeError):
-                    messages.error(request, f'Invalid count for {item.product.compose_name}')
+                    messages.error(request, f'Conteo inválido para {item.product.compose_name}')
                     return redirect('im:audit_enter_counts', audit_id=audit_id)
         
-        messages.success(request, 'Counts entered. Proceed to review discrepancies.')
+        messages.success(request, 'Conteos registrados. Continúa para revisar las diferencias.')
         return redirect('im:audit_review', audit_id=audit_id)
     
     context = {
-        'title': 'Enter Physical Counts',
+        'title': 'Ingresar conteos físicos',
         'audit': audit,
         'items': audit_items,
     }
@@ -386,11 +386,11 @@ def audit_review(request, audit_id):
         audit.reviewed_by = str(request.user)
         audit.save()
         
-        messages.success(request, 'Adjustments approved. Ready to apply.')
+        messages.success(request, 'Ajustes aprobados. Listos para aplicar.')
         return redirect('im:audit_apply_adjustments', audit_id=audit_id)
     
     context = {
-        'title': 'Review Discrepancies',
+        'title': 'Revisar diferencias',
         'audit': audit,
         'items': items_page,
         'page_obj': page_obj,
@@ -473,7 +473,7 @@ def audit_apply_adjustments(request, audit_id):
             audit.save()
             audit.update_stats()
             
-            messages.success(request, f'Applied {approved_items.count()} adjustments')
+            messages.success(request, f'Se aplicaron {approved_items.count()} ajustes')
             return redirect('im:audit_summary', audit_id=audit_id)
         else:
             audit.status = 'completed'
@@ -481,11 +481,11 @@ def audit_apply_adjustments(request, audit_id):
             audit.save()
             audit.update_stats()
             
-            messages.warning(request, 'Audit completed without applying adjustments')
+            messages.warning(request, 'Auditoría completada sin aplicar ajustes')
             return redirect('im:audit_summary', audit_id=audit_id)
     
     context = {
-        'title': 'Apply Adjustments',
+        'title': 'Aplicar ajustes',
         'audit': audit,
         'items': approved_items,
         'total_adjustments': approved_items.count(),
@@ -522,7 +522,7 @@ def audit_summary(request, audit_id):
         by_reason[reason] = by_reason.get(reason, 0) + 1
     
     context = {
-        'title': f'Audit Summary #{audit.id}',
+        'title': f'Resumen de auditoría #{audit.id}',
         'audit': audit,
         'items': audit_items,
         'adjustments': adjustments,
@@ -584,7 +584,7 @@ def audit_list(request):
             audit.user_is_collaborator = False
     
     context = {
-        'title': 'Inventory Audits',
+        'title': 'Auditorías de inventario',
         'audits': audits,
         'status_choices': InventoryAudit.STATUS_CHOICES,
         'current_status': status_filter,
@@ -604,12 +604,12 @@ def audit_delete(request, audit_id):
     
     # Only allow deletion of non-completed audits
     if audit.status == 'completed':
-        messages.error(request, 'Cannot delete a completed audit')
+        messages.error(request, 'No se puede eliminar una auditoría completada')
         return redirect('im:audit_list')
     
-    audit_name = f"Audit #{audit.id} ({audit.get_audit_type_display()})"
+    audit_name = f"Auditoría #{audit.id} ({audit.get_audit_type_display()})"
     audit.delete()
-    messages.success(request, f'Deleted: {audit_name}')
+    messages.success(request, f'Eliminada: {audit_name}')
     return redirect('im:audit_list')
 
 
@@ -798,7 +798,7 @@ def audit_reports(request):
             reason['percentage'] = 0
     
     context = {
-        'title': 'Audit Reports & Analytics',
+        'title': 'Reportes y análisis de auditorías',
         'total_audits': total_audits,
         'total_items_audited': total_items_audited,
         'total_discrepancies': total_discrepancies,

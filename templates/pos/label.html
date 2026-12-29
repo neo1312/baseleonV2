@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-MX">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
@@ -40,18 +40,18 @@ input.small{width:100px;font-size:1rem;padding:10px 14px}
     <input type="text" id="bc_number" placeholder="Ej: 123456" inputmode="numeric" autocomplete="off">
     <div class="toggle-row">
       <input type="checkbox" id="bc_blank">
-      <label for="bc_blank">Hoja en blanco (solo bordes, test)</label>
+      <label for="bc_blank">Hoja en blanco (solo bordes, prueba)</label>
     </div>
     <label for="bc_sheets">Cantidad de hojas</label>
     <div style="display:flex;align-items:center;gap:8px">
       <input type="number" class="small" id="bc_sheets" value="1" min="1">
-      <span class="hint">224 etiquetas / hoja</span>
+      <span class="hint">224 etiquetas por hoja</span>
     </div>
     <button class="btn" id="barcodeBtn" onclick="downloadBarcode()">📥 Generar PDF</button>
     <div id="feedback"></div>
     <div class="hint">El PDF se descarga; se imprime en una impresora normal (hoja de etiquetas).</div>
   </div>
-  <div class="footer">Ferretería - Sistema de etiquetas</div>
+  <div class="footer">Ferretería León · Sistema de etiquetas</div>
 </div>
 <script>
 function showFeedback(msg, ok) {

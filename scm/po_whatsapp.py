@@ -40,7 +40,7 @@ def send_po_via_whatsapp(po, pdf_content):
         )
         return {
             'success': False,
-            'message': 'WhatsApp not configured (development mode)',
+            'message': 'WhatsApp no está configurado (modo desarrollo)',
             'sent_via': 'not_sent'
         }
     
@@ -49,7 +49,7 @@ def send_po_via_whatsapp(po, pdf_content):
     if not phone:
         return {
             'success': False,
-            'message': f'Provider {po.provider.name} has no phone number configured',
+            'message': f'El proveedor {po.provider.name} no tiene teléfono configurado',
             'sent_via': 'error'
         }
     
@@ -72,11 +72,11 @@ def send_po_via_whatsapp(po, pdf_content):
         
         # Message text
         message_text = (
-            f"📦 Purchase Order: {po.po_number}\n"
-            f"Status: {po.get_status_display()}\n"
-            f"Items: {po.items.count()}\n"
-            f"Total Value: ${po.total_ordered_cost:.2f}\n\n"
-            f"See attached PDF for details."
+            f"📦 Orden de compra: {po.po_number}\n"
+            f"Estado: {po.get_status_display()}\n"
+            f"Productos: {po.items.count()}\n"
+            f"Valor total: ${po.total_ordered_cost:.2f}\n\n"
+            f"Consulta el PDF adjunto para más detalles."
         )
         
         # Prepare authentication
@@ -97,7 +97,7 @@ def send_po_via_whatsapp(po, pdf_content):
             logger.info(f"WhatsApp message sent successfully to {phone} for PO {po.po_number}")
             return {
                 'success': True,
-                'message': f'Order sent to {phone}',
+                'message': f'Orden enviada a {phone}',
                 'sent_via': 'whatsapp',
                 'message_sid': result.get('sid')
             }
@@ -105,7 +105,7 @@ def send_po_via_whatsapp(po, pdf_content):
             logger.error(f"Failed to send WhatsApp message: {response.text}")
             return {
                 'success': False,
-                'message': f'Failed to send WhatsApp message: {response.status_code}',
+                'message': f'No se pudo enviar el mensaje por WhatsApp: {response.status_code}',
                 'sent_via': 'error'
             }
             
@@ -113,20 +113,20 @@ def send_po_via_whatsapp(po, pdf_content):
         logger.error("WhatsApp API timeout")
         return {
             'success': False,
-            'message': 'WhatsApp service timeout',
+            'message': 'Tiempo de espera agotado del servicio de WhatsApp',
             'sent_via': 'error'
         }
     except requests.exceptions.RequestException as e:
         logger.error(f"WhatsApp API error: {str(e)}")
         return {
             'success': False,
-            'message': f'WhatsApp service error: {str(e)}',
+            'message': f'Error del servicio de WhatsApp: {str(e)}',
             'sent_via': 'error'
         }
     except Exception as e:
         logger.error(f"Unexpected error sending WhatsApp: {str(e)}")
         return {
             'success': False,
-            'message': f'Unexpected error: {str(e)}',
+            'message': f'Error inesperado: {str(e)}',
             'sent_via': 'error'
         }

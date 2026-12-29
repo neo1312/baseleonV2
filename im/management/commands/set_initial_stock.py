@@ -22,14 +22,14 @@ from im.models import Product, ProductProvider, InventoryUnit
 
 
 class Command(BaseCommand):
-    help = 'Set initial stock/stockMax/stockMin from CSV (dry-run by default, --apply to execute)'
+    help = 'Define existencias iniciales/stockMax/stockMin desde CSV (simulación por defecto, --apply para aplicar)'
 
     def add_arguments(self, parser):
-        parser.add_argument('--csv', required=True, help='Path to CSV file')
+        parser.add_argument('--csv', required=True, help='Ruta del archivo CSV')
         parser.add_argument(
             '--apply',
             action='store_true',
-            help='Apply changes. Without this flag it only previews.',
+            help='Aplica los cambios. Sin esta opción solo muestra una vista previa.',
         )
 
     def handle(self, *args, **options):
@@ -41,16 +41,16 @@ class Command(BaseCommand):
                 reader = csv.DictReader(f)
                 rows = [self._parse_row(row, i + 2) for i, row in enumerate(reader)]
         except FileNotFoundError:
-            raise CommandError(f'File not found: {csv_path}')
+            raise CommandError(f'Archivo no encontrado: {csv_path}')
 
         valid_rows = [r for r in rows if r is not None]
         if not valid_rows:
-            raise CommandError('No valid rows found in CSV. Required columns: barcode, stock, stockMax, stockMin')
+            raise CommandError('No se encontraron filas válidas en el CSV. Columnas requeridas: barcode, stock, stockMax, stockMin')
 
-        mode = 'APPLY' if apply_mode else 'DRY-RUN (no changes will be made)'
+        mode = 'APLICAR' if apply_mode else 'SIMULACIÓN (no se harán cambios)'
         self.stdout.write(f'{"=" * 70}')
-        self.stdout.write(f' set_initial_stock — mode: {mode}')
-        self.stdout.write(f' Rows in CSV: {len(valid_rows)}')
+        self.stdout.write(f' set_initial_stock — modo: {mode}')
+        self.stdout.write(f' Filas en CSV: {len(valid_rows)}')
         self.stdout.write(f'{"=" * 70}')
 
         matched_ids = set()
@@ -69,45 +69,45 @@ class Command(BaseCommand):
             except Exception as e:
                 stats['errors'] += 1
                 self.stdout.write(self.style.ERROR(
-                    f'  ✗ Row {row["line"]}: {e}'
+                    f'  ✗ Fila {row["line"]}: {e}'
                 ))
 
         self.stdout.write('')
         self.stdout.write(f'{"-" * 70}')
-        self.stdout.write(' Products WITHOUT match in CSV -> will be zeroed:')
+        self.stdout.write(' Productos SIN coincidencia en CSV -> se pondrán en cero:')
         self.stdout.write(f'{"-" * 70}')
         zero_candidates = Product.objects.filter(active=True).exclude(id__in=matched_ids)
         total_zero = 0
         for product in zero_candidates:
             current_stock = product.stock_ready_to_sale
-            action = 'zero stock' if (current_stock > 0 or product.stockMax or product.stockMin) else 'no change'
+            action = 'cerrar existencias' if (current_stock > 0 or product.stockMax or product.stockMin) else 'sin cambio'
             if current_stock > 0:
                 total_zero += current_stock
             self.stdout.write(
-                f'  • {self._product_label(product)}: stock {current_stock}→0, '
+                f'  • {self._product_label(product)}: existencias {current_stock}→0, '
                 f'stockMax {product.stockMax}→0, stockMin {product.stockMin}→0  [{action}]'
             )
-            if apply_mode and action != 'no change':
+            if apply_mode and action != 'sin cambio':
                 self._zero_product(product)
-                self.stdout.write(self.style.SUCCESS(f'    ✓ applied'))
+                self.stdout.write(self.style.SUCCESS(f'    ✓ aplicado'))
 
         self.stdout.write('')
         self.stdout.write(f'{"=" * 70}')
-        self.stdout.write(' SUMMARY')
+        self.stdout.write(' RESUMEN')
         self.stdout.write(f'{"=" * 70}')
-        self.stdout.write(f'  Matched & processed   : {stats["matched"]}')
-        self.stdout.write(f'  Rows without match    : {stats["no_match_rows"]} (ignored)')
-        self.stdout.write(f'  Rows skipped (errors) : {stats["skipped_rows"]}')
-        self.stdout.write(f'  InventoryUnits created: {stats["created_units"]}')
-        self.stdout.write(f'  InventoryUnits retired: {stats["retired_units"]}')
-        self.stdout.write(f'  Products to be zeroed : {zero_candidates.count()} ({total_zero} units)')
+        self.stdout.write(f'  Coincidencias procesadas : {stats["matched"]}')
+        self.stdout.write(f'  Filas sin coincidencia   : {stats["no_match_rows"]} (ignoradas)')
+        self.stdout.write(f'  Filas omitidas (errores) : {stats["skipped_rows"]}')
+        self.stdout.write(f'  InventoryUnits creadas   : {stats["created_units"]}')
+        self.stdout.write(f'  InventoryUnits retiradas : {stats["retired_units"]}')
+        self.stdout.write(f'  Productos a poner en cero: {zero_candidates.count()} ({total_zero} unidades)')
         if stats['errors']:
-            self.stdout.write(self.style.ERROR(f'  Errors               : {stats["errors"]}'))
+            self.stdout.write(self.style.ERROR(f'  Errores                  : {stats["errors"]}'))
         self.stdout.write(f'{"=" * 70}')
 
         if not apply_mode:
             self.stdout.write(self.style.WARNING(
-                '\n  Preview only. Re-run with --apply to apply the changes.'
+                '\n  Solo vista previa. Vuelve a ejecutar con --apply para aplicar los cambios.'
             ))
 
     def _parse_row(self, row, line):
@@ -170,7 +170,7 @@ class Command(BaseCommand):
         if not product:
             stats['no_match_rows'] += 1
             self.stdout.write(self.style.WARNING(
-                f'  - Row {row["line"]}: no match (barcode="{row["barcode"]}" pv1="{row["pv1"]}") -> ignored'
+                f'  - Fila {row["line"]}: sin coincidencia (barcode="{row["barcode"]}" pv1="{row["pv1"]}") -> ignorada'
             ))
             return
 
@@ -185,8 +185,8 @@ class Command(BaseCommand):
         )
         self.stdout.write(
             f'      stock    : {current_stock} → {target_stock}'
-            f'  ({"create " + str(to_create) if to_create else "no change"}'
-            f'{" / retire " + str(to_retire) if to_retire else ""})'
+            f'  ({"crear " + str(to_create) if to_create else "sin cambio"}'
+            f'{" / retirar " + str(to_retire) if to_retire else ""})'
         )
         self.stdout.write(
             f'      stockMax : {product.stockMax} → {row["stockMax"]}'

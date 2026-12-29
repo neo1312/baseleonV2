@@ -1,7 +1,7 @@
 {% extends 'admin/base_site.html' %}
 {% load static %}
 
-{% block title %}Create Purchase Order{% endblock %}
+{% block title %}Crear orden de compra{% endblock %}
 
 {% block extrastyle %}
 <style>
@@ -117,16 +117,16 @@
 
 {% block content %}
 <div class="bulk-order-form">
-    <h1>📦 Create Purchase Order</h1>
+    <h1>📦 Crear orden de compra</h1>
     
     <form method="post" action="">
         {% csrf_token %}
         
         <div class="form-section">
-            <h2>Provider Selection</h2>
-            <label for="provider_id">Select Provider:</label>
+            <h2>Selección de proveedor</h2>
+            <label for="provider_id">Elige un proveedor:</label>
             <select name="provider_id" id="provider_id" class="provider-select" required>
-                <option value="">-- Choose a Provider --</option>
+                <option value="">-- Elige un proveedor --</option>
                 {% for provider in providers %}
                     <option value="{{ provider.id }}">{{ provider.name }} ({{ provider.phoneNumber }})</option>
                 {% endfor %}
@@ -134,17 +134,17 @@
         </div>
         
         <div class="form-section">
-            <h2>Order Items</h2>
-            <p>Enter quantities for products you want to order. Leave blank or 0 to skip.</p>
+            <h2>Productos de la orden</h2>
+            <p>Escribe las cantidades de los productos que quieras pedir. Deja en blanco o en 0 para omitir.</p>
             <table class="product-table">
                 <thead>
                     <tr>
-                        <th>Product ID</th>
-                        <th>Product Name</th>
-                        <th>Category</th>
-                        <th>Unit Cost</th>
-                        <th>Quantity to Order</th>
-                        <th>Line Total</th>
+                        <th>ID del producto</th>
+                        <th>Nombre del producto</th>
+                        <th>Categoría</th>
+                        <th>Costo unitario</th>
+                        <th>Cantidad a pedir</th>
+                        <th>Total de la línea</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -174,14 +174,14 @@
             </table>
             
             <div class="order-total-section">
-                <span class="total-label">Order Total:</span>
+                <span class="total-label">Total de la orden:</span>
                 <span class="total-amount" id="order-total">$0.00</span>
             </div>
         </div>
         
         <div class="button-group">
-            <button type="submit" name="apply" class="submit-btn">✓ Create Purchase Order</button>
-            <a href="/admin/" class="cancel-btn">✕ Cancel</a>
+            <button type="submit" name="apply" class="submit-btn">✓ Crear orden de compra</button>
+            <a href="/admin/" class="cancel-btn">✕ Cancelar</a>
         </div>
     </form>
 </div>

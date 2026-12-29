@@ -587,7 +587,7 @@ function selectProduct(productData) {
 function autoStartSale() {
   if (saleStarted) return;
   clientId = null;
-  clientName = 'General';
+  clientName = 'Cliente general';
   clientWallet = 0;
   activateSale();
 }
@@ -716,7 +716,7 @@ function lookupBarcode(code) {
 
 // ==================== ADD TO CART ====================
 function addScannedToCart(product, qty) {
-  if (!saleStarted) { showToast('Start a sale first', 'warning'); return; }
+  if (!saleStarted) { showToast('Primero inicia una venta', 'warning'); return; }
   // Stock check (skip for granel, skip for returns)
   if (currentMode !== 'devolucion' && qty > product.stock && !product.Granel_Item) {
     // Despiece product with no inventory → offer conversion to create it
@@ -724,7 +724,7 @@ function addScannedToCart(product, qty) {
       offerDespieceConversion(product, qty);
       return;
     }
-    showToast('Only ' + product.stock + ' in stock', 'error');
+    showToast('Solo hay ' + product.stock + ' en existencias', 'error');
     return;
   }
   const price_list = parseFloat(product.price) || 0;
@@ -852,7 +852,7 @@ function removeFromCart(pid) {
 
 function clearCart() {
   if (Object.keys(cart).length === 0) return;
-  showConfirm('Clear entire cart?', () => {
+  showConfirm('¿Vaciar todo el carrito?', () => {
     cart = {};
     lastAddedId = null;
     renderCart();
@@ -876,9 +876,9 @@ function saveSettings() {
   const sel = $('#client-select');
   clientId = sel.value || null;
   const opt = sel.options[sel.selectedIndex];
-  clientName = opt ? opt.text : 'General';
+  clientName = clientId && opt ? opt.text : 'Cliente general';
   clientWallet = parseFloat(opt?.dataset?.wallet) || 0;
-  if (!selectedType) { showToast('Select a sale type', 'warning'); return; }
+  if (!selectedType) { showToast('Elige un tipo de venta', 'warning'); return; }
   const startSale = () => {
     closeSettings();
     saleType = selectedType;
@@ -905,9 +905,9 @@ function saveSettings() {
 }
 
 function updateSaleTypeDisplay() {
-  const labels = { menudeo: 'Menudeo', mayoreo: 'Mayoreo', transfer: 'Transfer' };
+  const labels = { menudeo: 'Menudeo', mayoreo: 'Mayoreo', transfer: 'Transferencia' };
   $('#sale-type-display').textContent = labels[saleType] || 'Menudeo';
-  $('#client-display').textContent = clientName || 'General';
+  $('#client-display').textContent = clientName || 'Cliente general';
 }
 
 // ==================== MODE SWITCHING ====================
@@ -967,8 +967,8 @@ function showReturnChoice() {
   div.innerHTML =
     '<div style="font-size:16px;font-weight:700;color:#c0392b;margin-bottom:16px;">🔙 MODO DEVOLUCIÓN</div>' +
     '<div style="display:flex;gap:12px;justify-content:center;">' +
-    '<button class="modal-btn primary" onclick="startReturnWithTicket()" style="background:#c0392b;font-size:16px;padding:14px 28px;">🎫 Con Ticket</button>' +
-    '<button class="modal-btn primary" onclick="startReturnWithoutTicket()" style="background:#c0392b;font-size:16px;padding:14px 28px;">📦 Sin Ticket</button>' +
+    '<button class="modal-btn primary" onclick="startReturnWithTicket()" style="background:#c0392b;font-size:16px;padding:14px 28px;">🎫 Con ticket</button>' +
+    '<button class="modal-btn primary" onclick="startReturnWithoutTicket()" style="background:#c0392b;font-size:16px;padding:14px 28px;">📦 Sin ticket</button>' +
     '</div>' +
     '<div style="margin-top:10px;font-size:13px;color:#888;">Con ticket: busca la venta original · Sin ticket: selecciona productos directamente</div>';
   pl.parentNode.insertBefore(div, pl);
@@ -1017,7 +1017,7 @@ function showReturnLookup() {
   const div = document.createElement('div');
   div.id = 'return-lookup';
   div.className = 'return-lookup';
-  div.innerHTML = '<input type="text" id="return-ticket-input" placeholder="Ticket # original..." autocomplete="off">' +
+  div.innerHTML = '<input type="text" id="return-ticket-input" placeholder="Número de ticket original..." autocomplete="off">' +
     '<button onclick="lookupReturnSale()">🔍 Buscar</button>';
   cartContainer.parentNode.insertBefore(div, cartContainer);
 
@@ -1039,7 +1039,7 @@ function showReturnModeMessage() {
   const msg = document.createElement('div');
   msg.id = 'return-mode-msg';
   msg.style.cssText = 'padding:20px;text-align:center;color:#c0392b;font-size:18px;font-weight:700;';
-  msg.textContent = '🔙 MODO DEVOLUCIÓN — Ingresa el # de ticket para buscar la venta original';
+  msg.textContent = '🔙 MODO DEVOLUCIÓN — Escribe el número de ticket para buscar la venta original';
   pl.parentNode.insertBefore(msg, pl);
   const idle = $('#pl-idle');
   if (idle) idle.style.display = 'none';
@@ -1065,7 +1065,7 @@ function hideReturnLookup() {
 
 function lookupReturnSale() {
   const saleId = $('#return-ticket-input').value.trim();
-  if (!saleId || isNaN(saleId)) { showToast('Enter a valid ticket number', 'warning'); return; }
+  if (!saleId || isNaN(saleId)) { showToast('Escribe un número de ticket válido', 'warning'); return; }
   showLoading(true);
   fetch('/pos/get-sale-for-return/' + saleId + '/')
     .then(r => r.json())
@@ -1076,7 +1076,7 @@ function lookupReturnSale() {
       $('#return-mode-msg').textContent = '✅ Venta #' + data.sale_id + ' cargada — Selecciona productos a devolver';
       showReturnItems(data);
     })
-    .catch(() => { showLoading(false); showToast('Sale not found', 'error'); });
+    .catch(() => { showLoading(false); showToast('No se encontró la venta', 'error'); });
 }
 
 function showReturnItems(data) {
@@ -1102,7 +1102,7 @@ function showReturnItems(data) {
 
 function addSelectedReturns() {
   const checkboxes = $$('.return-chk:checked');
-  if (checkboxes.length === 0) { showToast('Select items to return', 'warning'); return; }
+  if (checkboxes.length === 0) { showToast('Selecciona los artículos a devolver', 'warning'); return; }
   checkboxes.forEach(chk => {
     const saleItemId = chk.dataset.saleItemId;
     const row = chk.closest('.return-item-row');
@@ -1118,7 +1118,7 @@ function addSelectedReturns() {
       cart[pid] = { id: pid, qty: qty, price: item.price, name: item.name, is_return: true, sale_item_id: saleItemId, sat: item.sat };
     }
   });
-  showToast(checkboxes.length + ' item(s) added to return', 'success');
+  showToast(checkboxes.length + ' artículo(s) agregado(s) a la devolución', 'success');
   renderCart();
   hideReturnLookup();
 }
@@ -1150,7 +1150,7 @@ function validateStock(items, attempts) {
 }
 
 function proceedCheckout() {
-  if (Object.keys(cart).length === 0) { showToast('Cart is empty', 'warning'); return; }
+  if (Object.keys(cart).length === 0) { showToast('El carrito está vacío', 'warning'); return; }
   if (window.POSNet && !POSNet.isOnline()) {
     showToast('Sin conexión con el servidor. Revisa la red e intenta de nuevo.', 'error');
     return;
@@ -1174,11 +1174,11 @@ function proceedCheckout() {
     if (!data.success) {
       const failures = (data.items || []).filter(i => !i.valid);
       if (failures.length) {
-        let msg = 'Stock issues:\n';
-        failures.forEach(f => { msg += '• ' + (f.product_name || 'Product') + ': ' + f.message + '\n'; });
+        let msg = 'Problemas de existencias:\n';
+        failures.forEach(f => { msg += '• ' + (f.product_name || 'Producto') + ': ' + f.message + '\n'; });
         showToast(msg, 'error');
       } else {
-        showToast('Could not verify stock: ' + (data.error || 'unknown error'), 'error');
+        showToast('No se pudo verificar el stock: ' + (data.error || 'error desconocido'), 'error');
       }
       return;
     }
@@ -1241,7 +1241,7 @@ function openCheckoutModal() {
     if (cashAmount > 0) {
       cd.style.display = 'block';
       cd.className = 'change-display ' + (change < 0 ? 'negative' : 'positive');
-      cd.textContent = change < 0 ? 'Need $' + Math.abs(change).toFixed(2) + ' more' : 'Change: $' + change.toFixed(2);
+      cd.textContent = change < 0 ? 'Faltan $' + Math.abs(change).toFixed(2) : 'Cambio: $' + change.toFixed(2);
     } else { cd.style.display = 'none'; }
     syncCheckoutState({ active: true, payment_method: window.selectedPayment || 'cash', total: window.currentTotal, cash_received: cashAmount, change: change > 0 ? change : 0 });
   });
@@ -1312,16 +1312,16 @@ function submitSalePayload(saleData) {
         showTransferReport(data);
         return;
       }
-      const labels = { sale: 'Sale', devolucion: 'Devolución', cotizacion: 'Cotización' };
-      const label = labels[saleMode] || 'Sale';
-      showToast('✅ ' + label + ' #' + data.sale_id + ' completed! $' + data.total, 'success');
+      const labels = { sale: 'Venta', devolucion: 'Devolución', cotizacion: 'Cotización' };
+      const label = labels[saleMode] || 'Venta';
+      showToast('✅ ' + label + ' #' + data.sale_id + ' completada · $' + data.total, 'success');
       refreshSearchStock();
       window.lastSaleId = data.sale_id;
       $('#print-sale-info').textContent = label + ' #' + data.sale_id + ' — Total: $' + data.total.toFixed(2);
       $('#print-modal').classList.add('show');
     } else { showToast('Error: ' + data.error, 'error'); }
   })
-  .catch(() => { showLoading(false); showToast('Failed to complete ' + saleMode, 'error'); });
+  .catch(() => { showLoading(false); showToast('No se pudo completar la operación', 'error'); });
 }
 
 function selectPaymentMethod(method) {
@@ -1356,9 +1356,9 @@ function confirmCheckout() {
     if (paymentMethod === 'cash') {
       const cashText = $('#cash-amount-display').textContent.replace('$', '');
       const cashAmount = parseFloat(cashText) || 0;
-      if (cashAmount <= 0) { showToast('Enter the cash amount received', 'warning'); return; }
+      if (cashAmount <= 0) { showToast('Escribe el efectivo recibido', 'warning'); return; }
       if (cashAmount < totalAmount) {
-        showToast('Insufficient payment! Need $' + (totalAmount - cashAmount).toFixed(2) + ' more', 'error');
+        showToast('¡Pago insuficiente! Faltan $' + (totalAmount - cashAmount).toFixed(2), 'error');
         return;
       }
     }
@@ -1411,7 +1411,7 @@ function showTransferReport(data) {
   const targetLabel = report.target_name || report.target_instance || 'Destino';
   $('#transfer-report-summary').textContent =
     'Orden #' + orderId + ' · ' + sourceLabel + ' → ' + targetLabel +
-    ' · ' + (report.transferred_lines || 0) + ' linea(s), ' +
+    ' · ' + (report.transferred_lines || 0) + ' línea(s), ' +
     (report.transferred_units || 0) + ' unidad(es) · Costo total: $' +
     Number(report.total_cost || 0).toFixed(2);
 
@@ -1436,7 +1436,7 @@ function showTransferReport(data) {
   const body = $('#transfer-report-body');
   const lines = report.lines || [];
   if (!lines.length) {
-    body.innerHTML = '<tr><td colspan="6" style="padding:12px;text-align:center;color:#888;">Sin lineas</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" style="padding:12px;text-align:center;color:#888;">Sin líneas</td></tr>';
   } else {
     body.innerHTML = lines.map(line => {
       const ok = line.status === 'transferred';
@@ -1468,7 +1468,7 @@ function closeTransferReport() {
 
 function finishSale() {
   clearCheckoutState();
-  syncCartToSession({ saleCompleted: { message: 'Gracias por su compra', timestamp: Date.now() / 1000 } })
+  syncCartToSession({ saleCompleted: { message: '¡Gracias por su compra!', timestamp: Date.now() / 1000 } })
     .then(() => {
       closeCheckout();
       broadcastToDisplay('sale_completed');
@@ -1485,7 +1485,7 @@ function finishSale() {
 
 function doPrintTicket() {
   $('#print-modal').classList.remove('show');
-  showToast('🖶 Printing ticket...', 'success');
+  showToast('🖶 Imprimiendo ticket...', 'success');
   const ticketTypeMap = { sale: 'sale', devolucion: 'devolution', cotizacion: 'quote' };
   const ticketType = ticketTypeMap[currentMode] || 'sale';
   fetch('/pos/print-jobs/', {
@@ -1527,7 +1527,7 @@ function openDespieceModal(config, prefillQty) {
     sourceStock: parseInt(config.sourceStock || config.despieceSourceStock) || 0,
     unitsPer: parseFloat(config.unitsPer || config.despieceUnitsPer) || 1,
   };
-  if (!currentDespieceConfig.configId) { showToast('No despiece config', 'error'); return; }
+  if (!currentDespieceConfig.configId) { showToast('Este producto no tiene configuración de despiece', 'error'); return; }
   $('#despiece-source-name').textContent = currentDespieceConfig.sourceName;
   $('#despiece-source-stock').textContent = currentDespieceConfig.sourceStock + ' pz';
   $('#despiece-qty').value = Math.max(1, Math.min(parseInt(prefillQty) || 1, currentDespieceConfig.sourceStock || 1));
@@ -1557,8 +1557,8 @@ function updateDespiecePreview() {
 
 function confirmDespiece() {
   const qty = parseInt($('#despiece-qty').value) || 0;
-  if (qty <= 0) { showToast('Enter a valid quantity', 'warning'); return; }
-  if (qty > currentDespieceConfig.sourceStock) { showToast('Only ' + currentDespieceConfig.sourceStock + ' available', 'error'); return; }
+  if (qty <= 0) { showToast('Escribe una cantidad válida', 'warning'); return; }
+  if (qty > currentDespieceConfig.sourceStock) { showToast('Solo hay ' + currentDespieceConfig.sourceStock + ' disponibles', 'error'); return; }
   const pending = pendingDespieceAdd;
   showLoading(true);
   const url = '/im/product/despiece/' + currentDespieceConfig.configId + '/process/';
@@ -1572,7 +1572,7 @@ function confirmDespiece() {
     var data = null;
     try { data = JSON.parse(xhr.responseText); } catch (e) {}
     if (xhr.status >= 200 && xhr.status < 300 && data && data.success) {
-      showToast('✅ Despiece: ' + data.source_quantity + ' → ' + data.destination_quantity + ' units created', 'success');
+      showToast('✅ Despiece: ' + data.source_quantity + ' → ' + data.destination_quantity + ' unidades creadas', 'success');
       if (pending) {
         // Conversion created sellable inventory: add the pending product to cart
         closeDespieceModal();
@@ -1581,9 +1581,9 @@ function confirmDespiece() {
         closeDespieceModal();
         refreshAfterDespiece();
       }
-    } else { showToast('❌ ' + ((data && data.error) || 'Despiece failed'), 'error'); }
+    } else { showToast('❌ ' + ((data && data.error) || 'No se pudo hacer el despiece'), 'error'); }
   };
-  xhr.onerror = function() { showLoading(false); showToast('❌ Network error', 'error'); };
+  xhr.onerror = function() { showLoading(false); showToast('❌ Error de conexión', 'error'); };
   xhr.send(fd);
 }
 
@@ -1685,7 +1685,7 @@ function copyDisplayLink() {
   const input = $('#display-url');
   input.select(); input.setSelectionRange(0, 99999);
   navigator.clipboard.writeText(input.value).catch(() => {});
-  showToast('Link copied', 'success');
+  showToast('Enlace copiado', 'success');
 }
 
 // ==================== TOAST ====================
@@ -1822,7 +1822,7 @@ function setSaleType(type) {
     }
     reloadCatalogForSource();
   }
-  const labels = { menudeo: 'Menudeo', mayoreo: 'Mayoreo', transfer: 'Transfer' };
+  const labels = { menudeo: 'Menudeo', mayoreo: 'Mayoreo', transfer: 'Transferencia' };
   showToast('Modo: ' + (labels[saleType] || 'Menudeo'), 'info');
 }
 
@@ -1898,7 +1898,7 @@ function updateTransferSetupCards() {
   let valid = !!(src && tgt && src.id !== tgt.id);
   let message = '';
   if (!tgt && transferStores.length < 2) {
-    message = 'No hay otra instancia configurada. Agrega peers en Admin → Peer Instances.';
+    message = 'No hay otra sucursal configurada. Pide a un administrador que agregue otra instancia.';
   } else if (src && tgt && src.id === tgt.id) {
     message = 'El origen y el destino deben ser diferentes.';
   } else if (src && !src.reachable) {

@@ -8,7 +8,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0"><i class="fas fa-cog text-secondary"></i> {{ title }}</h1>
         <a href="{% url 'im:alarm_list' %}" class="btn btn-outline-primary btn-sm">
-            <i class="fas fa-arrow-left"></i> Back to Alarms
+            <i class="fas fa-arrow-left"></i> Regresar a Alarmas
         </a>
     </div>
 
@@ -20,12 +20,12 @@
                     {% if config.enabled %}bg-success text-white{% else %}bg-secondary text-white{% endif %}">
                     <h5 class="mb-0"><i class="fas fa-bell"></i> {{ config.name }}</h5>
                     <span class="badge {% if config.enabled %}bg-light text-success{% else %}bg-light text-secondary{% endif %}">
-                        {{ config.enabled|yesno:"Enabled,Disabled" }}
+                        {{ config.enabled|yesno:"Habilitada,Deshabilitada" }}
                     </span>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label class="form-label text-muted small">Type</label>
+                        <label class="form-label text-muted small">Tipo</label>
                         <p class="mb-0"><code>{{ config.alarm_type }}</code></p>
                     </div>
 
@@ -33,7 +33,7 @@
                         {% csrf_token %}
                         <input type="hidden" name="action" value="update_threshold">
                         <input type="hidden" name="config_id" value="{{ config.id }}">
-                        <label class="form-label text-muted small">Threshold (%)</label>
+                        <label class="form-label text-muted small">Umbral (%)</label>
                         <div class="input-group input-group-sm">
                             <input type="number" name="threshold" class="form-control" 
                                    value="{{ config.threshold }}" step="0.01" min="0">
@@ -49,22 +49,22 @@
                         <input type="hidden" name="config_id" value="{{ config.id }}">
                         <button type="submit" class="btn btn-sm {% if config.enabled %}btn-warning{% else %}btn-success{% endif %}">
                             {% if config.enabled %}
-                            <i class="fas fa-pause"></i> Disable
+                            <i class="fas fa-pause"></i> Desactivar
                             {% else %}
-                            <i class="fas fa-play"></i> Enable
+                            <i class="fas fa-play"></i> Activar
                             {% endif %}
                         </button>
                     </form>
                 </div>
                 <div class="card-footer text-muted small">
-                    Active alarms: {{ config.alarms.active.count }}
+                    Alarmas activas: {{ config.alarms.active.count }}
                 </div>
             </div>
         </div>
         {% empty %}
         <div class="col-12">
             <div class="alert alert-info text-center">
-                <i class="fas fa-info-circle"></i> No alarm configurations yet.
+                <i class="fas fa-info-circle"></i> Aún no hay configuraciones de alarma.
             </div>
         </div>
         {% endfor %}

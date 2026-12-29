@@ -25,7 +25,7 @@
                     <i class="fas fa-print"></i>
                 </a>
                 <button class="btn btn-success btn-xs btn-flat" type="button" onclick="convertQuoteToSale({{ o.id }})">
-                    <i class="fas fa-arrow-right"></i> Sale
+                    <i class="fas fa-arrow-right"></i> Venta
                 </button>
             </td>
         </tr>
@@ -39,16 +39,16 @@
     <div class="modal-content">
       <div class="modal-header bg-info text-white">
         <h5 class="modal-title" id="stockCheckModalLabel">
-          <i class="fas fa-boxes"></i> Verificando Stock
+          <i class="fas fa-boxes"></i> Verificando existencias
         </h5>
-        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
       <div class="modal-body" id="stockCheckContent">
         <div class="text-center">
           <div class="spinner-border text-info" role="status">
-            <span class="sr-only">Loading...</span>
+            <span class="sr-only">Cargando...</span>
           </div>
           <p class="mt-3">Verificando disponibilidad de productos...</p>
         </div>
@@ -68,12 +68,12 @@
         <h5 class="modal-title" id="confirmConversionLabel">
           <i class="fas fa-check-circle"></i> Confirmar Conversión
         </h5>
-        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
       <div class="modal-body">
-        <p><strong>✓ Stock disponible</strong></p>
+        <p><strong>✓ Existencias disponibles</strong></p>
         <p>¿Deseas convertir esta cotización a venta?</p>
         <p class="text-muted small">Una vez convertida, se creará una nueva venta con los productos de esta cotización.</p>
       </div>
@@ -93,9 +93,9 @@
     <div class="modal-content">
       <div class="modal-header bg-danger text-white">
         <h5 class="modal-title" id="errorStockLabel">
-          <i class="fas fa-exclamation-circle"></i> Stock Insuficiente
+          <i class="fas fa-exclamation-circle"></i> Existencias insuficientes
         </h5>
-        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
@@ -150,7 +150,7 @@ function convertQuoteToSale(quoteId) {
         $('#stockCheckModal').modal('hide');
         
         let errorHtml = '<div class="alert alert-danger" role="alert">';
-        errorHtml += '<strong>Error al verificar stock:</strong><br>';
+        errorHtml += '<strong>Error al verificar existencias:</strong><br>';
         errorHtml += error.message;
         errorHtml += '</div>';
         
@@ -161,7 +161,7 @@ function convertQuoteToSale(quoteId) {
 
 function showStockError(data) {
     let errorHtml = '<div class="alert alert-warning" role="alert">';
-    errorHtml += '<strong>⚠️ No hay suficiente stock para los siguientes productos:</strong>';
+    errorHtml += '<strong>⚠️ No hay suficientes existencias para los siguientes productos:</strong>';
     errorHtml += '<table class="table table-sm mt-3">';
     errorHtml += '<thead class="table-light"><tr><th>Producto</th><th class="text-center">Solicitado</th><th class="text-center">Disponible</th><th class="text-center">Falta</th></tr></thead><tbody>';
     

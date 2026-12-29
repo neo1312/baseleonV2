@@ -55,7 +55,7 @@
                         </th>
                         <th>Producto</th>
                         <th>Clave</th>
-                        <th>Código/Barras</th>
+                        <th>Código de barras</th>
                         <th>Categoría</th>
                         <th>Unidad</th>
                     </tr>
@@ -130,7 +130,7 @@
         </div>
 
         {% if page_obj %}
-        <nav class="mt-3" aria-label="Product pagination">
+        <nav class="mt-3" aria-label="Paginación de productos">
             <ul class="pagination pagination-sm justify-content-center mb-0">
                 {% if page_obj.has_previous %}
                 <li class="page-item">
@@ -183,6 +183,7 @@
 {% block javascrip %}
 {{ block.super }}
 <script src="{% static 'lib/AdminLTE-3.1.0/plugins/select2/js/select2.min.js' %}"></script>
+<script src="{% static 'lib/AdminLTE-3.1.0/plugins/select2/js/i18n/es.js' %}"></script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -208,7 +209,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     $search.select2({
         theme: 'bootstrap4',
-        placeholder: 'Escriba clave, código de barras o descripción...',
+        placeholder: 'Escribe clave, código de barras o descripción...',
         allowClear: true,
         minimumInputLength: 1,
         ajax: {
@@ -284,7 +285,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 removeBtn.type = 'button';
                 removeBtn.className = 'btn-close btn-close-sm ms-2';
                 removeBtn.style.cssText = 'font-size: 0.65rem; padding: 0; line-height: 1;';
-                removeBtn.setAttribute('aria-label', 'Remove');
+                removeBtn.setAttribute('aria-label', 'Quitar');
                 removeBtn.addEventListener('click', function() {
                     var idx = inlineProducts.indexOf(p);
                     if (idx > -1) inlineProducts.splice(idx, 1);

@@ -40,7 +40,7 @@
                 <tr>
                     <th>ID</th>
                     <th>Fecha</th>
-                    <th>Items</th>
+                    <th>Productos</th>
                     <th>Total</th>
                     <th>Acciones</th>
                 </tr>
@@ -53,10 +53,10 @@
                     <td><span class="badge badge-info">{{ purchase.purchaseitem_set.count }}</span></td>
                     <td><strong>${{ purchase.get_cart_total|floatformat:2 }}</strong></td>
                     <td>
-                        <a href="{% url 'scm:purchaseEdit' purchase.id %}" class="btn btn-sm btn-primary" title="Edit">
+                        <a href="{% url 'scm:purchaseEdit' purchase.id %}" class="btn btn-sm btn-primary" title="Editar">
                             <i class="fas fa-edit"></i>
                         </a>
-                        <a href="{% url 'scm:purchaseDelete' purchase.id %}" class="btn btn-sm btn-danger" title="Delete">
+                        <a href="{% url 'scm:purchaseDelete' purchase.id %}" class="btn btn-sm btn-danger" title="Eliminar">
                             <i class="fas fa-trash"></i>
                         </a>
                     </td>

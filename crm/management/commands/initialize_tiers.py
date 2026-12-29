@@ -4,7 +4,7 @@ from decimal import Decimal
 
 
 class Command(BaseCommand):
-    help = 'Initialize default client tiers and create tier statuses for existing clients'
+    help = 'Inicializa los niveles de cliente predeterminados y crea estados de nivel para los clientes existentes'
 
     def handle(self, *args, **options):
         tiers_data = [
@@ -22,11 +22,11 @@ class Command(BaseCommand):
                     'wallet_percentage': tier_data['wallet_percentage']
                 }
             )
-            action = "Created" if created else "Updated"
+            action = "Creado" if created else "Actualizado"
             self.stdout.write(
                 self.style.SUCCESS(
-                    f"{action} tier: {tier.get_name_display()} - "
-                    f"Min Sales: ${tier.min_monthly_sales} - Reward: {tier.wallet_percentage}%"
+                    f"{action} nivel: {tier.get_name_display()} - "
+                    f"Ventas mínimas: ${tier.min_monthly_sales} - Recompensa: {tier.wallet_percentage}%"
                 )
             )
 
@@ -40,9 +40,9 @@ class Command(BaseCommand):
                 created_count += 1
                 tier_status.get_current_tier()  # Calculate initial tier
                 self.stdout.write(
-                    self.style.SUCCESS(f"Created tier status for client: {client.name}")
+                    self.style.SUCCESS(f"Estado de nivel creado para el cliente: {client.name}")
                 )
 
         self.stdout.write(
-            self.style.SUCCESS(f'\nSuccessfully created tier statuses for {created_count} clients')
+            self.style.SUCCESS(f'\nSe crearon estados de nivel para {created_count} clientes')
         )

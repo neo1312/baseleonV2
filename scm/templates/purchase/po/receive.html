@@ -7,23 +7,23 @@
         <div class="col-md-12">
             <div class="card">
                 <div class="card-header bg-primary text-white">
-                    <h4>Receive Purchase Order #{{ po.id }}</h4>
+                    <h4>Recibir orden de compra #{{ po.id }}</h4>
                 </div>
                 <div class="card-body">
                     <form method="post" id="receiveForm" data-has-iva="{{ po.has_iva|yesno:'true,false' }}">
                         {% csrf_token %}
                         
                         <div class="alert alert-info">
-                            <strong>Provider:</strong> {{ po.provider.name }}<br>
-                            <strong>Status:</strong> <span class="badge badge-pill badge-info">{{ po.get_status_display|upper }}</span>
+                            <strong>Proveedor:</strong> {{ po.provider.name }}<br>
+                            <strong>Estado:</strong> <span class="badge badge-pill badge-info">{{ po.get_status_display|upper }}</span>
                         </div>
 
                         <div class="row mb-3">
                             <div class="col-md-6">
-                                <input type="text" id="searchInput" class="form-control" placeholder="🔍 Search by barcode, clave, or name..." oninput="filterTable()">
+                                <input type="text" id="searchInput" class="form-control" placeholder="🔍 Buscar por código de barras, clave o nombre..." oninput="filterTable()">
                             </div>
                             <div class="col-md-6 text-end">
-                                <span class="text-muted" id="rowCount">Showing all items</span>
+                                <span class="text-muted" id="rowCount">Mostrando todos los productos</span>
                             </div>
                         </div>
 
@@ -31,17 +31,17 @@
                              <table class="table table-sm table-bordered table-fit">
                                  <thead class="table-dark">
                                      <tr>
-                                         <th class="text-center">Status</th>
+                                         <th class="text-center">Estado</th>
                                          <th class="text-center">SKU</th>
-                                         <th class="text-center">Qty</th>
-                                         <th>Description</th>
-                                         <th class="text-center">Ord Qty</th>
-                                         <th class="text-center">Rec Qty</th>
-                                          <th class="text-center">Cost/U</th>
-                                          <th class="text-center">Cost/U + IVA</th>
+                                         <th class="text-center">Cant.</th>
+                                         <th>Descripción</th>
+                                         <th class="text-center">Cant. pedida</th>
+                                         <th class="text-center">Cant. recibida</th>
+                                          <th class="text-center">Costo unit.</th>
+                                          <th class="text-center">Costo unit. + IVA</th>
                                           <th class="text-center">IVA</th>
-                                          <th class="text-end">Line Total</th>
-                                          <th class="text-end">Line Total + IVA</th>
+                                          <th class="text-end">Total línea</th>
+                                          <th class="text-end">Total línea + IVA</th>
                                      </tr>
                                  </thead>
                                 <tbody>
@@ -125,7 +125,7 @@
                                     {% endwith %}
                                     {% endfor %}
                                      <tr class="table-active">
-                                          <td colspan="8" class="text-end"><strong>ORDER TOTAL:</strong></td>
+                                          <td colspan="8" class="text-end"><strong>TOTAL DE LA ORDEN:</strong></td>
                                          <td></td>
                                          <td class="text-end">
                                              <strong class="h5" id="order-total">$0.00</strong>
@@ -150,7 +150,7 @@
                                         <strong id="summary-iva">$0.00</strong>
                                     </div>
                                     <div class="col-md-4">
-                                        <small class="text-muted">Invoice to Pay</small><br>
+                                        <small class="text-muted">Factura a pagar</small><br>
                                         <strong class="h5 text-primary" id="summary-invoice">$0.00</strong>
                                     </div>
                                 </div>
@@ -158,9 +158,9 @@
                         </div>
 
                         <div class="form-group mb-3">
-                            <label for="notes">Notes (optional):</label>
+                            <label for="notes">Notas (opcional):</label>
                             <textarea class="form-control" id="notes" name="notes" rows="3" 
-                                      placeholder="Any notes about the receipt..."></textarea>
+                                      placeholder="Notas sobre la recepción..."></textarea>
                         </div>
 
                         <div class="mt-4">
@@ -168,24 +168,24 @@
                             
                             {% if po.status == 'sent' %}
                                 <button type="button" class="btn btn-success btn-lg" data-toggle="modal" data-target="#confirmReceiveModal">
-                                    <i class="fas fa-check"></i> Mark as Received
+                                    <i class="fas fa-check"></i> Marcar como recibida
                                 </button>
                             {% elif po.status == 'received' %}
                                 <button type="button" class="btn btn-success btn-lg" data-toggle="modal" data-target="#confirmCompleteModal">
-                                    <i class="fas fa-check-double"></i> Confirm & Complete Order (Create Purchase)
+                                    <i class="fas fa-check-double"></i> Confirmar y completar orden (crear compra)
                                 </button>
                                 <button type="submit" name="action" value="receive" class="btn btn-warning btn-lg">
-                                    <i class="fas fa-edit"></i> Edit & Re-Mark as Received
+                                    <i class="fas fa-edit"></i> Editar y volver a marcar como recibida
                                 </button>
                             {% else %}
                                 <div class="alert alert-danger">
-                                    <strong>Workflow Error:</strong> This PO cannot be received from its current status ({{ po.get_status_display }}).
-                                    Please send it first using the Placed Orders page.
+                                    <strong>Error del proceso:</strong> Esta orden no se puede recibir en su estado actual ({{ po.get_status_display }}).
+                                    Primero envíala desde la página de Órdenes colocadas.
                                 </div>
                             {% endif %}
                             
                             <a href="{% url 'scm:po_placed_orders' %}" class="btn btn-secondary btn-lg">
-                                <i class="fas fa-arrow-left"></i> Back
+                                <i class="fas fa-arrow-left"></i> Regresar
                             </a>
                         </div>
                     </form>
@@ -200,21 +200,21 @@
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header bg-info text-white">
-                <h5 class="modal-title">Confirm Receipt of Purchase Order</h5>
+                <h5 class="modal-title">Confirmar recepción de orden de compra</h5>
                 <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="alert alert-info">
-                    <strong>PO #{{ po.id }}</strong> from <strong>{{ po.provider.name }}</strong>
+                    <strong>Orden #{{ po.id }}</strong> de <strong>{{ po.provider.name }}</strong>
                 </div>
-                <p><strong>Review the received quantities and costs below:</strong></p>
+                <p><strong>Revisa las cantidades y costos recibidos:</strong></p>
                 <div class="table-responsive">
                     <table class="table table-sm">
                         <thead>
                             <tr>
-                                <th>Product</th>
-                                <th class="text-center">Qty</th>
-                                <th class="text-end">Cost/Unit</th>
+                                <th>Producto</th>
+                                <th class="text-center">Cant.</th>
+                                <th class="text-end">Costo unitario</th>
                                 <th class="text-end">Total</th>
                             </tr>
                         </thead>
@@ -237,13 +237,13 @@
                     </table>
                 </div>
                 <div class="alert alert-warning mt-3">
-                    <i class="fas fa-info-circle"></i> After confirming receipt, the order will be marked as "Received" and inventory items will be created and ready for sale.
+                    <i class="fas fa-info-circle"></i> Después de confirmar la recepción, la orden se marcará como "Recibida" y se crearán los artículos de inventario listos para venta.
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn btn-success btn-lg" onclick="submitForm('receive')">
-                    <i class="fas fa-check"></i> Confirm Receipt
+                    <i class="fas fa-check"></i> Confirmar recepción
                 </button>
             </div>
         </div>
@@ -255,27 +255,27 @@
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header bg-success text-white">
-                <h5 class="modal-title">Complete Purchase Order & Create Purchase</h5>
+                <h5 class="modal-title">Completar orden de compra y crear compra</h5>
                 <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="alert alert-success">
-                    <strong>PO #{{ po.id }}</strong> from <strong>{{ po.provider.name }}</strong>
+                    <strong>Orden #{{ po.id }}</strong> de <strong>{{ po.provider.name }}</strong>
                 </div>
-                <p><strong>Ready to complete? This will:</strong></p>
+                <p><strong>¿Listo para completar? Esto va a:</strong></p>
                 <ul>
-                    <li>✅ Create a Purchase record for accounting</li>
-                    <li>✅ Generate InventoryUnits with individual tracking IDs</li>
-                    <li>✅ Mark all items ready for sale</li>
-                    <li>✅ Close this purchase order</li>
+                    <li>✅ Crear un registro de compra para contabilidad</li>
+                    <li>✅ Generar unidades de inventario con IDs de seguimiento individuales</li>
+                    <li>✅ Marcar todos los productos listos para venta</li>
+                    <li>✅ Cerrar esta orden de compra</li>
                 </ul>
                 <div class="table-responsive">
                     <table class="table table-sm">
                         <thead>
                             <tr>
-                                <th>Product</th>
-                                <th class="text-center">Units</th>
-                                <th class="text-end">Cost/Unit</th>
+                                <th>Producto</th>
+                                <th class="text-center">Unidades</th>
+                                <th class="text-end">Costo unitario</th>
                                 <th class="text-end">Total</th>
                             </tr>
                         </thead>
@@ -299,9 +299,9 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn btn-success btn-lg" onclick="submitForm('complete')">
-                    <i class="fas fa-check-double"></i> Complete Order & Create Purchase
+                    <i class="fas fa-check-double"></i> Completar orden y crear compra
                 </button>
             </div>
         </div>
@@ -330,7 +330,7 @@ function filterTable() {
         if (match) visible++;
     });
     const total = document.querySelectorAll('#receiveForm tr[data-item-id]').length;
-    document.getElementById('rowCount').textContent = visible === total ? 'Showing all items' : visible + ' of ' + total + ' items';
+    document.getElementById('rowCount').textContent = visible === total ? 'Mostrando todos los productos' : visible + ' de ' + total + ' productos';
 }
 
 // ==================== STATUS / COLOR ====================

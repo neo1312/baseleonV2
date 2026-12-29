@@ -13,7 +13,7 @@
 <div class="container-fluid mt-4 px-2 px-sm-4">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <a href="{% url 'im:groupList' %}" class="btn btn-outline-secondary btn-sm">
-            <i class="fas fa-arrow-left"></i> Back to Groups
+            <i class="fas fa-arrow-left"></i> Regresar a Grupos
         </a>
     </div>
 
@@ -22,25 +22,25 @@
         <div class="col-md-4">
             <div class="card border-info mb-4">
                 <div class="card-header bg-info text-white py-2">
-                    <h4 class="mb-0"><i class="fas fa-cog"></i> Group Settings</h4>
+                    <h4 class="mb-0"><i class="fas fa-cog"></i> Configuración del grupo</h4>
                 </div>
                 <div class="card-body">
                     <form method="post" action="{% url 'im:groupEdit' group.id %}">
                         {% csrf_token %}
                         <div class="form-group">
-                            <label>Name</label>
+                            <label>Nombre</label>
                             <input type="text" name="name" class="form-control" value="{{ group.name }}" required>
                         </div>
                         <div class="form-group">
-                            <label>Min Stock</label>
+                            <label>Existencias mínimas</label>
                             <input type="number" name="stockMin" class="form-control" value="{{ group.stockMin }}" min="0">
                         </div>
                         <div class="form-group">
-                            <label>Max Stock</label>
+                            <label>Existencias máximas</label>
                             <input type="number" name="stockMax" class="form-control" value="{{ group.stockMax }}" min="0">
                         </div>
                         <button type="submit" class="btn btn-info btn-block">
-                            <i class="fas fa-save"></i> Save Changes
+                            <i class="fas fa-save"></i> Guardar cambios
                         </button>
                     </form>
                 </div>
@@ -48,12 +48,12 @@
 
             <div class="card mb-4">
                 <div class="card-header bg-secondary text-white py-2">
-                    <i class="fas fa-info-circle"></i> Summary
+                    <i class="fas fa-info-circle"></i> Resumen
                 </div>
                 <div class="card-body">
-                    <p><strong>Products:</strong> {{ products.count }}</p>
-                    <p><strong>Created:</strong> {{ group.date_created|date:"Y-m-d H:i" }}</p>
-                    <p><strong>Updated:</strong> {{ group.last_updated|date:"Y-m-d H:i" }}</p>
+                    <p><strong>Productos:</strong> {{ products.count }}</p>
+                    <p><strong>Creado:</strong> {{ group.date_created|date:"Y-m-d H:i" }}</p>
+                    <p><strong>Actualizado:</strong> {{ group.last_updated|date:"Y-m-d H:i" }}</p>
                 </div>
             </div>
         </div>
@@ -63,20 +63,20 @@
             <!-- Add Product via Search -->
             <div class="card mb-3 border-success">
                 <div class="card-header bg-success text-white py-2">
-                    <i class="fas fa-plus-circle"></i> Add Product to Group
+                    <i class="fas fa-plus-circle"></i> Agregar producto al grupo
                 </div>
                 <div class="card-body">
                     <label class="form-label text-muted small mb-1">
-                        Search by <strong>barcode</strong>, <strong>clave</strong>, or <strong>name</strong>
+                        Busca por <strong>código de barras</strong>, <strong>clave</strong> o <strong>nombre</strong>
                     </label>
                     <select id="product_search" class="form-control" style="width: 100%;"></select>
 
                     <div id="inline_selected_container" class="mt-2" style="display: none;">
                         <hr class="my-2">
-                        <label class="form-label text-muted small mb-1">Products to add:</label>
+                        <label class="form-label text-muted small mb-1">Productos por agregar:</label>
                         <div id="inline_selected_list" class="d-flex flex-wrap gap-1"></div>
                         <button id="add_selected_btn" class="btn btn-success btn-sm mt-2" disabled>
-                            <i class="fas fa-check"></i> Add Selected
+                            <i class="fas fa-check"></i> Agregar seleccionados
                         </button>
                     </div>
                 </div>
@@ -85,7 +85,7 @@
             <!-- Current Products -->
             <div class="card border-secondary">
                 <div class="card-header bg-secondary text-white py-2">
-                    <i class="fas fa-boxes"></i> Products in this Group
+                    <i class="fas fa-boxes"></i> Productos en este grupo
                     <span class="badge badge-light float-right">{{ products.count }}</span>
                 </div>
                 <div class="card-body p-0">
@@ -94,11 +94,11 @@
                         <table class="table table-hover table-sm mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Barcode</th>
+                                    <th>Código de barras</th>
                                     <th>Clave</th>
-                                    <th>Name</th>
-                                    <th>Stock</th>
-                                    <th style="width: 80px;">Action</th>
+                                    <th>Nombre</th>
+                                    <th>Existencias</th>
+                                    <th style="width: 80px;">Acción</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -111,8 +111,8 @@
                                     <td>
                                         <form method="post" action="{% url 'im:groupRemoveProduct' group.id p.id %}" style="display:inline;">
                                             {% csrf_token %}
-                                            <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Remove {{ p.compose_name|escapejs }} from this group?')">
-                                                <i class="fas fa-times"></i> Remove
+                                            <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('¿Quieres quitar {{ p.compose_name|escapejs }} de este grupo?')">
+                                                <i class="fas fa-times"></i> Quitar
                                             </button>
                                         </form>
                                     </td>
@@ -124,8 +124,8 @@
                     {% else %}
                     <div class="text-center text-muted py-5">
                         <i class="fas fa-box-open fa-3x mb-3 d-block"></i>
-                        <p>No products in this group yet.</p>
-                        <p class="small">Use the search above to find and add products.</p>
+                        <p>Aún no hay productos en este grupo.</p>
+                        <p class="small">Usa el buscador de arriba para encontrar y agregar productos.</p>
                     </div>
                     {% endif %}
                 </div>
@@ -138,6 +138,7 @@
 {% block javascrip %}
 {{ block.super }}
 <script src="{% static 'lib/AdminLTE-3.1.0/plugins/select2/js/select2.min.js' %}"></script>
+<script src="{% static 'lib/AdminLTE-3.1.0/plugins/select2/js/i18n/es.js' %}"></script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -157,7 +158,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     $search.select2({
         theme: 'bootstrap4',
-        placeholder: 'Type barcode, clave, or name...',
+        placeholder: 'Escribe código de barras, clave o nombre...',
         allowClear: true,
         minimumInputLength: 1,
         ajax: {

@@ -12,9 +12,9 @@
                     <form method="post" enctype="multipart/form-data">
                         {% csrf_token %}
                         <div class="form-group mb-3">
-                            <label for="provider_id">Select Provider:</label>
+                            <label for="provider_id">Elige un proveedor:</label>
                             <select class="form-control" id="provider_id" name="provider_id" required>
-                                <option value="">Choose a provider...</option>
+                                <option value="">Elige un proveedor...</option>
                                 {% for provider in providers %}
                                 <option value="{{ provider.id }}">{{ provider.name }}</option>
                                 {% endfor %}
@@ -22,18 +22,18 @@
                         </div>
 
                         <div class="form-group mb-3">
-                            <label for="csv">CSV File:</label>
+                            <label for="csv">Archivo CSV:</label>
                             <input type="file" class="form-control-file" id="csv" name="csv" accept=".csv" required>
                             <small class="form-text text-muted">
-                                CSV must have columns: <code>pv1</code>, <code>quantity</code>, <code>cost</code> (cost optional).
+                                El CSV debe tener las columnas: <code>pv1</code>, <code>quantity</code>, <code>cost</code> (costo opcional).
                             </small>
                         </div>
 
                         <div class="mt-4">
                             <button type="submit" class="btn btn-success btn-lg w-100">
-                                <i class="fas fa-upload"></i> Upload & Preview
+                                <i class="fas fa-upload"></i> Subir y ver vista previa
                             </button>
-                            <a href="{% url 'scm:po_create' %}" class="btn btn-secondary w-100 mt-2">Cancel</a>
+                            <a href="{% url 'scm:po_create' %}" class="btn btn-secondary w-100 mt-2">Cancelar</a>
                         </div>
                     </form>
                 </div>

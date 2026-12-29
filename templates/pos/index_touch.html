@@ -1,7 +1,7 @@
 {% load static %}
 {% load role_tags %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es-MX">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -31,8 +31,8 @@
     <div class="pos-top-bar">
         <div class="brand"><span>⬡</span> FERRETERÍA <span>LEÓN</span></div>
         <div class="sale-info-bar">
-            <span class="sale-badge" id="sale-type-display">Sale: -</span>
-            <span class="sale-badge" id="client-display">Client: -</span>
+            <span class="sale-badge" id="sale-type-display">Venta: -</span>
+            <span class="sale-badge" id="client-display">Cliente: -</span>
             <div class="mode-toggle">
                 <button class="mode-btn active" data-mode="sale">Venta</button>
                 <button class="mode-btn" data-mode="devolucion">Devolución</button>
@@ -42,13 +42,13 @@
         <div class="top-actions">
             <span id="conn-status" class="conn-status conn-online" title="Estado de conexión">● Conectado</span>
             <a href="{% url 'pos:landing' %}" class="top-btn" style="text-decoration:none;">🏠</a>
-            <button class="top-btn primary" onclick="openSettings()">📝 New Sale</button>
+            <button class="top-btn primary" onclick="openSettings()">📝 Nueva venta</button>
             <button class="top-btn" id="scanner-toggle" onclick="toggleScannerConnection()" title="Conectar/Desconectar escáner remoto">💻 Local</button>
             <button class="top-btn" id="toggleMayoreoBtn">💰 Mayoreo</button>
             {% if request.user|has_role:"Admin" %}
-            <button class="top-btn" id="toggleTransferBtn">🏷️ Transfer</button>
+            <button class="top-btn" id="toggleTransferBtn">🏷️ Transferencia</button>
             {% endif %}
-            <button class="top-btn" onclick="openDisplayLink()">🖥️ Display</button>
+            <button class="top-btn" onclick="openDisplayLink()">🖥️ Pantalla</button>
             <button class="top-btn" id="fullscreen-btn" onclick="toggleFullscreen()">⛶</button>
         </div>
     </div>
@@ -115,29 +115,29 @@
     <!-- SETTINGS MODAL -->
     <div id="settings-modal" class="touch-modal">
         <div class="touch-modal-content">
-            <h2>New Sale <button class="modal-close" onclick="closeSettings()">✕</button></h2>
+            <h2>Nueva venta <button class="modal-close" onclick="closeSettings()">✕</button></h2>
             <div class="settings-group">
-                <label>Sale Type</label>
+                <label>Tipo de venta</label>
                 <select id="sale-type-select">
-                    <option value="menudeo">Menudeo (Retail)</option>
-                    <option value="mayoreo">Mayoreo (Wholesale)</option>
+                    <option value="menudeo">Menudeo</option>
+                    <option value="mayoreo">Mayoreo</option>
                     {% if request.user|has_role:"Admin" %}
-                    <option value="transfer">Transfer (Costo)</option>
+                    <option value="transfer">Transferencia (costo)</option>
                     {% endif %}
                 </select>
             </div>
             <div class="settings-group">
-                <label>Client</label>
+                <label>Cliente</label>
                 <select id="client-select">
-                    <option value="" data-wallet="0">-- General Client --</option>
+                    <option value="" data-wallet="0">-- Cliente general --</option>
                     {% for client in clients %}
                     <option value="{{ client.id }}" data-wallet="{{ client.monedero|default:0 }}">{{ client.name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="modal-actions">
-                <button class="modal-btn secondary" onclick="closeSettings()">Cancel</button>
-                <button class="modal-btn primary" onclick="saveSettings()">✓ Start Sale</button>
+                <button class="modal-btn secondary" onclick="closeSettings()">Cancelar</button>
+                <button class="modal-btn primary" onclick="saveSettings()">✓ Empezar venta</button>
             </div>
         </div>
     </div>
@@ -198,12 +198,12 @@
     <!-- DISPLAY LINK MODAL -->
     <div id="display-modal" class="touch-modal">
         <div class="touch-modal-content">
-            <h2>Customer Display <button class="modal-close" onclick="closeDisplayLink()">✕</button></h2>
-            <p style="color:var(--text-muted);margin-bottom:12px;">Open this URL in the customer-facing screen browser:</p>
+            <h2>Pantalla del cliente <button class="modal-close" onclick="closeDisplayLink()">✕</button></h2>
+            <p style="color:var(--text-muted);margin-bottom:12px;">Abre este enlace en el navegador de la pantalla del cliente:</p>
             <input type="text" id="display-url" class="display-url-input" readonly>
             <div class="modal-actions">
-                <button class="modal-btn secondary" onclick="closeDisplayLink()">Close</button>
-                <button class="modal-btn primary" onclick="copyDisplayLink()">📋 Copy Link</button>
+                <button class="modal-btn secondary" onclick="closeDisplayLink()">Cerrar</button>
+                <button class="modal-btn primary" onclick="copyDisplayLink()">📋 Copiar enlace</button>
             </div>
         </div>
     </div>
@@ -217,11 +217,11 @@
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                 <div class="settings-group" style="margin-bottom:8px;">
-                    <label>Origen (source)</label>
+                    <label>Origen</label>
                     <select id="transfer-source-select" onchange="onTransferSetupChange()"></select>
                 </div>
                 <div class="settings-group" style="margin-bottom:8px;">
-                    <label>Destino (target)</label>
+                    <label>Destino</label>
                     <select id="transfer-target-select" onchange="onTransferSetupChange()"></select>
                 </div>
             </div>
@@ -237,11 +237,11 @@
     <!-- CONFIRM MODAL -->
     <div id="confirm-modal" class="touch-modal">
         <div class="touch-modal-content" style="max-width:380px;">
-            <h2>Confirm</h2>
+            <h2>Confirmar</h2>
             <p style="font-size:18px;text-align:center;padding:16px 0;white-space:pre-line;" id="confirm-message"></p>
             <div class="modal-actions">
                 <button class="modal-btn secondary" id="confirm-no">No</button>
-                <button class="modal-btn primary" id="confirm-yes">Yes</button>
+                <button class="modal-btn primary" id="confirm-yes">Sí</button>
             </div>
         </div>
     </div>
@@ -295,8 +295,8 @@
                 </table>
             </div>
             <div class="modal-actions">
-                <button class="modal-btn primary" onclick="printTransferReport()">🖶 Print Ticket</button>
-                <button class="modal-btn secondary" onclick="closeTransferReport()">Skip</button>
+                <button class="modal-btn primary" onclick="printTransferReport()">🖶 Imprimir ticket</button>
+                <button class="modal-btn secondary" onclick="closeTransferReport()">Omitir</button>
             </div>
         </div>
     </div>
@@ -304,11 +304,11 @@
     <!-- PRINT MODAL -->
     <div id="print-modal" class="touch-modal">
         <div class="touch-modal-content" style="text-align:center;">
-            <h2 style="margin-bottom:8px;">✅ Sale Completed</h2>
+            <h2 style="margin-bottom:8px;">✅ Venta completada</h2>
             <p id="print-sale-info" style="font-size:1.1rem;margin-bottom:16px;color:var(--text-muted);"></p>
             <div class="modal-actions" style="justify-content:center;gap:12px;">
-                <button class="modal-btn primary" onclick="doPrintTicket()">🖶 Print Ticket</button>
-                <button class="modal-btn secondary" onclick="skipPrint()">Skip</button>
+                <button class="modal-btn primary" onclick="doPrintTicket()">🖶 Imprimir ticket</button>
+                <button class="modal-btn secondary" onclick="skipPrint()">Omitir</button>
             </div>
         </div>
     </div>

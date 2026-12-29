@@ -4,11 +4,11 @@ from im.models import Product, Category, Brand, ProductGroup
 from decimal import Decimal
 
 class Command(BaseCommand):
-    help = 'Import products from CSV file'
+    help = 'Importa productos desde un archivo CSV'
 
     def add_arguments(self, parser):
-        parser.add_argument('csv_file', type=str, help='Path to CSV file')
-        parser.add_argument('--skip-errors', action='store_true', help='Skip rows with errors')
+        parser.add_argument('csv_file', type=str, help='Ruta del archivo CSV')
+        parser.add_argument('--skip-errors', action='store_true', help='Omite filas con errores')
 
     def handle(self, *args, **options):
         csv_file = options['csv_file']
@@ -31,14 +31,14 @@ class Command(BaseCommand):
                         
                         if is_new:
                             created += 1
-                            self.stdout.write(f"✓ Created: {product.compose_name} (ID: {product.id})")
+                            self.stdout.write(f"✓ Creado: {product.compose_name} (ID: {product.id})")
                         else:
                             updated += 1
-                            self.stdout.write(f"↻ Updated: {product.compose_name} (ID: {product.id})")
+                            self.stdout.write(f"↻ Actualizado: {product.compose_name} (ID: {product.id})")
                             
                     except Exception as e:
                         errors += 1
-                        error_msg = f"✗ Row {row_num}: {str(e)}"
+                        error_msg = f"✗ Fila {row_num}: {str(e)}"
                         if skip_errors:
                             self.stdout.write(self.style.WARNING(error_msg))
                         else:
@@ -46,14 +46,14 @@ class Command(BaseCommand):
                 
                 # Summary
                 self.stdout.write(self.style.SUCCESS(
-                    f"\n✓ Import complete!\n"
-                    f"  Created: {created}\n"
-                    f"  Updated: {updated}\n"
-                    f"  Errors: {errors}"
+                    f"\n✓ ¡Importación terminada!\n"
+                    f"  Creados: {created}\n"
+                    f"  Actualizados: {updated}\n"
+                    f"  Errores: {errors}"
                 ))
                 
         except FileNotFoundError:
-            raise CommandError(f'File not found: {csv_file}')
+            raise CommandError(f'Archivo no encontrado: {csv_file}')
 
     def _parse_row(self, row):
         """Parse a CSV row into product data"""
@@ -64,9 +64,9 @@ class Command(BaseCommand):
         data['barcode'] = row.get('barcode', '').strip()
         
         if not data['name']:
-            raise ValueError("Missing required field: name")
+            raise ValueError("Falta el campo obligatorio: name")
         if not data['barcode']:
-            raise ValueError("Missing required field: barcode")
+            raise ValueError("Falta el campo obligatorio: barcode")
         
         # Numeric fields
         data['costo'] = Decimal(row.get('costo', 0) or 0)
@@ -91,14 +91,14 @@ class Command(BaseCommand):
             try:
                 data['category'] = Category.objects.get(id=category_id)
             except Category.DoesNotExist:
-                raise ValueError(f"Category not found: {category_id}")
+                raise ValueError(f"Categoría no encontrada: {category_id}")
         
         brand_id = row.get('brand')
         if brand_id:
             try:
                 data['brand'] = Brand.objects.get(id=brand_id)
             except (Brand.DoesNotExist, ValueError):
-                raise ValueError(f"Brand not found: {brand_id}")
+                raise ValueError(f"Marca no encontrada: {brand_id}")
         
         group_ref = row.get('group')
         if group_ref:
@@ -108,7 +108,7 @@ class Command(BaseCommand):
                 try:
                     data['group'] = ProductGroup.objects.get(name=group_ref)
                 except ProductGroup.DoesNotExist:
-                    raise ValueError(f"ProductGroup not found: {group_ref}")
+                    raise ValueError(f"Grupo de productos no encontrado: {group_ref}")
         
         return data
 

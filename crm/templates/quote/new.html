@@ -15,10 +15,10 @@
         <!-- 1. Cliente -->
         <div class="col-md-4">
           <label for="clientId" class="form-label fw-bold">
-            <i class="fas fa-user"></i> Seleccionar cliente
+            <i class="fas fa-user"></i> Selecciona el cliente
           </label>
           <select class="form-select form-select-lg" id="clientId" name="clientId">
-            <option value="">-- Seleccione un cliente --</option>
+            <option value="">-- Selecciona un cliente --</option>
             {% for client in clients %}
               <option value="{{ client.id }}">{{ client.name }}</option>
             {% endfor %}
@@ -44,7 +44,7 @@
             <i class="fas fa-wallet"></i> Uso de monedero
           </label>
           <select class="form-select form-select-lg" id="btnMonedero">
-            <option value="0" selected>No monedero</option>
+            <option value="0" selected>Sin monedero</option>
             <option value="1">Compra con monedero</option>
           </select>
           <small class="form-text text-muted d-block mt-2">Aplicar saldo del cliente en la cotización</small>

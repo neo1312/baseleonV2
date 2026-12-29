@@ -15,14 +15,14 @@ class clientAdmin(ImportExportModelAdmin,admin.ModelAdmin):
     ordering = ['name']
     readonly_fields=('monedero', 'get_client_tier', 'get_client_status')
     fieldsets = (
-        ('Basic Information', {
+        ('Información básica', {
             'fields': ('name', 'address', 'phoneNumber', 'tipo')
         }),
-        ('Wallet & Tier Status', {
+        ('Monedero y nivel', {
             'fields': ('monedero', 'get_client_tier', 'get_client_status'),
-            'description': 'Client wallet balance and tier information'
+            'description': 'Saldo del monedero del cliente e información de nivel'
         }),
-        ('System Fields', {
+        ('Campos del sistema', {
             'fields': ('date_created', 'last_updated'),
             'classes': ('collapse',)
         }),
@@ -43,21 +43,21 @@ class clientAdmin(ImportExportModelAdmin,admin.ModelAdmin):
     def get_client_tier(self, obj):
         try:
             tier_status = obj.tier_status
-            tier_name = tier_status.tier.get_name_display() if tier_status.tier else "Regular (No Tier)"
+            tier_name = tier_status.tier.get_name_display() if tier_status.tier else "Regular (Sin nivel)"
             last_30_sales = f"${tier_status.last_30_days_sales:,.2f}"
             return f"{tier_name} ({last_30_sales})"
         except:
-            return "No Tier Status"
-    get_client_tier.short_description = 'Tier / Last 30 Days Sales'
+            return "Sin estado de nivel"
+    get_client_tier.short_description = 'Nivel / Ventas de últimos 30 días'
     
     def get_client_status(self, obj):
         try:
             tier_status = obj.tier_status
-            status = "Active Tier Member" if tier_status.tier else "Regular Customer"
+            status = "Miembro de nivel activo" if tier_status.tier else "Cliente regular"
             return status
         except:
-            return "Regular Customer"
-    get_client_status.short_description = 'Client Status'
+            return "Cliente regular"
+    get_client_status.short_description = 'Estado del cliente'
 
 admin.site.register(Client,clientAdmin)
 
@@ -154,14 +154,14 @@ class ClientTierAdmin(ImportExportModelAdmin, admin.ModelAdmin):
     list_display = ('name', 'min_monthly_sales', 'wallet_percentage')
     ordering = ['-min_monthly_sales']
     fieldsets = (
-        ('Tier Information', {
+        ('Información del nivel', {
             'fields': ('name',)
         }),
-        ('Configuration', {
+        ('Configuración', {
             'fields': ('min_monthly_sales', 'wallet_percentage'),
-            'description': 'Configure the minimum sales amount and wallet reward percentage for this tier'
+            'description': 'Configura el monto mínimo de ventas y el porcentaje de recompensa al monedero para este nivel'
         }),
-        ('System Fields', {
+        ('Campos del sistema', {
             'fields': ('date_created', 'last_updated'),
             'classes': ('collapse',)
         }),
@@ -181,16 +181,16 @@ class ClientTierStatusAdmin(ImportExportModelAdmin, admin.ModelAdmin):
     search_fields = ('client__name', 'client__id')
     ordering = ['-last_30_days_sales']
     fieldsets = (
-        ('Client Information', {
+        ('Información del cliente', {
             'fields': ('client', 'get_client_wallet_display')
         }),
-        ('Tier Status', {
+        ('Estado del nivel', {
             'fields': ('tier', 'get_status_display')
         }),
-        ('Sales Data', {
+        ('Datos de ventas', {
             'fields': ('last_30_days_sales',)
         }),
-        ('System Fields', {
+        ('Campos del sistema', {
             'fields': ('last_calculated', 'date_created', 'last_updated'),
             'classes': ('collapse',)
         }),
@@ -199,25 +199,25 @@ class ClientTierStatusAdmin(ImportExportModelAdmin, admin.ModelAdmin):
     
     def get_tier_name(self, obj):
         return obj.tier.get_name_display() if obj.tier else "Regular"
-    get_tier_name.short_description = 'Tier'
+    get_tier_name.short_description = 'Nivel'
     
     def get_client_wallet(self, obj):
         return f"${obj.client.monedero:,.2f}"
-    get_client_wallet.short_description = 'Wallet Balance'
+    get_client_wallet.short_description = 'Saldo del monedero'
     
     def get_status(self, obj):
-        return "Active Tier Member" if obj.tier else "Regular Customer"
-    get_status.short_description = 'Status'
+        return "Miembro de nivel activo" if obj.tier else "Cliente regular"
+    get_status.short_description = 'Estado'
     
     def get_client_wallet_display(self, obj):
         return f"${obj.client.monedero:,.2f}"
-    get_client_wallet_display.short_description = 'Client Wallet'
+    get_client_wallet_display.short_description = 'Monedero del cliente'
     
     def get_status_display(self, obj):
-        status = "Active Tier Member" if obj.tier else "Regular Customer"
+        status = "Miembro de nivel activo" if obj.tier else "Cliente regular"
         tier_info = f" - {obj.tier.get_name_display()}" if obj.tier else ""
         return f"{status}{tier_info}"
-    get_status_display.short_description = 'Client Status'
+    get_status_display.short_description = 'Estado del cliente'
 
 admin.site.register(ClientTierStatus, ClientTierStatusAdmin)
 

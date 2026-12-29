@@ -53,7 +53,7 @@ def devolutionEdit(request,pk):
             return redirect ( '/devolution/list')
     context={
             'form':form,
-            'title' : 'devolution Edit',
+            'title' : 'Editar devolución',
             'entity':'devolutiones',
             'retornoLista':'/devolution/list',
             }
@@ -69,7 +69,7 @@ def devolutionDelete(request,pk):
 
     context = {
             'item':devolution,
-            'title' : 'devolution Delete',
+            'title' : 'Eliminar devolución',
             'entity':'devolutiones',
             'retornoLista':'/devolution/list',
             }
@@ -150,10 +150,10 @@ def devolutionItemView(request):
             quantity=int(repetido.quantity)+int(quantity)
             devolutionItem.objects.filter(id=repetido.id).delete()
             devolutionItem.objects.create(product=product,devolution=devolution,quantity=quantity,cost=cost,margen=margen)
-            return JsonResponse({'success': True, 'message': 'se sumaron', 'cart_total': devolution.get_cart_total},safe=False)
+            return JsonResponse({'success': True, 'message': 'Se sumaron', 'cart_total': devolution.get_cart_total},safe=False)
         else:
             devolutionItem.objects.create(product=product,devolution=devolution,quantity=quantity,cost=cost,margen=margen)
-            return JsonResponse({'success': True, 'message': 'creo nuevo registro', 'cart_total': devolution.get_cart_total},safe=False)
+            return JsonResponse({'success': True, 'message': 'Se creó un nuevo registro', 'cart_total': devolution.get_cart_total},safe=False)
 
 @csrf_exempt
 def devolutionItemDelete(request,pk):
@@ -163,7 +163,7 @@ def devolutionItemDelete(request,pk):
         return redirect ( '/devolution/create')
     context = {
             'item':item,
-            'title' : 'item Delete',
+            'title' : 'Eliminar producto',
             'entity':'orders',
             'retornoLista':'/devolution/list',
             }
@@ -182,7 +182,7 @@ def devpdfPrint(request,pk):
     template_path = 'devolution/pdfprint.html'
     context = data
     response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="devolution.pdf"'
+    response['Content-Disposition'] = 'attachment; filename="devolucion.pdf"'
     template = get_template(template_path)
     html = template.render(context)
 
@@ -191,7 +191,7 @@ def devpdfPrint(request,pk):
        html, dest=response)
     # if error then show some funy view
     if pisa_status.err:
-       return HttpResponse('We had some errors <pre>' + html + '</pre>')
+       return HttpResponse('Hubo algunos errores <pre>' + html + '</pre>')
     return response
 
 @csrf_exempt
@@ -206,7 +206,7 @@ def devolutionLast(request):
     template_path = 'devolution/pdfprint.html'
     context = data
     response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="devolution.pdf"'
+    response['Content-Disposition'] = 'attachment; filename="devolucion.pdf"'
     template = get_template(template_path)
     html = template.render(context)
 
@@ -215,7 +215,7 @@ def devolutionLast(request):
        html, dest=response)
     # if error then show some funy view
     if pisa_status.err:
-       return HttpResponse('We had some errors <pre>' + html + '</pre>')
+       return HttpResponse('Hubo algunos errores <pre>' + html + '</pre>')
     return response
 
 @csrf_exempt
@@ -227,12 +227,12 @@ def devolutionNew(request):
             'entityUrl':'/devolution/list',
             'title' : 'Devoluciones',
             'devolutions' : Devolution.objects.all(),
-            'entity':'Lista devolutions',
+            'entity':'Lista de devoluciones',
             'url_create':'/devolution/create',
             'url_js':'/static/lib/java/devolution/list.js',
             'btnId':'btnOrderList',
             'home':'home',
-            'newBtn':'Devolucion',
+            'newBtn':'Devolución',
             'clients':clients,
             'default_client_id':default_client_id
             }
@@ -248,7 +248,7 @@ def devolution_ticket_json(request, pk):
     items_data = []
     for i in items:
         items_data.append({
-            "name": i.product.compose_name if i.product else "Deleted Product",
+            "name": i.product.compose_name if i.product else "Producto eliminado",
             "price": float(i.precioUnitario),
             "quantity": float(i.quantity),
             "item_total": float(i.get_total),

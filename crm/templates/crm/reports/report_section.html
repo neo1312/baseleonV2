@@ -11,7 +11,7 @@
                 <div class="metric-box p-3 border-start border-primary">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">Total Sales Revenue</small>
+                            <small class="text-muted">Ingresos totales por ventas</small>
                             <h4 class="mb-0">${{ totals.sales_total|floatformat:2 }}</h4>
                         </div>
                         <div class="text-primary" style="font-size: 2em; opacity: 0.3;">
@@ -26,7 +26,7 @@
                 <div class="metric-box p-3 border-start border-info">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">Number of Transactions</small>
+                            <small class="text-muted">Número de transacciones</small>
                             <h4 class="mb-0">{{ totals.sales_count }}</h4>
                         </div>
                         <div class="text-info" style="font-size: 2em; opacity: 0.3;">
@@ -41,7 +41,7 @@
                 <div class="metric-box p-3 border-start border-warning">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">Average Transaction Value</small>
+                            <small class="text-muted">Valor promedio por transacción</small>
                             <h4 class="mb-0">${{ totals.avg_transaction_value }}</h4>
                         </div>
                         <div class="text-warning" style="font-size: 2em; opacity: 0.3;">
@@ -56,7 +56,7 @@
                 <div class="metric-box p-3 border-start border-success">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">Total Items Sold</small>
+                            <small class="text-muted">Total de artículos vendidos</small>
                             <h4 class="mb-0">{{ totals.items_sold }}</h4>
                         </div>
                         <div class="text-success" style="font-size: 2em; opacity: 0.3;">
@@ -71,7 +71,7 @@
                 <div class="metric-box p-3 border-start border-secondary">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">COGS (FIFO - Inventory Units)</small>
+                            <small class="text-muted">Costo de ventas (FIFO - unidades de inventario)</small>
                             <h4 class="mb-0">${{ totals.cost_of_goods_fifo|floatformat:2 }}</h4>
                         </div>
                         <div class="text-secondary" style="font-size: 2em; opacity: 0.3;">
@@ -86,7 +86,7 @@
                 <div class="metric-box p-3 border-start border-secondary">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">COGS (Financial - Product Costo)</small>
+                            <small class="text-muted">Costo de ventas (financiero · costo del producto)</small>
                             <h4 class="mb-0">${{ totals.cost_of_goods_financial|floatformat:2 }}</h4>
                         </div>
                         <div class="text-secondary" style="font-size: 2em; opacity: 0.3;">
@@ -102,22 +102,22 @@
         <!-- Profit Comparison Section -->
         <div class="row mb-3">
             <div class="col-12">
-                <h6 class="mb-0">Profit Comparison</h6>
+                <h6 class="mb-0">Comparación de ganancias</h6>
                 <div class="row mt-2">
                     <!-- Accounting View (FIFO) -->
                     <div class="col-md-6 mb-3">
                         <div class="card border-success h-100">
                             <div class="card-header bg-success text-white py-2">
-                                <small class="fw-bold"><i class="fas fa-balance-scale"></i> Accounting View (FIFO)</small>
+                                <small class="fw-bold"><i class="fas fa-balance-scale"></i> Vista contable (FIFO)</small>
                             </div>
                             <div class="card-body py-2">
                                 <div class="row">
                                     <div class="col-6">
-                                        <small class="text-muted">Gross Profit</small>
+                                        <small class="text-muted">Ganancia bruta</small>
                                         <h5 class="mb-0 text-success">${{ totals.fifo_gross_profit|floatformat:2 }}</h5>
                                     </div>
                                     <div class="col-6">
-                                        <small class="text-muted">Margin</small>
+                                        <small class="text-muted">Margen</small>
                                         <h5 class="mb-0 text-success">{{ totals.fifo_gross_profit_margin }}%</h5>
                                     </div>
                                 </div>
@@ -128,16 +128,16 @@
                     <div class="col-md-6 mb-3">
                         <div class="card border-info h-100">
                             <div class="card-header bg-info text-white py-2">
-                                <small class="fw-bold"><i class="fas fa-chart-line"></i> Financial View (Product Costo)</small>
+                                <small class="fw-bold"><i class="fas fa-chart-line"></i> Vista financiera (costo del producto)</small>
                             </div>
                             <div class="card-body py-2">
                                 <div class="row">
                                     <div class="col-6">
-                                        <small class="text-muted">Gross Profit</small>
+                                        <small class="text-muted">Ganancia bruta</small>
                                         <h5 class="mb-0 text-info">${{ totals.financial_gross_profit|floatformat:2 }}</h5>
                                     </div>
                                     <div class="col-6">
-                                        <small class="text-muted">Margin</small>
+                                        <small class="text-muted">Margen</small>
                                         <h5 class="mb-0 text-info">{{ totals.financial_gross_profit_margin }}%</h5>
                                     </div>
                                 </div>
@@ -151,14 +151,14 @@
         <hr>
 
         <!-- Returns/Devolutions Section -->
-        <h6 class="mb-3">Returns & Devolutions</h6>
+        <h6 class="mb-3">Devoluciones</h6>
         <div class="row">
             <!-- Devolutions Count -->
             <div class="col-md-6 mb-3">
                 <div class="metric-box p-3 border-start border-danger">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">Number of Returns</small>
+                            <small class="text-muted">Número de devoluciones</small>
                             <h4 class="mb-0">{{ totals.devolutions_count }}</h4>
                         </div>
                         <div class="text-danger" style="font-size: 2em; opacity: 0.3;">
@@ -173,7 +173,7 @@
                 <div class="metric-box p-3 border-start border-warning">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">Return Rate %</small>
+                            <small class="text-muted">Tasa de devoluciones %</small>
                             <h4 class="mb-0 {% if totals.return_rate > 5 %}text-danger{% else %}text-warning{% endif %}">{{ totals.return_rate }}%</h4>
                         </div>
                         <div class="text-warning" style="font-size: 2em; opacity: 0.3;">
@@ -188,7 +188,7 @@
                 <div class="metric-box p-3 border-start border-danger">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">Total Returns Value</small>
+                            <small class="text-muted">Valor total de devoluciones</small>
                             <h4 class="mb-0">${{ totals.devolutions_total|floatformat:2 }}</h4>
                         </div>
                         <div class="text-danger" style="font-size: 2em; opacity: 0.3;">
@@ -203,7 +203,7 @@
                 <div class="metric-box p-3 border-start border-danger">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">Items Returned</small>
+                            <small class="text-muted">Artículos devueltos</small>
                             <h4 class="mb-0">{{ totals.devolution_items }}</h4>
                         </div>
                         <div class="text-danger" style="font-size: 2em; opacity: 0.3;">
@@ -217,13 +217,13 @@
         <hr>
 
         <!-- Net Summary -->
-        <h6 class="mb-3">Net Summary</h6>
+        <h6 class="mb-3">Resumen neto</h6>
         <div class="row">
             <div class="col-md-6 mb-3">
                 <div class="metric-box p-3 border-start border-primary">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">Net Sales (After Returns)</small>
+                            <small class="text-muted">Ventas netas (después de devoluciones)</small>
                             <h4 class="mb-0">${{ totals.net_sales|floatformat:2 }}</h4>
                         </div>
                         <div class="text-primary" style="font-size: 2em; opacity: 0.3;">
@@ -237,7 +237,7 @@
                 <div class="metric-box p-3 border-start border-success">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">Net Profit (FIFO)</small>
+                            <small class="text-muted">Ganancia neta (FIFO)</small>
                             <h4 class="mb-0 text-success">${{ totals.fifo_gross_profit|floatformat:2 }}</h4>
                         </div>
                         <div class="text-success" style="font-size: 2em; opacity: 0.3;">
@@ -250,7 +250,7 @@
                 <div class="metric-box p-3 border-start border-info">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <small class="text-muted">Net Profit (Financial)</small>
+                            <small class="text-muted">Ganancia neta (financiera)</small>
                             <h4 class="mb-0 text-info">${{ totals.financial_gross_profit|floatformat:2 }}</h4>
                         </div>
                         <div class="text-info" style="font-size: 2em; opacity: 0.3;">

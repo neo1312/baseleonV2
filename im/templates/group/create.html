@@ -11,7 +11,7 @@
 <div class="container-fluid mt-4 px-2 px-sm-4">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <a href="{% url 'im:groupList' %}" class="btn btn-outline-secondary btn-sm">
-            <i class="fas fa-arrow-left"></i> Back to Groups
+            <i class="fas fa-arrow-left"></i> Regresar a Grupos
         </a>
     </div>
 
@@ -24,29 +24,29 @@
             <div class="col-md-4">
                 <div class="card border-info mb-4">
                     <div class="card-header bg-info text-white py-2">
-                        <h4 class="mb-0"><i class="fas fa-plus-circle"></i> New Group</h4>
+                        <h4 class="mb-0"><i class="fas fa-plus-circle"></i> Nuevo grupo</h4>
                     </div>
                     <div class="card-body">
                         <div class="form-group">
-                            <label>Group Name <span class="text-danger">*</span></label>
-                            <input type="text" name="name" class="form-control" placeholder="Enter group name..." value="{{ name|default:'' }}" required autofocus>
+                            <label>Nombre del grupo <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control" placeholder="Escribe el nombre del grupo..." value="{{ name|default:'' }}" required autofocus>
                         </div>
                         <div class="form-group">
-                            <label>Max Stock <span class="text-danger">*</span></label>
+                            <label>Existencias máximas <span class="text-danger">*</span></label>
                             <input type="number" name="stockMax" class="form-control" value="{{ stockMax|default:'0' }}" min="0" required>
                         </div>
                         <div class="form-group">
-                            <label>Min Stock <span class="text-danger">*</span></label>
+                            <label>Existencias mínimas <span class="text-danger">*</span></label>
                             <input type="number" name="stockMin" class="form-control" value="{{ stockMin|default:'0' }}" min="0" required>
                         </div>
                         <div class="alert alert-info py-2 small">
-                            <i class="fas fa-info-circle"></i> A group must have at least <strong>2 products</strong>.
+                            <i class="fas fa-info-circle"></i> Un grupo debe tener al menos <strong>2 productos</strong>.
                         </div>
                         <div id="selection_summary" class="mb-3">
-                            <span class="badge badge-info" id="count_badge">0 product(s) selected</span>
+                            <span class="badge badge-info" id="count_badge">0 producto(s) seleccionado(s)</span>
                         </div>
                         <button type="submit" class="btn btn-info btn-block" id="submit_btn">
-                            <i class="fas fa-check"></i> Create Group
+                            <i class="fas fa-check"></i> Crear grupo
                         </button>
                     </div>
                 </div>
@@ -56,24 +56,24 @@
             <div class="col-md-8">
                 <div class="card mb-3 border-success">
                     <div class="card-header bg-success text-white py-2">
-                        <i class="fas fa-search"></i> Search & Add Products
+                        <i class="fas fa-search"></i> Buscar y agregar productos
                     </div>
                     <div class="card-body">
                         <label class="form-label text-muted small mb-1">
-                            Search by <strong>barcode</strong>, <strong>clave</strong>, or <strong>name</strong>
+                            Busca por <strong>código de barras</strong>, <strong>clave</strong> o <strong>nombre</strong>
                         </label>
                         <select id="product_search" class="form-control" style="width: 100%;"></select>
 
                         <div id="inline_selected_container" class="mt-2">
                             <hr class="my-2">
-                            <label class="form-label text-muted small mb-1">Selected products:</label>
+                            <label class="form-label text-muted small mb-1">Productos seleccionados:</label>
                             <div class="table-responsive">
                                 <table class="table table-sm table-bordered mb-0" id="selected_table">
                                     <thead class="table-light">
                                         <tr>
-                                            <th>Barcode</th>
+                                            <th>Código de barras</th>
                                             <th>Clave</th>
-                                            <th>Name</th>
+                                            <th>Nombre</th>
                                             <th style="width: 50px;"></th>
                                         </tr>
                                     </thead>
@@ -93,6 +93,7 @@
 {% block javascrip %}
 {{ block.super }}
 <script src="{% static 'lib/AdminLTE-3.1.0/plugins/select2/js/select2.min.js' %}"></script>
+<script src="{% static 'lib/AdminLTE-3.1.0/plugins/select2/js/i18n/es.js' %}"></script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -106,7 +107,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // so just store IDs — they'll be kept on resubmit
         for (var i = 0; i < ids.length; i++) {
             if (ids[i]) {
-                inlineProducts.push({ id: ids[i], name: 'Product #' + ids[i], clave: '', barcode: '' });
+                inlineProducts.push({ id: ids[i], name: 'Producto #' + ids[i], clave: '', barcode: '' });
             }
         }
     }
@@ -125,7 +126,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     $search.select2({
         theme: 'bootstrap4',
-        placeholder: 'Type barcode, clave, or name...',
+        placeholder: 'Escribe código de barras, clave o nombre...',
         allowClear: true,
         minimumInputLength: 1,
         ajax: {
@@ -213,9 +214,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function updateCounts() {
         var count = inlineProducts.length;
-        countBadge.textContent = count + ' product(s) selected';
+        countBadge.textContent = count + ' producto(s) seleccionado(s)';
         var countText = document.getElementById('selected_count');
-        if (countText) countText.textContent = count + ' product(s) selected';
+        if (countText) countText.textContent = count + ' producto(s) seleccionado(s)';
     }
 
     // Validate and update hidden input on form submit
@@ -228,7 +229,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (inlineProducts.length < 2) {
             e.preventDefault();
-            alert('A group must have at least 2 products. Please search and add products before creating the group.');
+            alert('Un grupo debe tener al menos 2 productos. Busca y agrega productos antes de crear el grupo.');
         }
     });
 

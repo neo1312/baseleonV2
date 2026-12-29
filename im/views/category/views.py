@@ -9,7 +9,7 @@ from im.forms import categoryForm
 def categoryList(request):
     data = {
             'category_create':'/category/create',
-            'title' : 'Listado categorys',
+            'title' : 'Listado de categorías',
             'categorys' : Category.objects.all(),
             'entity':'categorys',
             'url_create':'/category/create',
@@ -18,7 +18,7 @@ def categoryList(request):
 
 def categoryCreate(request):
     data = {
-            'title':'category Create',
+            'title':'Crear categoría',
             'form':categoryForm,
             'entity':'categorys',
             'retornoLista':'/category/list',
@@ -48,7 +48,7 @@ def categoryEdit(request,pk):
             return redirect ( '/category/list')
     context={
             'form':form,
-            'title' : 'category Edit',
+            'title' : 'Editar categoría',
             'entity':'categoryes',
             'retornoLista':'/category/list',
             } 
@@ -62,7 +62,7 @@ def categoryDelete(request,pk):
 
     context = {
             'item':category,
-            'title' : 'category Delete',
+            'title' : 'Eliminar categoría',
             'entity':'categoryes',
             'retornoLista':'/category/list',
             }

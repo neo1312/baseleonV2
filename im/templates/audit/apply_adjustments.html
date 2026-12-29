@@ -8,8 +8,8 @@
     <h1 class="mb-4">{{ title }}</h1>
 
     <div class="alert alert-info">
-        <strong>Audit #{{ audit.id }}</strong> | 
-        {{ total_adjustments }} adjustment(s) ready to apply | 
+        <strong>Auditoría #{{ audit.id }}</strong> | 
+        {{ total_adjustments }} ajuste(s) listo(s) para aplicar | 
         Auditor: {{ audit.auditor }}
     </div>
 
@@ -17,11 +17,11 @@
         <table class="table table-hover">
             <thead class="table-light">
                 <tr>
-                    <th>Product</th>
-                    <th class="text-center" style="width: 120px;">Quantity Change</th>
-                    <th>Reason</th>
-                    <th>Unit Cost</th>
-                    <th class="text-right" style="width: 150px;">Impact</th>
+                    <th>Producto</th>
+                    <th class="text-center" style="width: 120px;">Cambio de cantidad</th>
+                    <th>Motivo</th>
+                    <th>Costo unitario</th>
+                    <th class="text-right" style="width: 150px;">Impacto</th>
                 </tr>
             </thead>
             <tbody>
@@ -63,20 +63,20 @@
 
     <div class="card mb-4 bg-light">
         <div class="card-header">
-            <h5 class="mb-0">Impact Summary</h5>
+            <h5 class="mb-0">Resumen de impacto</h5>
         </div>
         <div class="card-body">
             <div class="row">
                 <div class="col-md-3">
-                    <strong>Total Adjustments:</strong>
+                    <strong>Total de ajustes:</strong>
                     <h5>{{ total_adjustments }}</h5>
                 </div>
                 <div class="col-md-3">
-                    <strong>Items Affected:</strong>
+                    <strong>Artículos afectados:</strong>
                     <h5>{{ items.count }}</h5>
                 </div>
                 <div class="col-md-3">
-                    <strong>Total Value Impact:</strong>
+                    <strong>Impacto total en valor:</strong>
                     <h5 class="text-danger">
                         ${{ total_impact|floatformat:2 }}
                     </h5>
@@ -86,9 +86,9 @@
     </div>
 
     <div class="alert alert-warning">
-        <strong><i class="fas fa-exclamation-triangle"></i> Important:</strong>
-        Once you apply these adjustments, the inventory system will be updated immediately. 
-        Retired inventory items will be marked and cannot be recovered.
+        <strong><i class="fas fa-exclamation-triangle"></i> Importante:</strong>
+        Al aplicar estos ajustes, el inventario se actualizará de inmediato. 
+        Los artículos retirados del inventario se marcarán y no se podrán recuperar.
     </div>
 
     <form method="post">
@@ -98,23 +98,23 @@
             <div class="form-check">
                 <input class="form-check-input" type="radio" name="apply_adjustments" id="apply_yes" value="yes" required>
                 <label class="form-check-label" for="apply_yes">
-                    <strong>Apply all adjustments</strong>
+                    <strong>Aplicar todos los ajustes</strong>
                 </label>
             </div>
             <div class="form-check">
                 <input class="form-check-input" type="radio" name="apply_adjustments" id="apply_no" value="no">
                 <label class="form-check-label" for="apply_no">
-                    <strong>Skip adjustments (audit only)</strong>
+                    <strong>Omitir ajustes (solo auditoría)</strong>
                 </label>
             </div>
         </div>
 
         <div class="d-grid gap-2 d-md-flex justify-content-md-end">
             <a href="{% url 'im:audit_review' audit.id %}" class="btn btn-outline-secondary">
-                <i class="fas fa-arrow-left"></i> Back
+                <i class="fas fa-arrow-left"></i> Regresar
             </a>
             <button type="submit" class="btn btn-danger btn-lg" id="submit_btn" disabled>
-                <i class="fas fa-check-circle"></i> Complete Audit
+                <i class="fas fa-check-circle"></i> Completar auditoría
             </button>
         </div>
     </form>

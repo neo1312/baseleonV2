@@ -54,19 +54,19 @@ def generate_po_pdf(po):
     content = []
     
     # Title
-    content.append(Paragraph("Ferreteria Leon Tulancingo", title_style))
+    content.append(Paragraph("Ferretería León Tulancingo", title_style))
     content.append(Spacer(1, 0.1*inch))
-    content.append(Paragraph("PURCHASE ORDER", heading_style))
+    content.append(Paragraph("ORDEN DE COMPRA", heading_style))
     content.append(Spacer(1, 0.2*inch))
     
     # Header information
     header_data = [
-        [Paragraph(f"<b>PO Number:</b> {po.po_number}", normal_style), 
-         Paragraph(f"<b>Status:</b> {po.get_status_display()}", normal_style)],
-        [Paragraph(f"<b>Provider:</b> {po.provider.name}", normal_style), 
-         Paragraph(f"<b>Created:</b> {po.created_date.strftime('%Y-%m-%d')}", normal_style)],
-        [Paragraph(f"<b>Phone:</b> {po.provider.phoneNumber}", normal_style), 
-         Paragraph(f"<b>Items:</b> {po.items.count()}", normal_style)],
+        [Paragraph(f"<b>Número de orden:</b> {po.po_number}", normal_style), 
+         Paragraph(f"<b>Estado:</b> {po.get_status_display()}", normal_style)],
+        [Paragraph(f"<b>Proveedor:</b> {po.provider.name}", normal_style), 
+         Paragraph(f"<b>Creada:</b> {po.created_date.strftime('%Y-%m-%d')}", normal_style)],
+        [Paragraph(f"<b>Teléfono:</b> {po.provider.phoneNumber}", normal_style), 
+         Paragraph(f"<b>Productos:</b> {po.items.count()}", normal_style)],
     ]
     
     header_table = Table(header_data, colWidths=[3.5*inch, 3.5*inch])
@@ -83,7 +83,7 @@ def generate_po_pdf(po):
     content.append(Spacer(1, 0.2*inch))
     
     # Items table
-    content.append(Paragraph("ORDER ITEMS", heading_style))
+    content.append(Paragraph("PRODUCTOS DE LA ORDEN", heading_style))
     
     desc_style = ParagraphStyle(
         'Desc',
@@ -95,8 +95,8 @@ def generate_po_pdf(po):
     )
 
     items_data = [
-        ['SKU', 'Product Description', 'Unidad', 'Qty'],
-        ['', '', 'Empaque', 'to Order'],
+        ['SKU', 'Descripción del producto', 'Unidad', 'Cant.'],
+        ['', '', 'Empaque', 'a pedir'],
     ]
     
     def _sort_key(pv1):
@@ -151,7 +151,7 @@ def generate_po_pdf(po):
     
     # Footer
     footer_text = Paragraph(
-        f"<i>Generated on {datetime.now().strftime('%Y-%m-%d %H:%M')} - This is an automated order confirmation</i>",
+        f"<i>Generado el {datetime.now().strftime('%Y-%m-%d %H:%M')} - Esta es una confirmación automática de orden</i>",
         ParagraphStyle('Footer', parent=styles['Normal'], fontSize=9, textColor=colors.grey, alignment=TA_CENTER)
     )
     content.append(footer_text)

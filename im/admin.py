@@ -6,7 +6,7 @@ from import_export.admin import ImportExportModelAdmin
 
 
 class ProviderFilter(admin.SimpleListFilter):
-    title = 'provider'
+    title = 'proveedor'
     parameter_name = 'provider'
 
     def lookups(self, request, model_admin):
@@ -21,15 +21,15 @@ class ProviderFilter(admin.SimpleListFilter):
 
 
 class ABCClassificationFilter(admin.SimpleListFilter):
-    title = 'ABC classification'
+    title = 'Clasificación ABC'
     parameter_name = 'abc_class'
 
     def lookups(self, request, model_admin):
         return [
-            ('A', 'A - High Value'),
-            ('B', 'B - Medium Value'),
-            ('C', 'C - Low Value'),
-            ('unclassified', 'Unclassified'),
+            ('A', 'A - Alto valor'),
+            ('B', 'B - Valor medio'),
+            ('C', 'C - Bajo valor'),
+            ('unclassified', 'Sin clasificar'),
         ]
 
     def queryset(self, request, queryset):
@@ -105,28 +105,28 @@ class productAdmin(ImportExportModelAdmin,admin.ModelAdmin):
     exclude = ()
 
     fieldsets = (
-        ('Basic Info', {
+        ('Información básica', {
             'fields': ('name', 'clave', 'brand', 'barcode', 'sat', 'active', 'group', 'Granel_Item')
         }),
-        ('Inventory Settings', {
+        ('Configuración de inventario', {
             'fields': ('stockMax', 'stockMin', 'display_stock')
         }),
-        ('Cost', {
+        ('Costo', {
             'fields': ('costo',)
         }),
-        ('Pricing - Regular', {
+        ('Precios - Regular', {
             'fields': ('pricing_mode', 'margen', 'precio_manual'),
-            'description': 'Select "Usar Margen" to set margin and calculate price, or "Usar Precio Manual" to set price and calculate margin'
+            'description': 'Elige "Usar Margen" para definir el margen y calcular el precio, o "Usar Precio Manual" para definir el precio y calcular el margen'
         }),
-        ('Pricing - Mayoreo (Wholesale)', {
+        ('Precios - Mayoreo', {
             'fields': ('mayoreo_pricing_mode', 'margenMayoreo', 'precio_mayoreo_manual'),
-            'description': 'Select "Usar Margen" to set margin and calculate price, or "Usar Precio Manual" to set price and calculate margin'
+            'description': 'Elige "Usar Margen" para definir el margen y calcular el precio, o "Usar Precio Manual" para definir el precio y calcular el margen'
         }),
-        ('Promotion', {
+        ('Promoción', {
             'fields': ('on_promotion',),
-            'description': 'Mark as on promotion/discount. Low margin alarms will ignore this product.'
+            'description': 'Márcalo si está en promoción/descuento. Las alarmas de margen bajo ignorarán este producto.'
         }),
-        ('System', {
+        ('Sistema', {
             'fields': ('date_created', 'last_updated'),
             'classes': ('collapse',)
         }),
@@ -166,9 +166,9 @@ class productAdmin(ImportExportModelAdmin,admin.ModelAdmin):
     def display_stock(self, obj):
         """Display stock_ready_to_sale as 'Stock' in the form"""
         return obj.stock_ready_to_sale
-    display_stock.short_description = 'Stock'
+    display_stock.short_description = 'Existencias'
 
-    @admin.display(description='Name')
+    @admin.display(description='Nombre')
     def display_compose_name(self, obj):
         return obj.compose_name
 
@@ -178,13 +178,13 @@ class productAdmin(ImportExportModelAdmin,admin.ModelAdmin):
             members = obj.group.products.count()
             return f'{obj.group.name} ({members})'
         return ''
-    display_group.short_description = 'Group'
+    display_group.short_description = 'Grupo'
     display_group.admin_order_field = 'group__name'
 
     def get_stock_ready_to_sale(self, obj):
         """Display stock_ready_to_sale as a read-only field"""
         return obj.stock_ready_to_sale
-    get_stock_ready_to_sale.short_description = 'Available Stock'
+    get_stock_ready_to_sale.short_description = 'Existencias disponibles'
     get_stock_ready_to_sale.admin_order_field = None  # Cannot order by property
 
     def get_abc_classification(self, obj):
@@ -207,23 +207,23 @@ class productAdmin(ImportExportModelAdmin,admin.ModelAdmin):
         sale_items = saleItem.objects.filter(product=obj).count()
         dev_items = devolutionItem.objects.filter(product=obj).count()
         
-        info = f"Product '{obj.compose_name}' deleted. "
+        info = f"Producto '{obj.compose_name}' eliminado. "
         orphans = []
         if po_items:
-            orphans.append(f"{po_items} PO items")
+            orphans.append(f"{po_items} productos de órdenes")
         if sale_items:
-            orphans.append(f"{sale_items} sales")
+            orphans.append(f"{sale_items} ventas")
         if dev_items:
-            orphans.append(f"{dev_items} devolutions")
+            orphans.append(f"{dev_items} devoluciones")
         
         if orphans:
-            info += f"Orphaned: {', '.join(orphans)}. These records remain with no product reference."
+            info += f"Sin producto: {', '.join(orphans)}. Estos registros se quedan sin referencia al producto."
         
         # Delete ABC metrics if exists
         if hasattr(obj, 'abc_metrics'):
             try:
                 obj.abc_metrics.delete()
-                info += " ABC metrics deleted."
+                info += " Métricas ABC eliminadas."
             except:
                 pass
         
@@ -231,7 +231,7 @@ class productAdmin(ImportExportModelAdmin,admin.ModelAdmin):
         if hasattr(obj, 'demand_forecast'):
             try:
                 obj.demand_forecast.delete()
-                info += " Forecast deleted."
+                info += " Pronóstico eliminado."
             except:
                 pass
         
@@ -262,7 +262,7 @@ class ProductGroupAdmin(admin.ModelAdmin):
 
     def product_count(self, obj):
         return obj.products.count()
-    product_count.short_description = 'Products'
+    product_count.short_description = 'Productos'
 
 admin.site.register(ProductGroup, ProductGroupAdmin)
 
@@ -309,7 +309,7 @@ class InventoryUnitAdmin(admin.ModelAdmin):
         if obj.purchase_order:
             return obj.purchase_order.po_number
         return ""
-    get_po_number.short_description = 'PO #'
+    get_po_number.short_description = 'Orden #'
     get_po_number.admin_order_field = 'purchase_order__po_number'
     
     def get_provider_name(self, obj):
@@ -317,34 +317,34 @@ class InventoryUnitAdmin(admin.ModelAdmin):
         if obj.purchase_order and obj.purchase_order.provider:
             return obj.purchase_order.provider.name
         return "-"
-    get_provider_name.short_description = 'Provider'
+    get_provider_name.short_description = 'Proveedor'
     get_provider_name.admin_order_field = 'purchase_order__provider__name'
 
     def get_purchase_cost(self, obj):
         return f'{obj.purchase_cost:.2f}' if obj.purchase_cost else '0.00'
-    get_purchase_cost.short_description = 'Purchase Cost'
+    get_purchase_cost.short_description = 'Costo de compra'
     get_purchase_cost.admin_order_field = 'purchase_cost'
 
     def get_received_cost(self, obj):
         return f'{obj.received_cost:.2f}' if obj.received_cost else '0.00'
-    get_received_cost.short_description = 'Received Cost'
+    get_received_cost.short_description = 'Costo recibido'
     get_received_cost.admin_order_field = 'received_cost'
     
     fieldsets = (
-        ('Identification', {
+        ('Identificación', {
             'fields': ('tracking_id', 'product', 'purchase_order', 'purchase_item', 'sale_item')
         }),
-        ('Status & Classification', {
+        ('Estado y clasificación', {
             'fields': ('status', 'abc_classification')
         }),
-        ('Costs & IVA', {
+        ('Costos e IVA', {
             'fields': ('purchase_cost', 'received_cost', 'purchase_with_iva'),
-            'description': 'Purchase cost is set when order is placed. Received cost is updated when order arrives. IVA flag indicates this unit was purchased with invoice including IVA.'
+            'description': 'El costo de compra se define al hacer la orden. El costo recibido se actualiza al llegar la orden. La marca de IVA indica que esta unidad se compró con factura que incluye IVA.'
         }),
-        ('Timeline', {
+        ('Cronología', {
             'fields': ('ordered_date', 'received_date', 'ready_date', 'sold_date', 'retired_date')
         }),
-        ('Metadata', {
+        ('Metadatos', {
             'fields': ('date_created', 'last_updated'),
             'classes': ('collapse',)
         }),
@@ -359,14 +359,14 @@ class ABCConfigurationAdmin(admin.ModelAdmin):
     actions = ['recalculate_abc_now']
     
     fieldsets = (
-        ('ABC Calculation Settings', {
+        ('Configuración del cálculo ABC', {
             'fields': ('time_period_days', 'pareto_a_threshold', 'pareto_b_threshold')
         }),
-        ('Auto-recalculation', {
+        ('Recálculo automático', {
             'fields': ('auto_recalculate',),
-            'description': 'When enabled, ABC classifications are recalculated automatically after sales and devolutions'
+            'description': 'Si está activo, las clasificaciones ABC se recalculan automáticamente después de ventas y devoluciones'
         }),
-        ('Metadata', {
+        ('Metadatos', {
             'fields': ('last_recalculation', 'date_created', 'last_updated'),
             'classes': ('collapse',)
         }),
@@ -382,17 +382,17 @@ class ABCConfigurationAdmin(admin.ModelAdmin):
             result = recalculate_abc()
             self.message_user(
                 request,
-                f'✓ ABC recalculation complete: {result["products"]} products, {result["units"]} units updated',
+                f'✓ Recálculo ABC terminado: {result["products"]} productos, {result["units"]} unidades actualizadas',
                 level='success'
             )
         except Exception as e:
             self.message_user(
                 request,
-                f'✗ Error during ABC recalculation: {str(e)}',
+                f'✗ Error durante el recálculo ABC: {str(e)}',
                 level='error'
             )
     
-    recalculate_abc_now.short_description = "Recalculate ABC classifications now"
+    recalculate_abc_now.short_description = "Recalcular clasificaciones ABC ahora"
 
 admin.site.register(ABCConfiguration, ABCConfigurationAdmin)
 
@@ -419,20 +419,20 @@ class ForecastConfigurationAdmin(admin.ModelAdmin):
     actions = ['recalculate_forecasts_now']
     
     fieldsets = (
-        ('Exponential Smoothing Parameters', {
+        ('Parámetros de suavizado exponencial', {
             'fields': ('alpha', 'beta'),
-            'description': 'α (alpha): responsiveness to changes (0.1-0.5)<br/>β (beta): trend influence (0.01-0.2)'
+            'description': 'α (alfa): sensibilidad a los cambios (0.1-0.5)<br/>β (beta): influencia de la tendencia (0.01-0.2)'
         }),
-        ('Forecast Settings', {
+        ('Configuración del pronóstico', {
             'fields': ('lookback_period_days', 'forecast_horizon_days', 'include_seasonality')
         }),
-        ('Inventory Optimization', {
+        ('Optimización de inventario', {
             'fields': ('safety_stock_multiplier', 'supplier_lead_time_days')
         }),
-        ('Auto-recalculation', {
+        ('Recálculo automático', {
             'fields': ('auto_recalculate',)
         }),
-        ('Metadata', {
+        ('Metadatos', {
             'fields': ('last_recalculation', 'date_created', 'last_updated'),
             'classes': ('collapse',)
         }),
@@ -448,17 +448,17 @@ class ForecastConfigurationAdmin(admin.ModelAdmin):
             result = recalculate_all_forecasts()
             self.message_user(
                 request,
-                f'✓ Forecasts updated: {result["updated"]} products, {result["errors"]} errors',
+                f'✓ Pronósticos actualizados: {result["updated"]} productos, {result["errors"]} errores',
                 level='success'
             )
         except Exception as e:
             self.message_user(
                 request,
-                f'✗ Error during forecast recalculation: {str(e)}',
+                f'✗ Error durante el recálculo de pronósticos: {str(e)}',
                 level='error'
             )
     
-    recalculate_forecasts_now.short_description = "Recalculate all demand forecasts now"
+    recalculate_forecasts_now.short_description = "Recalcular todos los pronósticos de demanda ahora"
 
 admin.site.register(ForecastConfiguration, ForecastConfigurationAdmin)
 
@@ -471,19 +471,19 @@ class DemandForecastAdmin(admin.ModelAdmin):
     ordering=('-forecast_daily',)
     
     fieldsets = (
-        ('Product', {
+        ('Producto', {
             'fields': ('product',)
         }),
-        ('Forecast Values', {
+        ('Valores del pronóstico', {
             'fields': ('forecast_daily', 'forecast_30days', 'trend')
         }),
-        ('Confidence & Bounds', {
+        ('Confianza y límites', {
             'fields': ('confidence_level', 'lower_bound', 'upper_bound', 'mape')
         }),
-        ('Recommendations', {
+        ('Recomendaciones', {
             'fields': ('reorder_point', 'eoq')
         }),
-        ('Metadata', {
+        ('Metadatos', {
             'fields': ('last_sales_data_count', 'date_created', 'last_updated'),
             'classes': ('collapse',)
         }),
@@ -519,20 +519,20 @@ class InventoryAuditAdmin(admin.ModelAdmin):
     ordering = ('-audit_date',)
     
     fieldsets = (
-        ('Audit Info', {
+        ('Información de la auditoría', {
             'fields': ('id', 'audit_date', 'audit_type', 'status')
         }),
         ('Auditor', {
             'fields': ('auditor', 'reviewed_by')
         }),
-        ('Statistics', {
+        ('Estadísticas', {
             'fields': ('total_items_audited', 'total_discrepancies', 'total_adjustment_value'),
-            'description': 'Auto-calculated from audit items'
+            'description': 'Se calcula automáticamente con los productos de la auditoría'
         }),
-        ('Timeline', {
+        ('Cronología', {
             'fields': ('created_at', 'started_at', 'completed_at')
         }),
-        ('Notes', {
+        ('Notas', {
             'fields': ('notes',)
         }),
     )
@@ -542,19 +542,19 @@ class InventoryAuditAdmin(admin.ModelAdmin):
     def mark_as_in_progress(self, request, queryset):
         from django.utils import timezone
         updated = queryset.update(status='in_progress', started_at=timezone.now())
-        self.message_user(request, f'{updated} audit(s) marked as in progress.')
-    mark_as_in_progress.short_description = 'Mark selected as In Progress'
+        self.message_user(request, f'{updated} auditoría(s) marcadas como en progreso.')
+    mark_as_in_progress.short_description = 'Marcar seleccionadas como en progreso'
     
     def mark_as_under_review(self, request, queryset):
         updated = queryset.update(status='under_review')
-        self.message_user(request, f'{updated} audit(s) marked as under review.')
-    mark_as_under_review.short_description = 'Mark selected as Under Review'
+        self.message_user(request, f'{updated} auditoría(s) marcadas como en revisión.')
+    mark_as_under_review.short_description = 'Marcar seleccionadas como en revisión'
     
     def mark_as_completed(self, request, queryset):
         from django.utils import timezone
         updated = queryset.update(status='completed', completed_at=timezone.now())
-        self.message_user(request, f'{updated} audit(s) marked as completed.')
-    mark_as_completed.short_description = 'Mark selected as Completed'
+        self.message_user(request, f'{updated} auditoría(s) marcadas como completadas.')
+    mark_as_completed.short_description = 'Marcar seleccionadas como completadas'
 
 admin.site.register(InventoryAudit, InventoryAuditAdmin)
 
@@ -567,17 +567,17 @@ class AuditItemAdmin(admin.ModelAdmin):
     ordering = ('-created_at',)
     
     fieldsets = (
-        ('Audit & Product', {
+        ('Auditoría y producto', {
             'fields': ('audit', 'product')
         }),
-        ('Counts', {
+        ('Conteos', {
             'fields': ('system_count', 'physical_count', 'discrepancy'),
-            'description': 'Discrepancy is auto-calculated as physical - system'
+            'description': 'La diferencia se calcula automáticamente como físico - sistema'
         }),
-        ('Adjustment', {
+        ('Ajuste', {
             'fields': ('adjustment_reason', 'adjustment_status', 'notes')
         }),
-        ('Timeline', {
+        ('Cronología', {
             'fields': ('created_at', 'verified_by', 'approved_by')
         }),
     )
@@ -593,16 +593,16 @@ class AdjustmentTransactionAdmin(admin.ModelAdmin):
     ordering = ('-created_at',)
     
     fieldsets = (
-        ('Adjustment Details', {
+        ('Detalles del ajuste', {
             'fields': ('audit_item', 'product', 'adjustment_reason', 'quantity_adjusted')
         }),
-        ('Costs', {
+        ('Costos', {
             'fields': ('unit_cost', 'total_value')
         }),
-        ('Status', {
+        ('Estado', {
             'fields': ('status', 'recorded_by', 'applied_by', 'applied_at')
         }),
-        ('Metadata', {
+        ('Metadatos', {
             'fields': ('created_at',)
         }),
     )
@@ -612,13 +612,13 @@ class AdjustmentTransactionAdmin(admin.ModelAdmin):
     def mark_as_applied(self, request, queryset):
         from django.utils import timezone
         updated = queryset.filter(status='pending').update(status='applied', applied_at=timezone.now())
-        self.message_user(request, f'{updated} adjustment(s) marked as applied.')
-    mark_as_applied.short_description = 'Mark selected as Applied'
+        self.message_user(request, f'{updated} ajuste(s) marcados como aplicados.')
+    mark_as_applied.short_description = 'Marcar seleccionados como aplicados'
     
     def mark_as_cancelled(self, request, queryset):
         updated = queryset.update(status='cancelled')
-        self.message_user(request, f'{updated} adjustment(s) marked as cancelled.')
-    mark_as_cancelled.short_description = 'Mark selected as Cancelled'
+        self.message_user(request, f'{updated} ajuste(s) marcados como cancelados.')
+    mark_as_cancelled.short_description = 'Marcar seleccionados como cancelados'
 
 admin.site.register(AdjustmentTransaction, AdjustmentTransactionAdmin)
 
