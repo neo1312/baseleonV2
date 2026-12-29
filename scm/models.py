@@ -13,8 +13,8 @@ class Provider(models.Model):
     address = models.CharField(max_length=150, null=True, blank=True, verbose_name='Dirección')
     phoneNumber = models.CharField(max_length=150, verbose_name='Teléfono')
     #utility fields
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.id)
@@ -33,14 +33,14 @@ class Provider(models.Model):
 class Purchase(models.Model):
     #basic fields
     id=models.AutoField(primary_key=True,verbose_name='id')
-    providerid= models.CharField(max_length=100,default='na')
+    providerid= models.CharField(max_length=100,default='na', verbose_name='ID de proveedor')
 
     #foreing fields
-    provider= models.ForeignKey(Provider, on_delete=models.SET_NULL, null=True,default='mostrador')
+    provider= models.ForeignKey(Provider, on_delete=models.SET_NULL, null=True,default='mostrador', verbose_name='Proveedor')
 
     #utility fields
-    date_created= models.DateTimeField(blank=True, null=True)
-    last_update = models.DateTimeField(blank=True, null=True)
+    date_created= models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_update = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{}'.format(self.id)
@@ -63,14 +63,14 @@ class Purchase(models.Model):
         return total
 
 class purchaseItem(models.Model):
-    product= models.ForeignKey('im.Product', on_delete=models.SET_NULL, null=True,blank=True)
-    purchase= models.ForeignKey(Purchase, on_delete=models.CASCADE)
-    quantity=models.IntegerField(default=0,null=True,blank=True)
+    product= models.ForeignKey('im.Product', on_delete=models.SET_NULL, null=True,blank=True, verbose_name='Producto')
+    purchase= models.ForeignKey(Purchase, on_delete=models.CASCADE, verbose_name='Compra')
+    quantity=models.IntegerField(default=0,null=True,blank=True, verbose_name='Cantidad')
     cost=models.CharField(max_length=1000,verbose_name='Costo',default=0)
 
     #utility fields
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_update = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_update = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{} {}'.format(self.id, self.purchase)

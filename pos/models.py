@@ -22,17 +22,17 @@ class PrintJob(models.Model):
         (STATUS_FAILED, 'Falló'),
     ]
 
-    job_type = models.CharField(max_length=10, choices=JOB_TYPES, default=JOB_TICKET)
-    ticket_type = models.CharField(max_length=20, blank=True, default='')
-    ref_id = models.IntegerField(null=True, blank=True)
-    value = models.CharField(max_length=255, blank=True, default='')
-    copies = models.PositiveIntegerField(default=1)
-    blank = models.BooleanField(default=False)
-    status = models.CharField(max_length=12, choices=STATUSES, default=STATUS_PENDING)
-    error = models.TextField(blank=True, default='')
-    created_at = models.DateTimeField(auto_now_add=True)
-    claimed_at = models.DateTimeField(null=True, blank=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    job_type = models.CharField(max_length=10, choices=JOB_TYPES, default=JOB_TICKET, verbose_name='Tipo de trabajo')
+    ticket_type = models.CharField(max_length=20, blank=True, default='', verbose_name='Tipo de ticket')
+    ref_id = models.IntegerField(null=True, blank=True, verbose_name='ID de referencia')
+    value = models.CharField(max_length=255, blank=True, default='', verbose_name='Valor')
+    copies = models.PositiveIntegerField(default=1, verbose_name='Copias')
+    blank = models.BooleanField(default=False, verbose_name='En blanco')
+    status = models.CharField(max_length=12, choices=STATUSES, default=STATUS_PENDING, verbose_name='Estado')
+    error = models.TextField(blank=True, default='', verbose_name='Error')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Fecha de creación')
+    claimed_at = models.DateTimeField(null=True, blank=True, verbose_name='Tomado el')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Última actualización')
 
     class Meta:
         ordering = ['created_at']

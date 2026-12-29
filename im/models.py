@@ -16,8 +16,8 @@ class Brand(models.Model):
     name=models.CharField(max_length=100000,verbose_name='Marca',unique=True)
 
 #utility fields
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{}'.format(self.name,)
@@ -39,8 +39,8 @@ class Category(models.Model):
     name = models.CharField(max_length=150, verbose_name='Nombre', unique=True)
 
     #utility fields
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{}'.format(self.name)
@@ -60,10 +60,10 @@ class ProductGroup(models.Model):
     name = models.CharField(max_length=200, verbose_name='Nombre del grupo')
     stockMin = models.PositiveIntegerField(default=0, verbose_name='Existencias mínimas (grupo)')
     stockMax = models.PositiveIntegerField(default=0, verbose_name='Existencias máximas (grupo)')
-    active = models.BooleanField(default=True)
+    active = models.BooleanField(default=True, verbose_name='Activo')
 
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return self.name
@@ -97,8 +97,8 @@ class Product(models.Model):
 
     id=models.AutoField(primary_key=True,verbose_name='id')
     clave = models.CharField(max_length=100, verbose_name='Clave', null=True, blank=True, help_text='Identificador único del producto. Si se deja vacío, usa el ID del producto.')
-    active=models.BooleanField(default=True)
-    sat=models.BooleanField(default=False)
+    active=models.BooleanField(default=True, verbose_name='Activo')
+    sat=models.BooleanField(default=False, verbose_name='SAT')
     Granel_Item = models.BooleanField(default=False, verbose_name='Producto a granel')
     name=models.CharField(max_length=500,verbose_name='Nombre')
     barcode=models.CharField(max_length=500,verbose_name='Código de barras',unique=True)
@@ -107,7 +107,7 @@ class Product(models.Model):
     #image = models.ImageField(upload_to='product/%Y/%m/%d', null=True, blank=True)
     margen= models.CharField(max_length=100, verbose_name='Margen',default=0)
     margenMayoreo= models.CharField(max_length=100, verbose_name='Margen de mayoreo',default=0.05)
-    costo= models.DecimalField(max_digits=14,default=0.000000,decimal_places=6)
+    costo= models.DecimalField(max_digits=14,default=0.000000,decimal_places=6, verbose_name='Costo')
     granel= models.BooleanField(verbose_name='Granel',default=False)
     minimo= models.PositiveIntegerField(verbose_name='Mínimo',default=0)
     margenGranel= models.CharField(max_length=100, verbose_name='Margen a granel',default=0)
@@ -130,13 +130,13 @@ class Product(models.Model):
     granel_pricing_mode = models.CharField(max_length=10, verbose_name='Modo de precio a granel', default='margin', choices=[('margin', 'Usar Margen'), ('price', 'Usar Precio Manual')])
     
     #foreing Fields
-    category = models.ForeignKey(Category, on_delete=models.SET_NULL,null=True)
-    brand = models.ForeignKey(Brand, on_delete=models.SET_NULL,null=True)
+    category = models.ForeignKey(Category, on_delete=models.SET_NULL,null=True, verbose_name='Categoría')
+    brand = models.ForeignKey(Brand, on_delete=models.SET_NULL,null=True, verbose_name='Marca')
     group = models.ForeignKey('ProductGroup', on_delete=models.SET_NULL, null=True, blank=True, related_name='products', verbose_name='Grupo equivalente')
 
   #utility fields
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
     
     def unidad_verbose(self):
         return self.get_unidad_display()
@@ -403,12 +403,12 @@ class Product(models.Model):
 
 class Cost(models.Model):
     id=models.AutoField(primary_key=True)
-    values=models.CharField(max_length=100000)
-    product=models.ForeignKey(Product, on_delete=models.CASCADE)
+    values=models.CharField(max_length=100000, verbose_name='Valores')
+    product=models.ForeignKey(Product, on_delete=models.CASCADE, verbose_name='Producto')
 
 #utility fields
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{}'.format(self.id,)
@@ -428,11 +428,11 @@ class Cost(models.Model):
 class Margin(models.Model):
     id=models.AutoField(primary_key=True)
     values=models.CharField(max_length=100000,verbose_name='Margen')
-    product=models.ForeignKey(Product, on_delete=models.CASCADE)
+    product=models.ForeignKey(Product, on_delete=models.CASCADE, verbose_name='Producto')
 
 #utility fields
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{}'.format(self.id,)
@@ -483,26 +483,29 @@ class InventoryUnit(models.Model):
     product = models.ForeignKey(
         Product,
         on_delete=models.CASCADE,
-        related_name='inventory_units'
+        related_name='inventory_units',
+        verbose_name='Producto'
     )
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
         default='ordered',
-        db_index=True
+        db_index=True,
+        verbose_name='Estado'
     )
     abc_classification = models.CharField(
         max_length=20,
         choices=ABC_CHOICES,
         default='unclassified',
-        db_index=True
+        db_index=True,
+        verbose_name='Clasificación ABC'
     )
     
-    ordered_date = models.DateTimeField(blank=True, null=True)
-    received_date = models.DateTimeField(blank=True, null=True)
-    ready_date = models.DateTimeField(blank=True, null=True)
-    sold_date = models.DateTimeField(blank=True, null=True)
-    retired_date = models.DateTimeField(blank=True, null=True)
+    ordered_date = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de pedido')
+    received_date = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de recepción')
+    ready_date = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de disponibilidad')
+    sold_date = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de venta')
+    retired_date = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de retiro')
     
     purchase_cost = models.DecimalField(
         max_digits=14,
@@ -533,21 +536,24 @@ class InventoryUnit(models.Model):
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='inventory_units'
+        related_name='inventory_units',
+        verbose_name='Orden de compra'
     )
     purchase_item = models.ForeignKey(
         'scm.purchaseItem',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='inventory_units'
+        related_name='inventory_units',
+        verbose_name='Artículo de compra'
     )
     sale_item = models.ForeignKey(
         'crm.saleItem',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='inventory_units'
+        related_name='inventory_units',
+        verbose_name='Artículo de venta'
     )
     transfer_item = models.ForeignKey(
         'im.TransferOrderItem',
@@ -555,11 +561,12 @@ class InventoryUnit(models.Model):
         null=True,
         blank=True,
         related_name='created_units',
-        help_text='Línea de transferencia entrante que creó esta unidad'
+        help_text='Línea de transferencia entrante que creó esta unidad',
+        verbose_name='Artículo de transferencia'
     )
     
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
     
     def __str__(self):
         return f'{self.tracking_id} - {self.product.compose_name} ({self.status})'
@@ -622,8 +629,8 @@ class ABCConfiguration(models.Model):
         verbose_name='Última fecha de recálculo'
     )
     
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
     
     def __str__(self):
         return f'Configuración ABC (Periodo: {self.time_period_days} días)'
@@ -644,13 +651,15 @@ class ProductABCMetrics(models.Model):
         Product,
         on_delete=models.CASCADE,
         related_name='abc_metrics',
-        primary_key=True
+        primary_key=True,
+        verbose_name='Producto'
     )
     abc_classification = models.CharField(
         max_length=20,
         choices=InventoryUnit.ABC_CHOICES,
         default='unclassified',
-        db_index=True
+        db_index=True,
+        verbose_name='Clasificación ABC'
     )
     last_30_days_revenue = models.DecimalField(
         max_digits=15,
@@ -669,8 +678,8 @@ class ProductABCMetrics(models.Model):
         verbose_name='% de ingresos acumulado'
     )
     
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
     
     def __str__(self):
         return f'{self.product.compose_name} - {self.abc_classification}'
@@ -754,8 +763,8 @@ class ForecastConfiguration(models.Model):
         verbose_name='Último recálculo'
     )
     
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
     
     def __str__(self):
         return f'Configuración de pronóstico (α={self.alpha}, β={self.beta})'
@@ -778,7 +787,8 @@ class DemandForecast(models.Model):
         Product,
         on_delete=models.CASCADE,
         related_name='demand_forecast',
-        primary_key=True
+        primary_key=True,
+        verbose_name='Producto'
     )
     
     # Forecast values
@@ -843,8 +853,8 @@ class DemandForecast(models.Model):
         verbose_name='Datos usados'
     )
     
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
     
     def __str__(self):
         return f'{self.product.compose_name} - Diario: {self.forecast_daily}, Confianza: {self.confidence_level}%'
@@ -896,8 +906,8 @@ class ProductProvider(models.Model):
     )
     
     # Utility fields
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
     
     @property
     def provider_cost(self):
@@ -1180,8 +1190,8 @@ class DespieceConfig(models.Model):
         verbose_name='Unidades por origen',
         help_text='Cuántas unidades del producto destino genera una unidad del origen (ej. 100 = 1 rollo → 100 metros)'
     )
-    date_created = models.DateTimeField(auto_now_add=True)
-    last_updated = models.DateTimeField(auto_now=True)
+    date_created = models.DateTimeField(auto_now_add=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(auto_now=True, verbose_name='Última actualización')
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
         null=True, blank=True, verbose_name='Creado por'

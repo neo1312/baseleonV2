@@ -1,5 +1,5 @@
 from django.db import models
 
 class PageCounter(models.Model):
-    count = models.PositiveIntegerField(default=1)
+    count = models.PositiveIntegerField(default=1, verbose_name='Conteo')
 

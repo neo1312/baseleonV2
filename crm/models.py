@@ -21,10 +21,10 @@ class Client(models.Model):
     address = models.CharField(max_length=150, null=True, blank=True, verbose_name='Dirección')
     phoneNumber = models.CharField(max_length=150, verbose_name='Teléfono')
     tipo= models.CharField(choices=tipo,max_length=150, verbose_name='Tipo',default='menudeo')
-    monedero=models.DecimalField(max_digits=9,decimal_places=2,default=0)
+    monedero=models.DecimalField(max_digits=9,decimal_places=2,default=0, verbose_name='Monedero')
     #utility fields
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{}'.format(self.name)
@@ -59,17 +59,17 @@ class Sale(models.Model):
     #basic fields
     #basic fields
     id=models.AutoField(primary_key=True,verbose_name='id')
-    client= models.ForeignKey(Client, on_delete=models.SET_NULL, null=True,default='mostrador')
-    tipo=models.CharField(choices=tipos,max_length=100,default='menudeo')
-    monedero=models.BooleanField(default=False)
-    payment_method=models.CharField(choices=payment_methods,max_length=20,default='cash')
-    status=models.CharField(choices=sale_statuses,max_length=20,default='completed')
-    total_items=models.IntegerField(default=0)
-    total_amount=models.DecimalField(max_digits=12,decimal_places=2,default=0)
+    client= models.ForeignKey(Client, on_delete=models.SET_NULL, null=True,default='mostrador', verbose_name='Cliente')
+    tipo=models.CharField(choices=tipos,max_length=100,default='menudeo', verbose_name='Tipo')
+    monedero=models.BooleanField(default=False, verbose_name='Monedero')
+    payment_method=models.CharField(choices=payment_methods,max_length=20,default='cash', verbose_name='Método de pago')
+    status=models.CharField(choices=sale_statuses,max_length=20,default='completed', verbose_name='Estado')
+    total_items=models.IntegerField(default=0, verbose_name='Total de artículos')
+    total_amount=models.DecimalField(max_digits=12,decimal_places=2,default=0, verbose_name='Total')
 
     #utility fields
-    date_created= models.DateTimeField(blank=True, null=True)
-    last_update = models.DateTimeField(blank=True, null=True)
+    date_created= models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_update = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{}'.format(self.id)
@@ -98,16 +98,16 @@ class Sale(models.Model):
         return total
 
 class saleItem(models.Model):
-    product= models.ForeignKey('im.Product', on_delete=models.SET_NULL, null=True,blank=True)
-    sale= models.ForeignKey(Sale, on_delete=models.CASCADE)
-    quantity=models.CharField(max_length=50,default=0)
-    cost=models.CharField(null=True,blank=True,max_length=50)
+    product= models.ForeignKey('im.Product', on_delete=models.SET_NULL, null=True,blank=True, verbose_name='Producto')
+    sale= models.ForeignKey(Sale, on_delete=models.CASCADE, verbose_name='Venta')
+    quantity=models.CharField(max_length=50,default=0, verbose_name='Cantidad')
+    cost=models.CharField(null=True,blank=True,max_length=50, verbose_name='Costo')
     margen=models.CharField(max_length=100,verbose_name='margen',default=0)
-    monedero=models.DecimalField(max_digits=9,decimal_places=2,default=0)
-    price=models.DecimalField(max_digits=9,decimal_places=2,default=0)
-    sat=models.BooleanField(default=False) #utility fields
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_update = models.DateTimeField(blank=True, null=True)
+    monedero=models.DecimalField(max_digits=9,decimal_places=2,default=0, verbose_name='Monedero')
+    price=models.DecimalField(max_digits=9,decimal_places=2,default=0, verbose_name='Precio')
+    sat=models.BooleanField(default=False, verbose_name='SAT') #utility fields
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_update = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{}'.format(self.sale)
@@ -175,13 +175,13 @@ class Quote(models.Model):
             ]
     #basic fields
     id=models.AutoField(primary_key=True,verbose_name='id')
-    client= models.ForeignKey(Client, on_delete=models.SET_NULL, null=True,default='mostrador')
-    tipo=models.CharField(choices=tipos,max_length=100,default='menudeo')
-    monedero=models.BooleanField(default=False)
+    client= models.ForeignKey(Client, on_delete=models.SET_NULL, null=True,default='mostrador', verbose_name='Cliente')
+    tipo=models.CharField(choices=tipos,max_length=100,default='menudeo', verbose_name='Tipo')
+    monedero=models.BooleanField(default=False, verbose_name='Monedero')
 
     #utility fields
-    date_created= models.DateTimeField(blank=True, null=True)
-    last_update = models.DateTimeField(blank=True, null=True)
+    date_created= models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_update = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{}'.format(self.id)
@@ -210,16 +210,16 @@ class Quote(models.Model):
         return total
 
 class quoteItem(models.Model):
-    product= models.ForeignKey('im.Product', on_delete=models.SET_NULL, null=True,blank=True)
-    quote= models.ForeignKey(Quote, on_delete=models.CASCADE)
-    quantity=models.CharField(max_length=50,default=0)
-    cost=models.CharField(null=True,blank=True,max_length=50)
+    product= models.ForeignKey('im.Product', on_delete=models.SET_NULL, null=True,blank=True, verbose_name='Producto')
+    quote= models.ForeignKey(Quote, on_delete=models.CASCADE, verbose_name='Cotización')
+    quantity=models.CharField(max_length=50,default=0, verbose_name='Cantidad')
+    cost=models.CharField(null=True,blank=True,max_length=50, verbose_name='Costo')
     margen=models.CharField(max_length=100,verbose_name='margen',default=0)
-    monedero=models.DecimalField(max_digits=9,decimal_places=2,default=0)
+    monedero=models.DecimalField(max_digits=9,decimal_places=2,default=0, verbose_name='Monedero')
 
     #utility fields
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_update = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_update = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{}'.format(self.quote)
@@ -397,13 +397,13 @@ class Devolution(models.Model):
             ]
     #basic fields
     id=models.AutoField(primary_key=True,verbose_name='id')
-    client= models.ForeignKey(Client, on_delete=models.SET_NULL, null=True,default='mostrador')
-    tipo=models.CharField(choices=tipos,max_length=100,default='menudeo')
-    monedero=models.BooleanField(default=False)
+    client= models.ForeignKey(Client, on_delete=models.SET_NULL, null=True,default='mostrador', verbose_name='Cliente')
+    tipo=models.CharField(choices=tipos,max_length=100,default='menudeo', verbose_name='Tipo')
+    monedero=models.BooleanField(default=False, verbose_name='Monedero')
     
     #utility fields
-    date_created= models.DateTimeField(blank=True, null=True)
-    last_update = models.DateTimeField(blank=True, null=True)
+    date_created= models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_update = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{}'.format(self.id)
@@ -432,17 +432,17 @@ class Devolution(models.Model):
         return total
 
 class devolutionItem(models.Model):
-    product= models.ForeignKey('im.Product', on_delete=models.SET_NULL, null=True,blank=True)
-    devolution= models.ForeignKey(Devolution, on_delete=models.CASCADE)
-    quantity=models.CharField(max_length=50,default=0)
-    cost=models.CharField(null=True,blank=True,max_length=50)
+    product= models.ForeignKey('im.Product', on_delete=models.SET_NULL, null=True,blank=True, verbose_name='Producto')
+    devolution= models.ForeignKey(Devolution, on_delete=models.CASCADE, verbose_name='Devolución')
+    quantity=models.CharField(max_length=50,default=0, verbose_name='Cantidad')
+    cost=models.CharField(null=True,blank=True,max_length=50, verbose_name='Costo')
     margen=models.CharField(max_length=100,verbose_name='margen',default=0)
-    sale_item = models.ForeignKey('crm.saleItem', null=True, blank=True, on_delete=models.SET_NULL)
-    purchase_with_iva = models.BooleanField(default=False)
+    sale_item = models.ForeignKey('crm.saleItem', null=True, blank=True, on_delete=models.SET_NULL, verbose_name='Artículo de venta')
+    purchase_with_iva = models.BooleanField(default=False, verbose_name='Comprado con IVA')
 
     #utility fields
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_update = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_update = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return '{}'.format(self.devolution)
@@ -640,8 +640,8 @@ class ClientTier(models.Model):
         verbose_name='Porcentaje de recompensa al monedero',
         help_text='Porcentaje del monto de la venta que se agrega al monedero del cliente'
     )
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         return f'{self.get_name_display()} - Mín: ${self.min_monthly_sales} / Recompensa: {self.wallet_percentage}%'
@@ -685,8 +685,8 @@ class ClientTierStatus(models.Model):
         null=True,
         verbose_name='Último cálculo de nivel'
     )
-    date_created = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
+    date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
+    last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
 
     def __str__(self):
         tier_name = self.tier.get_name_display() if self.tier else "Regular (Sin nivel)"
@@ -807,15 +807,15 @@ class CashRegisterSession(models.Model):
         ('open', 'Abierta'),
         ('closed', 'Cerrada'),
     ]
-    cashier = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True)
-    opened_at = models.DateTimeField(blank=True, null=True)
-    closed_at = models.DateTimeField(blank=True, null=True)
-    opening_balance = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    cashier = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, verbose_name='Cajero')
+    opened_at = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de apertura')
+    closed_at = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de cierre')
+    opening_balance = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Fondo fijo de caja')
     carryover_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Efectivo post-corte (arrastre)')
     post_cutoff_cash = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Efectivo post-corte (va al siguiente día)')
-    status = models.CharField(choices=statuses, max_length=20, default='open')
-    effective_date = models.DateField(blank=True, null=True)
-    notes = models.TextField(blank=True, null=True)
+    status = models.CharField(choices=statuses, max_length=20, default='open', verbose_name='Estado')
+    effective_date = models.DateField(blank=True, null=True, verbose_name='Fecha efectiva')
+    notes = models.TextField(blank=True, null=True, verbose_name='Notas')
 
     def __str__(self):
         return f'#{self.id} - {self.cashier} - {self.opened_at}'
@@ -885,37 +885,37 @@ class CashRegisterSession(models.Model):
 
 
 class CashCount(models.Model):
-    session = models.OneToOneField(CashRegisterSession, on_delete=models.CASCADE, related_name='cash_count')
+    session = models.OneToOneField(CashRegisterSession, on_delete=models.CASCADE, related_name='cash_count', verbose_name='Sesión')
 
-    bill_1000 = models.IntegerField(default=0)
-    bill_500 = models.IntegerField(default=0)
-    bill_200 = models.IntegerField(default=0)
-    bill_100 = models.IntegerField(default=0)
-    bill_50 = models.IntegerField(default=0)
-    bill_20 = models.IntegerField(default=0)
+    bill_1000 = models.IntegerField(default=0, verbose_name='Billete de $1,000')
+    bill_500 = models.IntegerField(default=0, verbose_name='Billete de $500')
+    bill_200 = models.IntegerField(default=0, verbose_name='Billete de $200')
+    bill_100 = models.IntegerField(default=0, verbose_name='Billete de $100')
+    bill_50 = models.IntegerField(default=0, verbose_name='Billete de $50')
+    bill_20 = models.IntegerField(default=0, verbose_name='Billete de $20')
 
-    coin_10 = models.IntegerField(default=0)
-    coin_5 = models.IntegerField(default=0)
-    coin_2 = models.IntegerField(default=0)
-    coin_1 = models.IntegerField(default=0)
-    coin_50ctv = models.IntegerField(default=0)
+    coin_10 = models.IntegerField(default=0, verbose_name='Moneda de $10')
+    coin_5 = models.IntegerField(default=0, verbose_name='Moneda de $5')
+    coin_2 = models.IntegerField(default=0, verbose_name='Moneda de $2')
+    coin_1 = models.IntegerField(default=0, verbose_name='Moneda de $1')
+    coin_50ctv = models.IntegerField(default=0, verbose_name='Moneda de 50 centavos')
 
-    counted_card_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    counted_check_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    counted_card_total = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Total contado en tarjeta')
+    counted_check_total = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Total contado en cheque')
     counted_credit_total = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Créditos entregados')
 
-    counted_cash_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    total_counted = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    counted_cash_total = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Total contado en efectivo')
+    total_counted = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Total contado')
 
-    expected_cash_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    expected_card_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    expected_check_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    expected_cash_total = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Total esperado en efectivo')
+    expected_card_total = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Total esperado en tarjeta')
+    expected_check_total = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Total esperado en cheque')
 
-    cash_difference = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    total_difference = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    cash_difference = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Diferencia en efectivo')
+    total_difference = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Diferencia total')
 
-    counted_at = models.DateTimeField(blank=True, null=True)
-    notes = models.TextField(blank=True, null=True)
+    counted_at = models.DateTimeField(blank=True, null=True, verbose_name='Fecha del conteo')
+    notes = models.TextField(blank=True, null=True, verbose_name='Notas')
 
     DENOMINATIONS = [
         ('bill_1000', 1000), ('bill_500', 500), ('bill_200', 200),
@@ -951,10 +951,10 @@ class CashCount(models.Model):
 
 
 class CashCountCredit(models.Model):
-    cash_count = models.ForeignKey(CashCount, on_delete=models.CASCADE, related_name='credits')
-    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    cash_count = models.ForeignKey(CashCount, on_delete=models.CASCADE, related_name='credits', verbose_name='Arqueo de caja')
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Monto')
     note_number = models.CharField(max_length=100, verbose_name='Número de nota')
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Fecha de creación')
 
     def __str__(self):
         return f'{self.note_number} - ${self.amount}'
