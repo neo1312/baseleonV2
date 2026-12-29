@@ -42,7 +42,7 @@ def po_create(request):
     """Initial PO creation page - select provider and method"""
     providers = Provider.objects.all()
     context = {
-        'title': 'Pedidos hechos',
+        'title': 'Hacer pedido',
         'providers': providers,
     }
     return render(request, 'purchase/po/create.html', context)
@@ -335,7 +335,7 @@ def po_placed_orders(request):
             pass
 
     context = {
-        'title': 'Hacer pedido',
+        'title': 'Pedidos hechos',
         'purchase_orders': pos,
         'transfer_orders': transfer_orders,
         'date_from': date_from,
