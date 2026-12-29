@@ -94,7 +94,7 @@ def daily_report(request):
         pass
     
     context = {
-        'title': 'Reporte diario',
+        'title': 'Venta del día',
         'date_from': date_from,
         'date_to': date_to,
         'report_data': date_range_data,

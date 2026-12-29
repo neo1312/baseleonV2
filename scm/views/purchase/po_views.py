@@ -335,7 +335,7 @@ def po_placed_orders(request):
             pass
 
     context = {
-        'title': 'Órdenes colocadas',
+        'title': 'Hacer pedido',
         'purchase_orders': pos,
         'transfer_orders': transfer_orders,
         'date_from': date_from,
@@ -959,7 +959,7 @@ def po_instant_full_create(request):
     """Instant order page — user scans PV1 and adds items, then submits"""
     providers = Provider.objects.all()
     context = {
-        'title': 'Orden instantánea',
+        'title': 'Compra instantánea',
         'providers': providers,
     }
     return render(request, 'purchase/po/instant_full.html', context)

@@ -307,7 +307,7 @@ document.getElementById('submit_btn').addEventListener('click', function() {
     .then(r => r.json())
     .then(data => {
         if (data.success) {
-            alert(`✓ ¡Orden instantánea completada!\n\nOrden: ${data.po_number}\n${data.message}`);
+            alert(`✓ ¡Compra instantánea completada!\n\nOrden: ${data.po_number}\n${data.message}`);
             window.location.href = '/po/placed/';
         } else {
             alert(`Error: ${data.error}`);

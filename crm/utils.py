@@ -41,11 +41,11 @@ ROLE_FEATURES = {
             {
                 'category': 'Compras',
                 'items': [
-                    {'title': 'Orden Instantánea', 'description': 'Pedido completo en 1 clic', 'icon': '⚡', 'url': '/po/instant-full/', 'color': '#28A745'},
+                    {'title': 'Compra instantánea', 'description': 'Pedido completo en 1 clic', 'icon': '⚡', 'url': '/po/instant-full/', 'color': '#28A745'},
                     {'title': 'Compras / Manual', 'description': 'Agregar productos manualmente', 'icon': '🛍️', 'url': '/purchase/new', 'color': '#A61E2C'},
                     {'title': 'Órdenes de Compra', 'description': 'Crear órdenes', 'icon': '📄', 'url': '/po/create/', 'color': '#8B3A3A'},
                     {'title': 'Subir CSV', 'description': 'Subir CSV para la orden', 'icon': '📄', 'url': '/po/upload-csv/', 'color': '#9B4D4D'},
-                    {'title': 'Órdenes Colocadas', 'description': 'Ver órdenes', 'icon': '📋', 'url': '/po/placed/', 'color': '#704040'},
+                    {'title': 'Hacer pedido', 'description': 'Ver órdenes', 'icon': '📋', 'url': '/po/placed/', 'color': '#704040'},
                 ]
             },
             {
@@ -54,7 +54,7 @@ ROLE_FEATURES = {
                     {'title': 'Auditoría de Inventario', 'description': 'Realizar auditoría', 'icon': '🔍', 'url': '/im/audit/', 'color': '#4169E1'},
                     {'title': 'Reportes de Auditoría', 'description': 'Ver análisis', 'icon': '📊', 'url': '/im/audit/reports/', 'color': '#1E90FF'},
                     {'title': 'Mis reportes', 'description': 'Panel con gráficas', 'icon': '📊', 'url': '/report/my-reports/', 'color': '#6F42C1'},
-                    {'title': 'Reporte Diario', 'description': 'Ganancia diaria', 'icon': '💰', 'url': '/report/daily/', 'color': '#0047AB'},
+                    {'title': 'Venta del Día', 'description': 'Ganancia diaria', 'icon': '💰', 'url': '/report/daily/', 'color': '#0047AB'},
                     {'title': 'Alarmas', 'description': 'Monitorear márgenes y alertas', 'icon': '🔔', 'url': '/im/alarms/', 'color': '#FF8C00'},
                 ]
             },
@@ -77,7 +77,7 @@ ROLE_FEATURES = {
                 'items': [
                     {'title': 'Reportes de Auditoría', 'description': 'Ver análisis de inventario', 'icon': '📊', 'url': '/im/audit/reports/', 'color': '#1E90FF'},
                     {'title': 'Mis reportes', 'description': 'Panel con gráficas', 'icon': '📊', 'url': '/report/my-reports/', 'color': '#6F42C1'},
-                    {'title': 'Reporte Diario', 'description': 'Ganancia del día', 'icon': '💰', 'url': '/report/daily/', 'color': '#0047AB'},
+                    {'title': 'Venta del Día', 'description': 'Ganancia del día', 'icon': '💰', 'url': '/report/daily/', 'color': '#0047AB'},
                     {'title': 'Reportes de Ventas', 'description': 'Análisis de ventas', 'icon': '📈', 'url': '/report/sale', 'color': '#4169E1'},
                     {'title': 'Alarmas', 'description': 'Monitorear márgenes y alertas', 'icon': '🔔', 'url': '/im/alarms/', 'color': '#FF8C00'},
                 ]
@@ -162,7 +162,7 @@ ROLE_FEATURES = {
             {
                 'category': 'Compras',
                 'items': [
-                    {'title': 'Orden Instantánea', 'description': 'Pedido completo en 1 clic', 'icon': '⚡', 'url': '/po/instant-full/', 'color': '#28A745'},
+                    {'title': 'Compra instantánea', 'description': 'Pedido completo en 1 clic', 'icon': '⚡', 'url': '/po/instant-full/', 'color': '#28A745'},
                     {'title': 'Nueva Compra / Manual', 'description': 'Registrar compra manual', 'icon': '🛍️', 'url': '/purchase/new', 'color': '#A61E2C'},
                     {'title': 'Nueva Orden', 'description': 'Crear orden de compra', 'icon': '📄', 'url': '/po/create/', 'color': '#8B3A3A'},
                     {'title': 'Subir CSV', 'description': 'Subir CSV para la orden', 'icon': '📄', 'url': '/po/upload-csv/', 'color': '#9B4D4D'},
@@ -223,7 +223,7 @@ MENU_STRUCTURE = {
         {'category': 'Compras', 'icon': 'fas fa-shopping-bag', 'url': '/purchase/new', 'color': 'text-danger'},
         {'category': 'Órdenes de Compra', 'icon': 'fas fa-file-invoice-dollar', 'url': '/po/create/', 'color': 'text-danger'},
         {'category': 'Subir CSV', 'icon': 'fas fa-upload', 'url': '/po/upload-csv/', 'color': 'text-danger'},
-        {'category': 'Órdenes Colocadas', 'icon': 'fas fa-list', 'url': '/po/placed/', 'color': 'text-danger'},
+        {'category': 'Hacer pedido', 'icon': 'fas fa-list', 'url': '/po/placed/', 'color': 'text-danger'},
         {'category': 'Ventas', 'icon': 'fas fa-shopping-cart', 'url': '/sale/new', 'color': 'text-primary'},
         {'category': 'Cotizaciones', 'icon': 'fas fa-quote-left', 'url': '/quote/new', 'color': 'text-info'},
         {'category': 'Devoluciones', 'icon': 'fas fa-undo', 'url': '/devolution/new', 'color': 'text-warning'},
@@ -231,7 +231,7 @@ MENU_STRUCTURE = {
         {'category': 'Auditoría', 'icon': 'fas fa-magnifying-glass-chart', 'url': '/im/audit/', 'color': 'text-info'},
         {'category': 'Reportes de Auditoría', 'icon': 'fas fa-chart-line', 'url': '/im/audit/reports/', 'color': 'text-success'},
         {'category': 'Mis reportes', 'icon': 'fas fa-chart-pie', 'url': '/report/my-reports/', 'color': 'text-success'},
-        {'category': 'Reporte Diario', 'icon': 'fas fa-chart-line', 'url': '/report/daily/', 'color': 'text-success'},
+        {'category': 'Venta del Día', 'icon': 'fas fa-chart-line', 'url': '/report/daily/', 'color': 'text-success'},
         {'category': 'Reportes de Ventas', 'icon': 'fas fa-chart-bar', 'url': '/report/sale', 'color': 'text-success'},
         {'category': 'Alarmas', 'icon': 'fas fa-bell', 'url': '/im/alarms/', 'color': 'text-warning'},
         {'category': 'Cierre de Caja', 'icon': 'fas fa-cash-register', 'url': '/cash-register/', 'color': 'text-warning'},
@@ -241,7 +241,7 @@ MENU_STRUCTURE = {
     'Manager': [
         {'category': 'Reportes de Auditoría', 'icon': 'fas fa-chart-line', 'url': '/im/audit/reports/', 'color': 'text-success'},
         {'category': 'Mis reportes', 'icon': 'fas fa-chart-pie', 'url': '/report/my-reports/', 'color': 'text-success'},
-        {'category': 'Reporte Diario', 'icon': 'fas fa-chart-line', 'url': '/report/daily/', 'color': 'text-success'},
+        {'category': 'Venta del Día', 'icon': 'fas fa-chart-line', 'url': '/report/daily/', 'color': 'text-success'},
         {'category': 'Reportes de Ventas', 'icon': 'fas fa-chart-bar', 'url': '/report/sale', 'color': 'text-success'},
         {'category': 'Alarmas', 'icon': 'fas fa-bell', 'url': '/im/alarms/', 'color': 'text-warning'},
         {'category': 'Consultar Productos', 'icon': 'fas fa-search', 'url': '/wholesale/', 'color': 'text-success'},
@@ -275,7 +275,7 @@ MENU_STRUCTURE = {
         {'category': 'Compras', 'icon': 'fas fa-shopping-bag', 'url': '/purchase/new', 'color': 'text-danger'},
         {'category': 'Órdenes de Compra', 'icon': 'fas fa-file-invoice-dollar', 'url': '/po/create/', 'color': 'text-danger'},
         {'category': 'Subir CSV', 'icon': 'fas fa-upload', 'url': '/po/upload-csv/', 'color': 'text-danger'},
-        {'category': 'Órdenes Colocadas', 'icon': 'fas fa-list', 'url': '/po/placed/', 'color': 'text-danger'},
+        {'category': 'Hacer pedido', 'icon': 'fas fa-list', 'url': '/po/placed/', 'color': 'text-danger'},
         {'category': 'Consultar Productos', 'icon': 'fas fa-search', 'url': '/wholesale/', 'color': 'text-success'},
         {'divider': True},
         {'category': 'Productos', 'icon': 'fas fa-boxes', 'url': '/im/product/list', 'color': 'text-success'},
