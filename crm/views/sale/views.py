@@ -330,25 +330,47 @@ def saleNew(request):
 
 @csrf_exempt
 def saleLast(request):
-    sale=Sale.objects.last()
-    items=sale.saleitem_set.all()
-    data={
-            "sale":sale,
-            "saleId":sale.id,
-            "items":items,
-            }
-    response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="venta.pdf"'
-    template = get_template(template_path)
-    html = template.render(context)
+    """Return a quick text preview of the most recent sale ticket."""
+    sale = Sale.objects.order_by('-id').first()
+    if not sale:
+        return JsonResponse({'success': False, 'error': 'No hay ventas registradas.'}, status=404)
 
-    # create a pdf
-    pisa_status = pisa.CreatePDF(
-       html, dest=response)
-    # if error then show some funy view
-    if pisa_status.err:
-       return HttpResponse('Hubo algunos errores <pre>' + html + '</pre>')
-    return response
+    items = sale.saleitem_set.all()
+    items_data = []
+    for item in items:
+        items_data.append({
+            'name': item.product.compose_name if item.product else 'Producto eliminado',
+            'price': float(item.price),
+            'quantity': float(item.quantity),
+            'item_total': float(item.price) * float(item.quantity),
+        })
+
+    data = {
+        'sale_id': sale.id,
+        'total': float(sale.total_amount),
+        'client': sale.client.name if sale.client else 'Público en general',
+        'date': sale.date_created,
+        'items': items_data,
+    }
+
+    try:
+        from pos import printing
+        try:
+            from im.transfer_service import store_profile_dict
+            store_name = store_profile_dict()['name']
+        except Exception:
+            from django.conf import settings as django_settings
+            store_name = getattr(django_settings, 'STORE_NAME', 'Ferreteria Leon')
+        preview = printing.format_ticket(data, store_name, 'sale')
+    except Exception as exc:
+        return JsonResponse({'success': False, 'error': 'No se pudo generar la vista previa: {}'.format(exc)}, status=500)
+
+    return JsonResponse({
+        'success': True,
+        'sale_id': sale.id,
+        'preview': preview,
+        'pdf_url': '/sale/pdfprint/{}/'.format(sale.id),
+    })
 
 
 @csrf_exempt

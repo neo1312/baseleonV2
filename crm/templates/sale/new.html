@@ -68,9 +68,9 @@
         <button type="button" class="btn btn-primary btn-lg px-5 mx-4" id="btnOrderList">
           <i class="fas fa-plus mr-2"></i> Nueva Venta
         </button>
-        <a href="/sale/last" class="btn btn-primary btn-lg px-5 mx-4">
+        <button type="button" class="btn btn-primary btn-lg px-5 mx-4" id="btnLastSale">
           <i class="fas fa-folder-open"></i> Última Venta
-        </a>
+        </button>
       </div>
     </div>
     <div class="col-12 mt-4">
@@ -90,4 +90,86 @@
   </div>
 </div>
 {%endblock%}
+
+<!-- ÚLTIMA VENTA QUICK VIEW MODAL -->
+<div class="modal fade" id="lastSaleModal" tabindex="-1" role="dialog" aria-labelledby="lastSaleModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="lastSaleModalLabel">
+          <i class="fas fa-receipt"></i> Última venta <span id="lastSaleNumber"></span>
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <pre id="lastSalePreview" style="font-family:'Courier New',monospace;font-size:.85rem;line-height:1.35;white-space:pre;overflow-x:auto;background:#fcfcfc;border:1px dashed #ccc;border-radius:6px;padding:12px;margin:0;min-height:90px;color:#333;"></pre>
+        <div id="lastSaleError" class="alert alert-warning mt-3 mb-0" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <a id="lastSalePdfLink" href="#" class="btn btn-secondary" target="_blank" style="display:none;">
+          <i class="fas fa-file-pdf"></i> Descargar PDF
+        </a>
+        <button type="button" class="btn btn-primary" data-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var btn = document.getElementById('btnLastSale');
+  if (!btn) return;
+  var loading = false;
+
+  btn.addEventListener('click', function () {
+    if (loading) return;
+    loading = true;
+
+    var previewEl = document.getElementById('lastSalePreview');
+    var errorEl = document.getElementById('lastSaleError');
+    var pdfLink = document.getElementById('lastSalePdfLink');
+    var numberEl = document.getElementById('lastSaleNumber');
+
+    previewEl.style.display = 'block';
+    previewEl.textContent = 'Cargando última venta...';
+    errorEl.style.display = 'none';
+    errorEl.textContent = '';
+    pdfLink.style.display = 'none';
+    pdfLink.href = '#';
+    numberEl.textContent = '';
+
+    fetch('/sale/last', { headers: { 'Accept': 'application/json' } })
+      .then(function (r) {
+        return r.json().then(function (data) { return { ok: r.ok, data: data }; });
+      })
+      .then(function (res) {
+        var data = res.data || {};
+        if (res.ok && data.success) {
+          numberEl.textContent = '#' + data.sale_id;
+          previewEl.textContent = data.preview || '';
+          if (data.pdf_url) {
+            pdfLink.href = data.pdf_url;
+            pdfLink.style.display = 'inline-block';
+          }
+        } else {
+          previewEl.style.display = 'none';
+          previewEl.textContent = '';
+          errorEl.textContent = data.error || 'No se pudo cargar la última venta.';
+          errorEl.style.display = 'block';
+        }
+        $('#lastSaleModal').modal('show');
+      })
+      .catch(function () {
+        previewEl.style.display = 'none';
+        previewEl.textContent = '';
+        errorEl.textContent = 'No se pudo conectar con el servidor.';
+        errorEl.style.display = 'block';
+        $('#lastSaleModal').modal('show');
+      })
+      .finally(function () { loading = false; });
+  });
+})();
+</script>
 {% endblock %}
