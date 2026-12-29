@@ -43,9 +43,9 @@ ROLE_FEATURES = {
                 'items': [
                     {'title': 'Compra instantánea', 'description': 'Pedido completo en 1 clic', 'icon': '⚡', 'url': '/po/instant-full/', 'color': '#28A745'},
                     {'title': 'Compras / Manual', 'description': 'Agregar productos manualmente', 'icon': '🛍️', 'url': '/purchase/new', 'color': '#A61E2C'},
-                    {'title': 'Hacer pedido', 'description': 'Crear órdenes', 'icon': '📄', 'url': '/po/create/', 'color': '#8B3A3A'},
+                    {'title': 'Pedidos hechos', 'description': 'Crear órdenes', 'icon': '📄', 'url': '/po/create/', 'color': '#8B3A3A'},
                     {'title': 'Subir CSV', 'description': 'Subir CSV para la orden', 'icon': '📄', 'url': '/po/upload-csv/', 'color': '#9B4D4D'},
-                    {'title': 'Pedidos hechos', 'description': 'Ver órdenes', 'icon': '📋', 'url': '/po/placed/', 'color': '#704040'},
+                    {'title': 'Hacer pedido', 'description': 'Ver órdenes', 'icon': '📋', 'url': '/po/placed/', 'color': '#704040'},
                 ]
             },
             {
@@ -221,9 +221,9 @@ MENU_STRUCTURE = {
         {'category': 'Proveedores', 'icon': 'fas fa-truck', 'url': '/provider/list', 'color': 'text-warning'},
         {'divider': True},
         {'category': 'Compras', 'icon': 'fas fa-shopping-bag', 'url': '/purchase/new', 'color': 'text-danger'},
-        {'category': 'Hacer pedido', 'icon': 'fas fa-file-invoice-dollar', 'url': '/po/create/', 'color': 'text-danger'},
+        {'category': 'Pedidos hechos', 'icon': 'fas fa-file-invoice-dollar', 'url': '/po/create/', 'color': 'text-danger'},
         {'category': 'Subir CSV', 'icon': 'fas fa-upload', 'url': '/po/upload-csv/', 'color': 'text-danger'},
-        {'category': 'Pedidos hechos', 'icon': 'fas fa-list', 'url': '/po/placed/', 'color': 'text-danger'},
+        {'category': 'Hacer pedido', 'icon': 'fas fa-list', 'url': '/po/placed/', 'color': 'text-danger'},
         {'category': 'Ventas', 'icon': 'fas fa-shopping-cart', 'url': '/sale/new', 'color': 'text-primary'},
         {'category': 'Cotizaciones', 'icon': 'fas fa-quote-left', 'url': '/quote/new', 'color': 'text-info'},
         {'category': 'Devoluciones', 'icon': 'fas fa-undo', 'url': '/devolution/new', 'color': 'text-warning'},
@@ -273,9 +273,9 @@ MENU_STRUCTURE = {
     ],
     'Buyer': [
         {'category': 'Compras', 'icon': 'fas fa-shopping-bag', 'url': '/purchase/new', 'color': 'text-danger'},
-        {'category': 'Hacer pedido', 'icon': 'fas fa-file-invoice-dollar', 'url': '/po/create/', 'color': 'text-danger'},
+        {'category': 'Pedidos hechos', 'icon': 'fas fa-file-invoice-dollar', 'url': '/po/create/', 'color': 'text-danger'},
         {'category': 'Subir CSV', 'icon': 'fas fa-upload', 'url': '/po/upload-csv/', 'color': 'text-danger'},
-        {'category': 'Pedidos hechos', 'icon': 'fas fa-list', 'url': '/po/placed/', 'color': 'text-danger'},
+        {'category': 'Hacer pedido', 'icon': 'fas fa-list', 'url': '/po/placed/', 'color': 'text-danger'},
         {'category': 'Consultar Productos', 'icon': 'fas fa-search', 'url': '/wholesale/', 'color': 'text-success'},
         {'divider': True},
         {'category': 'Productos', 'icon': 'fas fa-boxes', 'url': '/im/product/list', 'color': 'text-success'},
