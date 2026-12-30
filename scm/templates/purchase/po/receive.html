@@ -756,20 +756,26 @@ function submitForm(action) {
     var qtyInput = row.querySelector('.received-qty-input');
     var priceInput = row.querySelector('input[name="soni_price_' + itemId + '"]');
     var discountInput = row.querySelector('input[name="soni_discount_' + itemId + '"]');
-    var qty = parseFloat(qtyInput && qtyInput.value) || 0;
-    var price = parseFloat(priceInput && priceInput.value) || 0;
-    var discount = parseFloat(discountInput && discountInput.value) || 0;
+    var qty = Math.max(0, Math.round(parseFloat(qtyInput && qtyInput.value) || 0));
+    var price = round2(parseFloat(priceInput && priceInput.value) || 0);
+    var discount = round2(parseFloat(discountInput && discountInput.value) || 0);
+    if (price < 0) price = 0;
     if (discount < 0) discount = 0;
     if (discount > 100) discount = 100;
 
-    var totalConIva = round2(qty * price * (1 - discount / 100));
-    var baseTotal = hasIva ? round2(totalConIva / 1.16) : totalConIva;
-    var iva = hasIva ? round2(totalConIva - baseTotal) : 0;
-    var baseUnit = qty > 0 ? (baseTotal / qty) : 0;
+    // SAT calculation matching server: Precio includes 16% IVA.
+    // 1) Base unit = round(Precio / 1.16, 2); 2) apply Descto % to base;
+    // 3) Subtotal = round(Unidades * base con descuento, 2); 4) IVA = round(Subtotal * 0.16, 2).
+    var baseUnitConIva = hasIva ? round2(price / 1.16) : price;
+    var discountedUnit = baseUnitConIva * (1 - discount / 100);
+    var baseTotal = round2(qty * discountedUnit);
+    var iva = hasIva ? round2(baseTotal * 0.16) : 0;
+    var totalConIva = round2(baseTotal + iva);
+    var costUnit = qty > 0 ? (baseTotal / qty) : 0;
     var unitConIva = qty > 0 ? (totalConIva / qty) : 0;
 
     var costInput = row.querySelector('.received-cost-input');
-    if (costInput) costInput.value = baseUnit.toFixed(6);
+    if (costInput) costInput.value = costUnit.toFixed(6);
     var costWithIvaInput = row.querySelector('.received-cost-with-iva-input');
     if (costWithIvaInput) costWithIvaInput.value = unitConIva.toFixed(6);
 
@@ -799,7 +805,11 @@ function submitForm(action) {
     });
     baseSum = round2(baseSum);
     totalIvaSum = round2(totalIvaSum);
-    var ivaSum = round2(totalIvaSum - baseSum);
+    var ivaSum = 0;
+    form.querySelectorAll('tr[data-item-id] .iva-amount').forEach(function (el) {
+      ivaSum += parseFloat((el.textContent || '').replace('$', '')) || 0;
+    });
+    ivaSum = round2(ivaSum);
     var subEl = document.getElementById('summary-subtotal');
     if (subEl) subEl.textContent = '$' + baseSum.toFixed(2);
     var ivaSumEl = document.getElementById('summary-iva');

@@ -38,6 +38,37 @@ def _barcode_sort_key(barcode):
         return (1, str(barcode or ''))
 
 
+def _calc_soni_line(qty, price, discount, has_iva):
+    """Calculate a SONI note line using 16% IVA SAT rounding.
+
+    Precio is IVA-inclusive. Base unit price is rounded to 2 decimals,
+    discount % is applied to the base, then IVA 16% is added.
+    Returned values: subtotal (sin IVA), iva, importe (con IVA), cost_unit (base).
+    """
+    qty_dec = Decimal(str(qty or 0))
+    price_dec = Decimal(str(price or 0)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    disc_dec = Decimal(str(discount or 0)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    if disc_dec < 0:
+        disc_dec = Decimal('0.00')
+    if disc_dec > 100:
+        disc_dec = Decimal('100.00')
+    base_unit = (price_dec / Decimal('1.16')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP) if has_iva else price_dec
+    discounted_unit = base_unit * (Decimal('1') - disc_dec / Decimal('100'))
+    subtotal = (qty_dec * discounted_unit).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    iva = (subtotal * Decimal('0.16')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP) if has_iva else Decimal('0.00')
+    importe = (subtotal + iva).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    cost_unit = (subtotal / qty_dec) if qty_dec > 0 else Decimal('0')
+    return {
+        'price': price_dec,
+        'discount': disc_dec,
+        'base_unit': base_unit,
+        'subtotal': subtotal,
+        'iva': iva,
+        'importe': importe,
+        'cost_unit': cost_unit,
+    }
+
+
 def po_create(request):
     """Initial PO creation page - select provider and method"""
     providers = Provider.objects.all()
@@ -551,25 +582,18 @@ def po_receive(request, po_id):
                             descuento = Decimal('0')
                         if descuento > 100:
                             descuento = Decimal('100')
-                        precio = precio.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-                        descuento = descuento.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-
                         qty_val = po_item.received_quantity or 0
-                        total_con_iva = (
-                            Decimal(qty_val) * precio * (Decimal('1') - descuento / Decimal('100'))
-                        ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-                        if po.has_iva:
-                            base_total = (total_con_iva / Decimal('1.16')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-                        else:
-                            base_total = total_con_iva
-                        base_unit = (base_total / Decimal(qty_val)) if qty_val > 0 else Decimal('0')
+                        calc = _calc_soni_line(qty_val, precio, descuento, po.has_iva)
+                        precio = calc['price']
+                        descuento = calc['discount']
+                        base_unit = calc['cost_unit'].quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP)
 
                         po_item.received_price = precio
-                        po_item.received_discount = descuento.quantize(Decimal('0.01'))
+                        po_item.received_discount = descuento
                         if qty_val > 0 and base_unit > 0:
                             update_received_cost(
                                 po_item,
-                                base_unit.quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP),
+                                base_unit,
                                 updated_by=str(request.user),
                             )
                         else:
@@ -665,21 +689,14 @@ def po_receive(request, po_id):
             discount = discount.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
             qty = item.received_quantity if item.received_quantity is not None else item.ordered_quantity
-            total_con_iva = (
-                Decimal(qty) * price * (Decimal('1') - discount / Decimal('100'))
-            ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            if po.has_iva:
-                base_total = (total_con_iva / Decimal('1.16')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            else:
-                base_total = total_con_iva
-            base_unit = (base_total / Decimal(qty)) if qty > 0 else Decimal('0')
-            unit_con_iva = (total_con_iva / Decimal(qty)) if qty > 0 else Decimal('0')
+            calc = _calc_soni_line(qty, price, discount, po.has_iva)
+            unit_con_iva = (calc['importe'] / Decimal(qty)) if qty > 0 else Decimal('0')
             item.soni_qty = qty
-            item.soni_price = price
-            item.soni_discount = discount
-            item.soni_importe = total_con_iva
-            item.soni_base_total = base_total
-            item.soni_base_costo = base_unit.quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP)
+            item.soni_price = calc['price']
+            item.soni_discount = calc['discount']
+            item.soni_importe = calc['importe']
+            item.soni_base_total = calc['subtotal']
+            item.soni_base_costo = calc['cost_unit'].quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP)
             item.soni_precio_unitario = unit_con_iva.quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP)
             item.soni_unit_label = 'PZA' if (item.product and item.product.unidad == 'Pieza') else (item.product.unidad if item.product else '')
 
