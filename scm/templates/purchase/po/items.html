@@ -204,7 +204,7 @@ window.deleteRow = function(btn) {
 
 window.searchAddProduct = function() {
     const q = document.getElementById('addSearchInput').value.trim();
-    const providerId = {{ provider.id }};
+    const providerId = "{{ provider.id|escapejs }}";
     const list = document.getElementById('addResultsList');
     
     if (q.length < 1) {
