@@ -58,8 +58,7 @@
                                                    data-ordered="{{ item.ordered_quantity }}"
                                                    data-skip-init="false"
                                                    oninput="recalcSoniRow('{{ item.id }}')"
-                                                   onchange="recalcSoniRow('{{ item.id }}')"
-                                                   onblur="formatSoniNumber(this)">
+                                                   onchange="recalcSoniRow('{{ item.id }}')">
                                         </td>
                                         <td><small><strong>{{ item.product.compose_name }}</strong></small></td>
                                         <td class="text-center">{{ item.soni_unit_label }}</td>
