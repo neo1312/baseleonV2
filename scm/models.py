@@ -12,6 +12,14 @@ class Provider(models.Model):
     name = models.CharField(max_length=150, verbose_name='Nombre',unique=True)
     address = models.CharField(max_length=150, null=True, blank=True, verbose_name='Dirección')
     phoneNumber = models.CharField(max_length=150, verbose_name='Teléfono')
+    RECEIVING_FORMAT_CHOICES = [
+        ('general', 'General'),
+        ('soni', 'SONI'),
+    ]
+    receiving_format = models.CharField(
+        max_length=20, choices=RECEIVING_FORMAT_CHOICES, default='general',
+        verbose_name='Formato de recepción'
+    )
     #utility fields
     date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')
     last_updated = models.DateTimeField(blank=True, null=True, verbose_name='Última actualización')
@@ -209,6 +217,12 @@ class PurchaseOrderItem(models.Model):
     )
     received_cost_per_unit = models.DecimalField(
         max_digits=10, decimal_places=6, null=True, blank=True, verbose_name='Costo recibido por unidad'
+    )
+    received_price = models.DecimalField(
+        max_digits=14, decimal_places=6, null=True, blank=True, verbose_name='Precio recibido'
+    )
+    received_discount = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, blank=True, verbose_name='Descuento recibido (%)'
     )
     
     # Totals

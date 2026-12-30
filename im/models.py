@@ -904,6 +904,14 @@ class ProductProvider(models.Model):
         validators=[RegexValidator(r'^[1-9]\d*$', 'Solo se permiten números enteros positivos mayores a cero (sin decimales, sin negativos).')],
         help_text='Piezas por paquete (1 = pieza individual). Solo números enteros.'
     )
+    last_price = models.DecimalField(
+        max_digits=14, decimal_places=6, default=Decimal('0.00'),
+        verbose_name='Último precio', help_text='Último precio capturado al recibir (con IVA si aplica)'
+    )
+    last_discount = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('0.00'),
+        verbose_name='Último descuento (%)', help_text='Último descuento capturado al recibir'
+    )
     
     # Utility fields
     date_created = models.DateTimeField(blank=True, null=True, verbose_name='Fecha de creación')

@@ -11,7 +11,7 @@ from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib import messages
 from django.utils import timezone
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from django.db.models import Q
 from django.db import transaction
 from scm.models import Provider, PurchaseOrder, PurchaseOrderItem
@@ -519,21 +519,64 @@ def po_receive(request, po_id):
                 for po_item in po_items_all:
                     qty_key = f'received_qty_{po_item.id}'
                     cost_key = f'received_cost_{po_item.id}'
-                    
+                    price_key = f'soni_price_{po_item.id}'
+                    discount_key = f'soni_discount_{po_item.id}'
+                    is_soni_post = po.provider.receiving_format == 'soni' and price_key in request.POST
+
                     if qty_key in request.POST:
                         received_qty_str = request.POST.get(qty_key, '')
                         received_qty = int(received_qty_str) if received_qty_str else 0
                         update_received_quantity(po_item, received_qty, updated_by=str(request.user))
-                    
-                    if cost_key in request.POST:
+
+                    if cost_key in request.POST and not is_soni_post:
                         received_cost_str = request.POST.get(cost_key, '')
                         if received_cost_str:
                             try:
                                 received_cost = Decimal(str(received_cost_str))
                                 if received_cost > 0:
                                     update_received_cost(po_item, received_cost, updated_by=str(request.user))
-                            except:
+                            except Exception:
                                 pass
+
+                    if is_soni_post:
+                        try:
+                            precio = Decimal(str(request.POST.get(price_key, '0') or '0'))
+                            descuento = Decimal(str(request.POST.get(discount_key, '0') or '0'))
+                        except Exception:
+                            precio = Decimal('0')
+                            descuento = Decimal('0')
+                        if precio < 0:
+                            precio = Decimal('0')
+                        if descuento < 0:
+                            descuento = Decimal('0')
+                        if descuento > 100:
+                            descuento = Decimal('100')
+
+                        qty_val = po_item.received_quantity or 0
+                        total_con_iva = (
+                            Decimal(qty_val) * precio * (Decimal('1') - descuento / Decimal('100'))
+                        ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                        if po.has_iva:
+                            base_total = (total_con_iva / Decimal('1.16')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                        else:
+                            base_total = total_con_iva
+                        base_unit = (base_total / Decimal(qty_val)) if qty_val > 0 else Decimal('0')
+
+                        po_item.received_price = precio.quantize(Decimal('0.000001'))
+                        po_item.received_discount = descuento.quantize(Decimal('0.01'))
+                        if qty_val > 0 and base_unit > 0:
+                            update_received_cost(
+                                po_item,
+                                base_unit.quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP),
+                                updated_by=str(request.user),
+                            )
+                        else:
+                            po_item.save()
+
+                        if po_item.product:
+                            ProductProvider.objects.filter(
+                                product=po_item.product, provider=po.provider
+                            ).update(last_price=precio, last_discount=descuento)
                 
                 # Handle action within same transaction
                 if action == 'receive' and po.status == 'sent':
@@ -594,10 +637,53 @@ def po_receive(request, po_id):
             item.iva_amount = Decimal('0')
             item.unit_con_iva = base_cost
 
+    is_soni = po.provider.receiving_format == 'soni'
+    if is_soni:
+        pp_by_product = {
+            pp.product_id: pp
+            for pp in ProductProvider.objects.filter(
+                provider=po.provider,
+                product_id__in=[item.product_id for item in po_items],
+            )
+        }
+        for item in po_items:
+            pp = pp_by_product.get(item.product_id)
+            base_cost = item.received_cost_per_unit if item.received_cost_per_unit is not None else item.ordered_cost_per_unit
+            if item.received_price is not None:
+                price = item.received_price
+                discount = item.received_discount if item.received_discount is not None else Decimal('0')
+            else:
+                if pp and pp.last_price and pp.last_price > 0:
+                    price = pp.last_price
+                else:
+                    price = base_cost * Decimal('1.16') if po.has_iva else base_cost
+                price = price.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                discount = pp.last_discount if pp and pp.last_discount is not None else Decimal('0')
+
+            qty = item.received_quantity if item.received_quantity is not None else item.ordered_quantity
+            total_con_iva = (
+                Decimal(qty) * price * (Decimal('1') - discount / Decimal('100'))
+            ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            if po.has_iva:
+                base_total = (total_con_iva / Decimal('1.16')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            else:
+                base_total = total_con_iva
+            base_unit = (base_total / Decimal(qty)) if qty > 0 else Decimal('0')
+            unit_con_iva = (total_con_iva / Decimal(qty)) if qty > 0 else Decimal('0')
+            item.soni_qty = qty
+            item.soni_price = price
+            item.soni_discount = discount
+            item.soni_importe = total_con_iva
+            item.soni_base_total = base_total
+            item.soni_base_costo = base_unit.quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP)
+            item.soni_precio_unitario = unit_con_iva.quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP)
+            item.soni_unit_label = 'PZA' if (item.product and item.product.unidad == 'Pieza') else (item.product.unidad if item.product else '')
+
     context = {
         'title': f'Recibir {po.po_number}',
         'po': po,
         'po_items': po_items,
+        'is_soni': is_soni,
         'can_complete': po.status == 'received',
         'url_js': '/static/lib/java/purchase/create.js',
     }

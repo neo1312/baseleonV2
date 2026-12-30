@@ -28,7 +28,77 @@
                             </div>
                         </div>
 
+                        {% if is_soni %}
                         <div class="mb-4 table-fit">
+                            <table class="table table-sm table-bordered table-fit" id="soniItemsTable">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th class="text-center">Artículo</th>
+                                        <th class="text-center">Unidades</th>
+                                        <th>Nombre</th>
+                                        <th class="text-center">U.med.</th>
+                                        <th class="text-end">Precio</th>
+                                        <th class="text-end">Descto.</th>
+                                        <th class="text-end">Importe</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in po_items %}
+                                    <tr data-item-id="{{ item.id }}"
+                                        data-barcode="{{ item.product.barcode }}"
+                                        data-clave="{{ item.product|get_provider_pv1:po.provider }}"
+                                        data-name="{{ item.product.compose_name|lower }}"
+                                        data-ordered="{{ item.ordered_quantity }}">
+                                        <td class="text-center">{{ item.product|get_provider_pv1:po.provider }}</td>
+                                        <td class="text-center">
+                                            <input type="number" name="received_qty_{{ item.id }}"
+                                                   class="form-control received-qty-input"
+                                                   value="{{ item.soni_qty }}" min="0" step="1"
+                                                   data-item-id="{{ item.id }}"
+                                                   data-ordered="{{ item.ordered_quantity }}"
+                                                   data-skip-init="false"
+                                                   oninput="recalcSoniRow('{{ item.id }}')"
+                                                   onchange="recalcSoniRow('{{ item.id }}')">
+                                        </td>
+                                        <td><small><strong>{{ item.product.compose_name }}</strong></small></td>
+                                        <td class="text-center">{{ item.soni_unit_label }}</td>
+                                        <td class="text-end">
+                                            <input type="number" name="soni_price_{{ item.id }}"
+                                                   class="form-control form-control-sm text-right"
+                                                   value="{{ item.soni_price|floatformat:2 }}"
+                                                   min="0" step="0.01" data-item-id="{{ item.id }}"
+                                                   oninput="recalcSoniRow('{{ item.id }}')"
+                                                   onchange="recalcSoniRow('{{ item.id }}')">
+                                        </td>
+                                        <td class="text-end">
+                                            <input type="number" name="soni_discount_{{ item.id }}"
+                                                   class="form-control form-control-sm text-right"
+                                                   value="{{ item.soni_discount|floatformat:2 }}"
+                                                   min="0" max="100" step="0.01" data-item-id="{{ item.id }}"
+                                                   oninput="recalcSoniRow('{{ item.id }}')"
+                                                   onchange="recalcSoniRow('{{ item.id }}')">
+                                        </td>
+                                        <td class="text-end fw-bold soni-importe" data-item-id="{{ item.id }}">${{ item.soni_importe|floatformat:2 }}</td>
+                                        <td style="display:none">
+                                            <input type="hidden" name="received_cost_{{ item.id }}" class="received-cost-input" value="{{ item.soni_base_costo }}" data-item-id="{{ item.id }}">
+                                            <input type="hidden" name="received_cost_with_iva_{{ item.id }}" class="received-cost-with-iva-input" value="{{ item.soni_precio_unitario }}" data-item-id="{{ item.id }}">
+                                            <input type="checkbox" class="received-checkbox" data-item-id="{{ item.id }}" {% if item.received_quantity is not None and item.received_quantity >= item.ordered_quantity %}checked{% endif %}>
+                                            <span class="received-qty-display" data-item-id="{{ item.id }}">{{ item.soni_qty }}</span>
+                                            <span class="line-total" data-item-id="{{ item.id }}"></span>
+                                            <span class="line-total-iva" data-item-id="{{ item.id }}"></span>
+                                            <span class="iva-amount" data-item-id="{{ item.id }}"></span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                    <tr class="table-active">
+                                        <td colspan="6" class="text-end"><strong>TOTAL:</strong></td>
+                                        <td class="text-end"><strong id="soni-order-total">$0.00</strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+<div class="mb-4 table-fit">
                              <table class="table table-sm table-bordered table-fit">
                                  <thead class="table-dark">
                                      <tr>
@@ -138,6 +208,8 @@
                                 </tbody>
                             </table>
                         </div>
+
+                                                {% endif %}
 
                         <div class="card bg-light mb-3">
                             <div class="card-body py-2">
@@ -654,6 +726,94 @@ function submitForm(action) {
 })();
 </script>
 
+<script>
+(function () {
+  function round2(value) {
+    return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+  }
+
+  window.recalcSoniRow = function (itemId) {
+    var form = document.getElementById('receiveForm');
+    if (!form) return;
+    var hasIva = form.dataset.hasIva === 'true';
+    var row = form.querySelector('tr[data-item-id="' + itemId + '"]');
+    if (!row) return;
+    var qtyInput = row.querySelector('.received-qty-input');
+    var priceInput = row.querySelector('input[name="soni_price_' + itemId + '"]');
+    var discountInput = row.querySelector('input[name="soni_discount_' + itemId + '"]');
+    var qty = parseFloat(qtyInput && qtyInput.value) || 0;
+    var price = parseFloat(priceInput && priceInput.value) || 0;
+    var discount = parseFloat(discountInput && discountInput.value) || 0;
+    if (discount < 0) discount = 0;
+    if (discount > 100) discount = 100;
+
+    var totalConIva = round2(qty * price * (1 - discount / 100));
+    var baseTotal = hasIva ? round2(totalConIva / 1.16) : totalConIva;
+    var iva = hasIva ? round2(totalConIva - baseTotal) : 0;
+    var baseUnit = qty > 0 ? (baseTotal / qty) : 0;
+    var unitConIva = qty > 0 ? (totalConIva / qty) : 0;
+
+    var costInput = row.querySelector('.received-cost-input');
+    if (costInput) costInput.value = baseUnit.toFixed(6);
+    var costWithIvaInput = row.querySelector('.received-cost-with-iva-input');
+    if (costWithIvaInput) costWithIvaInput.value = unitConIva.toFixed(6);
+
+    var importeEl = row.querySelector('.soni-importe');
+    if (importeEl) importeEl.textContent = '$' + totalConIva.toFixed(2);
+    var lineTotalEl = row.querySelector('.line-total');
+    if (lineTotalEl) lineTotalEl.textContent = '$' + baseTotal.toFixed(2);
+    var lineTotalIvaEl = row.querySelector('.line-total-iva');
+    if (lineTotalIvaEl) lineTotalIvaEl.textContent = '$' + totalConIva.toFixed(2);
+    var ivaEl = row.querySelector('.iva-amount');
+    if (ivaEl) ivaEl.textContent = '$' + iva.toFixed(2);
+    var displaySpan = row.querySelector('.received-qty-display');
+    if (displaySpan) displaySpan.textContent = qty;
+
+    var checkbox = row.querySelector('.received-checkbox');
+    var ordered = parseInt(row.dataset.ordered) || 0;
+    if (checkbox) checkbox.checked = qty >= ordered && ordered > 0;
+
+    if (typeof updateRowStatus === 'function') updateRowStatus(itemId);
+
+    var baseSum = 0, totalIvaSum = 0;
+    form.querySelectorAll('tr[data-item-id] .line-total').forEach(function (el) {
+      baseSum += parseFloat((el.textContent || '').replace('$', '')) || 0;
+    });
+    form.querySelectorAll('tr[data-item-id] .line-total-iva').forEach(function (el) {
+      totalIvaSum += parseFloat((el.textContent || '').replace('$', '')) || 0;
+    });
+    baseSum = round2(baseSum);
+    totalIvaSum = round2(totalIvaSum);
+    var ivaSum = round2(totalIvaSum - baseSum);
+    var subEl = document.getElementById('summary-subtotal');
+    if (subEl) subEl.textContent = '$' + baseSum.toFixed(2);
+    var ivaSumEl = document.getElementById('summary-iva');
+    if (ivaSumEl) ivaSumEl.textContent = '$' + ivaSum.toFixed(2);
+    var invEl = document.getElementById('summary-invoice');
+    if (invEl) invEl.textContent = '$' + totalIvaSum.toFixed(2);
+    var soniTotal = document.getElementById('soni-order-total');
+    if (soniTotal) soniTotal.textContent = '$' + totalIvaSum.toFixed(2);
+    var modalTotal = document.getElementById('modal-order-total');
+    if (modalTotal) modalTotal.textContent = '$' + totalIvaSum.toFixed(2);
+    var completeTotal = document.getElementById('complete-order-total');
+    if (completeTotal) completeTotal.textContent = '$' + totalIvaSum.toFixed(2);
+  };
+
+  function initSoniRows() {
+    if (!document.getElementById('soniItemsTable')) return;
+    document.querySelectorAll('#receiveForm tr[data-item-id]').forEach(function (row) {
+      if (row.querySelector('.soni-importe')) window.recalcSoniRow(row.dataset.itemId);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(initSoniRows, 0); });
+  } else {
+    setTimeout(initSoniRows, 0);
+  }
+})();
+</script>
+
 <link rel="stylesheet" href="{% static 'css/guide.css' %}">
 <script src="{% static 'js/form_guide.js' %}"></script>
 <script>
@@ -662,7 +822,7 @@ function submitForm(action) {
   if (params.get('guide') !== '1') return;
 
   var qtyInput = document.querySelector('.received-qty-input');
-  var costInput = document.querySelector('.received-cost-input');
+  var costInput = document.querySelector({% if is_soni %}'input[name^="soni_price_"]'{% else %}'.received-cost-input'{% endif %});
   var markReceivedBtn = document.getElementById('markReceivedBtn');
   var confirmSubmitBtn = document.getElementById('confirmReceiveSubmitBtn');
   if (!qtyInput || !costInput || !markReceivedBtn || !confirmSubmitBtn) return;
@@ -677,7 +837,7 @@ function submitForm(action) {
     totalSteps: 3,
     steps: [
       { key: 'po_receive_qty', number: 1, target: '.received-qty-input', text: 'Revisa las cantidades recibidas: escribe o confirma cuántas piezas llegaron.' },
-      { key: 'po_receive_cost', number: 2, target: '.received-cost-input', text: 'Revisa el costo unitario recibido; si cambió, corrígelo aquí.' },
+      { key: 'po_receive_cost', number: 2, target: {% if is_soni %}'input[name^="soni_price_"]'{% else %}'.received-cost-input'{% endif %}, text: {% if is_soni %}'Revisa el precio con IVA y el descuento; si cambiaron, corrígelos aquí.'{% else %}'Revisa el costo unitario recibido; si cambió, corrígelo aquí.'{% endif %} },
       { key: 'po_receive_confirm', number: 3, target: confirmTarget, text: 'Cuando ya esté todo, toca Marcar como recibida y confirma en la ventana.', showNext: false }
     ]
   });
