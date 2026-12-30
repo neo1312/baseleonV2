@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>{{ title }} · Ferretería León</title>
+    <title>{{ title }} · {{ store_name|default:"Ferretería León" }}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html, body {
@@ -142,8 +142,7 @@
 <body>
     <div class="landing">
         <div class="hex">⬡</div>
-        <div class="brand-line">FERRETERÍA</div>
-        <div class="brand-name"><span>LEÓN</span></div>
+        <div class="brand-line" style="letter-spacing: 2px;">{{ store_name|default:"Ferretería León" }}</div>
         <div class="brand-sub">Sistema de punto de venta</div>
 
         <a href="{% url 'pos:index_touch' %}" class="btn-pos">
@@ -154,7 +153,7 @@
             🖥️ Punto de venta en computadora
         </a>
 
-        <div class="footer">Ferretería León &middot; v1.0</div>
+        <div class="footer">{{ store_name|default:"Ferretería León" }} &middot; v1.0</div>
     </div>
 </body>
 </html>

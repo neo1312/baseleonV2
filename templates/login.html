@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Ferretería León - Inicio de sesión</title>
+    <title>{{ store_name|default:"Ferretería León" }} - Inicio de sesión</title>
     <link rel="stylesheet" href="{% static 'lib/AdminLTE-3.1.0/plugins/fontawesome-free/css/all.min.css' %}">
     <link rel="stylesheet" href="{% static 'lib/AdminLTE-3.1.0/dist/css/adminlte.min.css' %}">
     <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700" rel="stylesheet">
@@ -121,7 +121,7 @@
         <div class="login-header">
             <h1>
                 <i class="fas fa-hammer"></i>
-                Ferretería León
+                {{ store_name|default:"Ferretería León" }}
             </h1>
         </div>
         

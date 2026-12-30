@@ -6,10 +6,29 @@ from crm.decorators import get_user_role, get_all_user_roles
 
 
 def user_dashboard_context(request):
-    """Add user dashboard and menu to all templates"""
+    """Add user dashboard, menu and store settings to all templates"""
     context = {
         'csrf_cookie_name': getattr(settings, 'CSRF_COOKIE_NAME', 'csrftoken'),
     }
+
+    fallback_name = getattr(settings, 'STORE_NAME', '') or 'Ferretería León'
+    try:
+        from im.models import StoreProfile
+        profile = StoreProfile.load()
+        store_name = (profile.name or fallback_name).strip()
+        context.update({
+            'store_profile': profile,
+            'store_iva_enabled': bool(profile.iva_enabled),
+            'store_name': store_name,
+            'store_address': (profile.address or '').strip(),
+        })
+    except Exception:
+        context.update({
+            'store_profile': None,
+            'store_iva_enabled': True,
+            'store_name': fallback_name,
+            'store_address': '',
+        })
     
     if request.user.is_authenticated:
         context['user_dashboard'] = get_dashboard_for_user(request.user)

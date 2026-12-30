@@ -9,6 +9,7 @@ from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_RIGHT, TA_LEFT
 from io import BytesIO
 from datetime import datetime
+from xml.sax.saxutils import escape as xml_escape
 
 
 def generate_po_pdf(po):
@@ -52,9 +53,30 @@ def generate_po_pdf(po):
     
     # Build document content
     content = []
-    
+
+    from im.models import StoreProfile
+    try:
+        profile = StoreProfile.load()
+    except Exception:
+        profile = None
+    store_name = ((profile.name if profile else '') or 'Ferretería León').strip()
+    store_address = (profile.address if profile else '').strip()
+    store_phone = (profile.phone if profile else '').strip()
+    address_style = ParagraphStyle(
+        'StoreAddress',
+        parent=styles['Normal'],
+        fontSize=9,
+        alignment=TA_CENTER,
+        textColor=colors.grey,
+        spaceAfter=2,
+    )
+
     # Title
-    content.append(Paragraph("Ferretería León Tulancingo", title_style))
+    content.append(Paragraph(xml_escape(store_name), title_style))
+    if store_address:
+        content.append(Paragraph(xml_escape(store_address).replace('\n', '<br/>'), address_style))
+    if store_phone:
+        content.append(Paragraph('Tel: ' + xml_escape(store_phone), address_style))
     content.append(Spacer(1, 0.1*inch))
     content.append(Paragraph("ORDEN DE COMPRA", heading_style))
     content.append(Spacer(1, 0.2*inch))

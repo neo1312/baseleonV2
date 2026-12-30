@@ -5,7 +5,7 @@
         <a href="/" class="navbar-brand d-flex align-items-center">
             {% if section_icon %}<i class="{{ section_icon }} mr-2" style="font-size: 1.8rem; color: white;"></i>{% else %}<i class="fas fa-hammer mr-2" style="font-size: 1.8rem; color: white;"></i>{% endif %}
             <div class="d-flex flex-column">
-                <span class="brand-text font-weight-bold text-white">Ferretería León</span>
+                <span class="brand-text font-weight-bold text-white">{{ store_name|default:"Ferretería León" }}</span>
                 {% if section_title %}<small class="text-white" style="font-size: 0.75rem; opacity: 0.9;">{{ section_title }}</small>{% endif %}
             </div>
         </a>

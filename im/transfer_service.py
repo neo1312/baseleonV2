@@ -69,6 +69,7 @@ def store_profile_dict():
         'address': (profile.address or '').strip()[:300],
         'admin_name': (profile.admin_name or '').strip()[:200],
         'phone': (profile.phone or '').strip()[:100],
+        'iva_enabled': bool(profile.iva_enabled),
     }
 
 
@@ -557,7 +558,7 @@ def execute_outgoing_transfer(user, client, item_data_list, payment_method='cash
         'name': product.name,
         'quantity': quantity,
         'cost': str(product.costo if product.costo is not None else '0'),
-        'has_iva': bool(product.tiene_iva),
+        'has_iva': bool(product.tiene_iva) and bool(local_profile.get('iva_enabled', True)),
     } for product, quantity in resolved]
     payload = {
         'transfer_id': str(transfer_uuid),

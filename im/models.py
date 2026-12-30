@@ -1315,6 +1315,7 @@ class StoreProfile(models.Model):
     address = models.CharField(max_length=300, blank=True, default='', verbose_name='Dirección')
     admin_name = models.CharField(max_length=200, blank=True, default='', verbose_name='Nombre del administrador general')
     phone = models.CharField(max_length=100, blank=True, default='', verbose_name='Teléfono')
+    iva_enabled = models.BooleanField(default=True, verbose_name='Maneja IVA')
     last_updated = models.DateTimeField(auto_now=True, verbose_name='Última actualización')
 
     def __str__(self):

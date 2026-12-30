@@ -12,6 +12,7 @@ from crm.forms import quoteForm
 from django.utils.dateparse import parse_date
 from datetime import datetime, timedelta
 from crm.decorators import role_required
+from crm.utils import get_store_display_context
 
 # Section configuration
 QUOTE_SECTION = {
@@ -223,6 +224,7 @@ def quotepdfPrint(request,pk):
             "cliente":quote.client.name,
             "detalle":"Cotización"
             }
+    data.update(get_store_display_context())
     template_path = 'quote/pdfprint.html'
     context = data
     response = HttpResponse(content_type='application/pdf')

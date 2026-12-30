@@ -235,7 +235,7 @@
 </head>
 <body>
     <div class="display-header">
-        <h1>FERRETERÍA LEÓN</h1>
+        <h1>{{ store_name|default:"Ferretería León"|upper }}</h1>
         <div class="sub">
             <span id="sale-status" class="status-badge idle">ESPERANDO VENTA</span>
             <span id="client-display" class="client-name"></span>

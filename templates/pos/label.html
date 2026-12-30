@@ -51,7 +51,7 @@ input.small{width:100px;font-size:1rem;padding:10px 14px}
     <div id="feedback"></div>
     <div class="hint">El PDF se descarga; se imprime en una impresora normal (hoja de etiquetas).</div>
   </div>
-  <div class="footer">Ferretería León · Sistema de etiquetas</div>
+  <div class="footer">{{ store_name|default:"Ferretería León" }} · Sistema de etiquetas</div>
 </div>
 <script>
 function showFeedback(msg, ok) {

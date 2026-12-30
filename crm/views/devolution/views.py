@@ -10,6 +10,7 @@ from django.views.decorators.csrf import csrf_exempt
 from crm.models import Devolution,devolutionItem,Client,Product,devolutionItem
 from crm.forms import devolutionForm
 from crm.decorators import role_required
+from crm.utils import get_store_display_context
 
 # Section configuration
 DEVOLUTION_SECTION = {
@@ -179,6 +180,7 @@ def devpdfPrint(request,pk):
             "items":items,
             "cliente":devolution.client.name
             }
+    data.update(get_store_display_context())
     template_path = 'devolution/pdfprint.html'
     context = data
     response = HttpResponse(content_type='application/pdf')

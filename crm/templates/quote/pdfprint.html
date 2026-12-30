@@ -4,17 +4,15 @@
     <div class="row">
         <div class="col-12">
     		<div class="invoice-title">
-                <h5>Ferretería León Tulancingo</h5><h6 class="text-left">Folio Cotización: {{quote.id}}</h6><h6 class="text-left">Fecha: {{quote.date_created}}</h6>
+                <h5>{{ store_name|default:"Ferretería León" }}</h5><h6 class="text-left">Folio Cotización: {{quote.id}}</h6><h6 class="text-left">Fecha: {{quote.date_created}}</h6>
 
     		</div>
     		<hr>
     		<div class="row">
     			<div class="col-3 small" >
     				<address>
-    					Calle fresnos lote 7 mz.23, cp.43685<br>
-    					Col.San   Juan,  Tulancingo  Hidalgo<br>
-                        Tel.celular  y  whatsapp: 7751423616<br>
-    					Teléfono: 7751423616
+                        {% if store_address %}{{ store_address|linebreaksbr }}<br>{% endif %}
+                        {% if store_phone %}Teléfono: {{ store_phone }}{% endif %}
     				</address>
     			</div>
                 <div class="col-3">

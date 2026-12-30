@@ -35,6 +35,7 @@
 <div class="ticket">
     <div class="store-head">
         <h1>{{ local_profile.name }}</h1>
+        {% if local_profile.address %}<div class="store-id">{{ local_profile.address|linebreaksbr }}</div>{% endif %}
         <div class="store-id">ID: {{ local_profile.id }}</div>
     </div>
 

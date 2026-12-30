@@ -637,7 +637,7 @@ admin.site.register(Alarm)
 
 @admin.register(StoreProfile)
 class StoreProfileAdmin(admin.ModelAdmin):
-    list_display = ('store_id', 'name', 'address', 'admin_name', 'phone', 'last_updated')
+    list_display = ('store_id', 'name', 'address', 'admin_name', 'phone', 'iva_enabled', 'last_updated')
     readonly_fields = ('last_updated',)
 
     def has_add_permission(self, request):

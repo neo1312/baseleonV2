@@ -14,6 +14,7 @@ from crm.forms import saleForm
 from django.utils.dateparse import parse_date
 from datetime import datetime, timedelta
 from crm.decorators import role_required
+from crm.utils import get_store_display_context
 
 # Section configuration
 SALE_SECTION = {
@@ -266,6 +267,7 @@ def salepdfPrint(request,pk):
             "cliente":sale.client.name,
             "detalle":"Venta"
             }
+    data.update(get_store_display_context())
     template_path = 'sale/pdfprint.html'
     context = data
     response = HttpResponse(content_type='application/pdf')
@@ -355,13 +357,8 @@ def saleLast(request):
 
     try:
         from pos import printing
-        try:
-            from im.transfer_service import store_profile_dict
-            store_name = store_profile_dict()['name']
-        except Exception:
-            from django.conf import settings as django_settings
-            store_name = getattr(django_settings, 'STORE_NAME', 'Ferreteria Leon')
-        preview = printing.format_ticket(data, store_name, 'sale')
+        store_ctx = get_store_display_context()
+        preview = printing.format_ticket(data, store_ctx['store_name'], 'sale', store_ctx['store_address'])
     except Exception as exc:
         return JsonResponse({'success': False, 'error': 'No se pudo generar la vista previa: {}'.format(exc)}, status=500)
 

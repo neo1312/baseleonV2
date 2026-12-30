@@ -11,6 +11,7 @@ from im.views.audit_views import (
 )
 from im.views.scan_views import audit_scan, audit_scan_lookup, audit_scan_save, audit_scan_finish
 from im.views.import_products import import_products_csv_view
+from im.views.store_views import store_settings
 from im.views.despiece_views import despiece_list, despiece_process, despiece_source_search, despiece_create, despiece_delete, despiece_revert
 from im.views.alarm_views import alarm_list, alarm_skip, alarm_skip_all, alarm_config, alarm_adjust, alarm_delete
 from im.views.group_views import group_list, group_create, group_edit, group_delete, group_product_search, group_add_product, group_remove_product
@@ -23,6 +24,7 @@ from im.views.transfer_views import (
 
 app_name='im'
 urlpatterns=[
+        path('store/settings/', store_settings, name='store_settings'),
         path('category/list',categoryList,name='categoryList'),
         path('category/create',categoryCreate,name='categoryCreate'),
         path('category/edit/<int:pk>/',categoryEdit, name='categoryEdit'),

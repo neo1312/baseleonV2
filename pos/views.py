@@ -41,6 +41,13 @@ def _store_name():
     except Exception:
         return getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
 
+
+def _store_address():
+    try:
+        return store_profile_dict().get('address', '')
+    except Exception:
+        return ''
+
 def _get_pos_context(request):
     """Shared helper to build POS context data."""
     all_products = list(Product.objects.filter(active=True)[:100])
@@ -1483,7 +1490,7 @@ def ticket_preview(request):
 
     return JsonResponse({
         'success': True,
-        'preview': printing.format_ticket(data, store_name, ticket_type),
+        'preview': printing.format_ticket(data, store_name, ticket_type, _store_address()),
     })
 
 
@@ -1505,7 +1512,7 @@ def ticket_pdf(request):
         return JsonResponse({'error': str(e)}, status=500)
 
     try:
-        buf = printing.generate_ticket_pdf(data, store_name, ticket_type)
+        buf = printing.generate_ticket_pdf(data, store_name, ticket_type, _store_address())
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
 
@@ -1547,7 +1554,7 @@ def ticket_consolidated_preview(request):
     store_name = _store_name()
     return JsonResponse({
         'success': True,
-        'preview': printing.format_consolidated_ticket(data, store_name),
+        'preview': printing.format_consolidated_ticket(data, store_name, _store_address()),
     })
 
 
@@ -1583,7 +1590,7 @@ def ticket_consolidated_pdf(request):
 
     store_name = _store_name()
     try:
-        buf = printing.generate_consolidated_ticket_pdf(data, store_name)
+        buf = printing.generate_consolidated_ticket_pdf(data, store_name, _store_address())
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
 

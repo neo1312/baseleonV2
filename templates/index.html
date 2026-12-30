@@ -155,7 +155,7 @@
                             {% if request.user|user_role %}
                                 {{ dashboard.label|default:"Panel principal" }}
                             {% else %}
-                                Sistema de gestión de Ferretería León
+                                Sistema de gestión de {{ store_name|default:"Ferretería León" }}
                             {% endif %}
                         </p>
                         <hr class="my-3">

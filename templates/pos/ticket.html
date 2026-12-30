@@ -65,7 +65,7 @@ input:focus,select:focus{border-color:#888;background:#fff}
     <button class="btn" onclick="printConsolidated()">Imprimir consolidado</button>
     <div id="consolidated_feedback"></div>
   </div>
-  <div class="footer">Ferretería León · Sistema de tickets</div>
+  <div class="footer">{{ store_name|default:"Ferretería León" }} · Sistema de tickets</div>
 </div>
 <script>
 function showFeedback(msg, ok) {

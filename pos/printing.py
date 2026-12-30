@@ -54,14 +54,17 @@ def _format_date(raw):
         return str(raw or '')
 
 
-def format_ticket(sale_data, store_name, ticket_type='sale'):
+def format_ticket(sale_data, store_name, ticket_type='sale', store_address=''):
     s = sale_data
     store = clean_text(store_name)
+    address_lines = [ln.strip() for ln in str(store_address or '').splitlines() if ln.strip()]
     label = TICKET_LABELS.get(ticket_type, TICKET_LABELS['sale'])
     w = LINE_WIDTH
     lines = []
     lines.append('')
     lines.append(store.center(w))
+    for addr_line in address_lines:
+        lines.append(clean_text(addr_line).center(w))
     lines.append('')
     lines.append('-' * w)
     lines.append(f"{label}: #{s['sale_id']}")
@@ -102,23 +105,36 @@ def _default_store_name():
         return getattr(settings, 'STORE_NAME', 'Ferreteria Leon')
 
 
-def build_ticket_bytes(sale_data, ticket_type='sale', store_name=None):
+def _default_store_address():
+    try:
+        from im.transfer_service import store_profile_dict
+        return store_profile_dict().get('address', '')
+    except Exception:
+        return ''
+
+
+def build_ticket_bytes(sale_data, ticket_type='sale', store_name=None, store_address=None):
     """Return the full ESC/POS byte stream for a ticket."""
     if store_name is None:
         store_name = _default_store_name()
-    text = format_ticket(sale_data, store_name, ticket_type)
+    if store_address is None:
+        store_address = _default_store_address()
+    text = format_ticket(sale_data, store_name, ticket_type, store_address)
     # This printer has no auto-cutter: finish with paper feed only.
     return INIT + ALIGN_LEFT + _encode(text) + b'\n\n\n'
 
 
-def format_consolidated_ticket(sale_data, store_name):
+def format_consolidated_ticket(sale_data, store_name, store_address=''):
     """Format several sales as a single combined ticket."""
     s = sale_data
     store = clean_text(store_name)
+    address_lines = [ln.strip() for ln in str(store_address or '').splitlines() if ln.strip()]
     w = LINE_WIDTH
     lines = []
     lines.append('')
     lines.append(store.center(w))
+    for addr_line in address_lines:
+        lines.append(clean_text(addr_line).center(w))
     lines.append('')
     lines.append('-' * w)
     lines.append('CONSOLIDADO'.center(w))
@@ -148,11 +164,13 @@ def format_consolidated_ticket(sale_data, store_name):
     return '\n'.join(lines)
 
 
-def build_consolidated_ticket_bytes(sale_data, store_name=None):
+def build_consolidated_ticket_bytes(sale_data, store_name=None, store_address=None):
     """Return the ESC/POS byte stream for a consolidated ticket."""
     if store_name is None:
         store_name = _default_store_name()
-    text = format_consolidated_ticket(sale_data, store_name)
+    if store_address is None:
+        store_address = _default_store_address()
+    text = format_consolidated_ticket(sale_data, store_name, store_address)
     return INIT + ALIGN_LEFT + _encode(text) + b'\n\n\n'
 
 
@@ -212,14 +230,14 @@ def _receipt_pdf(text):
     return buf
 
 
-def generate_ticket_pdf(sale_data, store_name, ticket_type='sale'):
+def generate_ticket_pdf(sale_data, store_name, ticket_type='sale', store_address=''):
     """Return a BytesIO with a single ticket rendered as PDF."""
-    return _receipt_pdf(format_ticket(sale_data, store_name, ticket_type))
+    return _receipt_pdf(format_ticket(sale_data, store_name, ticket_type, store_address))
 
 
-def generate_consolidated_ticket_pdf(sale_data, store_name):
+def generate_consolidated_ticket_pdf(sale_data, store_name, store_address=''):
     """Return a BytesIO with a consolidated ticket rendered as PDF."""
-    return _receipt_pdf(format_consolidated_ticket(sale_data, store_name))
+    return _receipt_pdf(format_consolidated_ticket(sale_data, store_name, store_address))
 
 
 # ─── Label sheet PDF (A4 letter-style, 14 x 16 = 224 labels) ───────

@@ -106,7 +106,12 @@ def daily_report(request):
 def calculate_report_totals(sales, devolutions, from_datetime=None, to_datetime=None):
     """Calculate sales, devolutions, and profit totals by tipo with retail KPIs
     Optionally accepts from_datetime/to_datetime for IVA creditable calculation."""
-    
+    try:
+        from im.models import StoreProfile
+        store_iva_enabled = bool(StoreProfile.load().iva_enabled)
+    except Exception:
+        store_iva_enabled = True
+
     totals = {
         'menudeo': {
             'sales_count': 0,
@@ -348,7 +353,9 @@ def calculate_report_totals(sales, devolutions, from_datetime=None, to_datetime=
         for item in items:
             try:
                 qty = int(item.quantity)
-                if item.id in unit_iva_ids:
+                if not store_iva_enabled:
+                    has_iva = False
+                elif item.id in unit_iva_ids:
                     has_iva = True
                 elif item.id in unit_no_iva_ids:
                     has_iva = False
@@ -408,7 +415,7 @@ def calculate_report_totals(sales, devolutions, from_datetime=None, to_datetime=
                     dev_cost += cost * quantity
                     
                     # Track IVA breakdown for accurate net real sales
-                    if item.purchase_with_iva:
+                    if item.purchase_with_iva and store_iva_enabled:
                         iva_rate = Decimal('0.16')
                         base = price / (1 + iva_rate)
                         cost_no_iva = cost / (1 + iva_rate)
@@ -441,7 +448,7 @@ def calculate_report_totals(sales, devolutions, from_datetime=None, to_datetime=
         totals[dev_tipo]['devolution_items'] += items_count
     
     # Calculate IVA creditable from PurchaseOrders received in period
-    if from_datetime and to_datetime:
+    if store_iva_enabled and from_datetime and to_datetime:
         iva_pos = PurchaseOrder.objects.filter(
             has_iva=True,
             received_date__gte=from_datetime,

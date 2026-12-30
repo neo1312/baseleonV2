@@ -61,6 +61,7 @@ ROLE_FEATURES = {
             {
                 'category': 'Administración',
                 'items': [
+                    {'title': 'Configuración de la tienda', 'description': 'Nombre, dirección y manejo de IVA', 'icon': '🏪', 'url': '/im/store/settings/', 'color': '#2E7D32'},
                     {'title': 'Parámetros de Pronóstico', 'description': 'Configurar sistema', 'icon': '⚙️', 'url': '/admin/im/forecastconfiguration/', 'color': '#4A4A4A'},
                     {'title': 'Gestión de Usuarios', 'description': 'Panel de administración', 'icon': '👑', 'url': '/admin/', 'color': '#333333'},
                 ]
@@ -236,6 +237,7 @@ MENU_STRUCTURE = {
         {'category': 'Alarmas', 'icon': 'fas fa-bell', 'url': '/im/alarms/', 'color': 'text-warning'},
         {'category': 'Cierre de Caja', 'icon': 'fas fa-cash-register', 'url': '/cash-register/', 'color': 'text-warning'},
         {'divider': True},
+        {'category': 'Configuración de la tienda', 'icon': 'fas fa-store', 'url': '/im/store/settings/', 'color': 'text-success'},
         {'category': 'Parámetros de Pronóstico', 'icon': 'fas fa-sliders-h', 'url': '/admin/im/forecastconfiguration/', 'color': 'text-info'},
     ],
     'Manager': [
@@ -383,3 +385,19 @@ def get_remaining_dashboard_sections(user, top_cards):
         if items:
             sections.append({'category': section.get('category', ''), 'items': items})
     return sections
+
+
+def get_store_display_context():
+    """Return store name/address/phone for views that render without request context."""
+    from django.conf import settings
+    from im.models import StoreProfile
+    fallback_name = getattr(settings, 'STORE_NAME', '') or 'Ferretería León'
+    try:
+        profile = StoreProfile.load()
+        return {
+            'store_name': (profile.name or fallback_name).strip(),
+            'store_address': (profile.address or '').strip(),
+            'store_phone': (profile.phone or '').strip(),
+        }
+    except Exception:
+        return {'store_name': fallback_name, 'store_address': '', 'store_phone': ''}

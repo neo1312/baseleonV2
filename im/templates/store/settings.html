@@ -1,0 +1,59 @@
+{% extends 'body.html' %}
+
+{% block content %}
+<div class="card-body">
+    <p class="text-muted mb-4">
+        Estos datos se usan en tickets, PDFs, transferencias y en el manejo de IVA de esta instancia.
+    </p>
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="{{ form.name.id_for_label }}" class="font-weight-bold">{{ form.name.label }}</label>
+            {{ form.name }}
+            {% for error in form.name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.address.id_for_label }}" class="font-weight-bold">{{ form.address.label }}</label>
+            {{ form.address }}
+            {% for error in form.address.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="{{ form.admin_name.id_for_label }}" class="font-weight-bold">{{ form.admin_name.label }}</label>
+                {{ form.admin_name }}
+                {% for error in form.admin_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="{{ form.phone.id_for_label }}" class="font-weight-bold">{{ form.phone.label }}</label>
+                {{ form.phone }}
+                {% for error in form.phone.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+        </div>
+
+        <div class="form-check mb-2">
+            {{ form.iva_enabled }}
+            <label class="form-check-label font-weight-bold" for="{{ form.iva_enabled.id_for_label }}">
+                {{ form.iva_enabled.label }}
+            </label>
+            {% for error in form.iva_enabled.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            <small class="form-text text-muted">
+                Si lo marcas, los reportes separan el IVA trasladado y acreditable. Si lo desmarcas, todo se calcula con el precio final (IVA incluido) y los reportes no hacen desglose de IVA; en los pedidos todavía puedes desglosar el IVA.
+            </small>
+        </div>
+
+        <hr>
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save mr-1"></i> Guardar configuración
+        </button>
+        <a href="/" class="btn btn-secondary">Cancelar</a>
+    </form>
+</div>
+{% endblock %}
