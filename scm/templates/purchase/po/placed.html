@@ -114,7 +114,7 @@
                                                  <i class="fas fa-trash"></i> Eliminar
                                              </button>
                                          {% elif po.status == 'sent' %}
-                                             <a href="{% url 'scm:po_receive' po.id %}" class="btn btn-sm btn-info">
+                                             <a href="{% url 'scm:po_receive' po.id %}" class="btn btn-sm btn-info btn-receive-po">
                                                  <i class="fas fa-download"></i> Recibir
                                              </a>
                                              <button type="button" class="btn btn-sm btn-danger" data-toggle="modal" data-target="#deleteModal" data-po-id="{{ po.id }}" data-po-number="{{ po.po_number }}">
@@ -569,58 +569,33 @@ $(document).ready(function() {
 <script src="{% static 'js/form_guide.js' %}"></script>
 <script>
 (function () {
-  function hasOpenModal() {
-    return !!document.querySelector('.modal.show');
-  }
-  function modalSafeTarget(element) {
-    return function () {
-      return hasOpenModal() ? null : element;
-    };
-  }
+  var receiveBtn = document.querySelector('.btn-receive-po');
+  if (!receiveBtn) return;
 
-  var filterForm = document.getElementById('filterForm');
-  var createGroup = document.querySelector('.card-header .btn-group');
-  var eyeBtn = document.querySelector('.btn-view-po');
-  var sendBtn = document.querySelector('button[data-target="#sendModal"]');
-  var receiveLink = document.querySelector('a[href*="/po/receive/"]');
-  var transferEye = document.querySelector('.btn-view-transfer');
-
-  var steps = [];
-  function addStep(step) {
-    step.number = steps.length + 1;
-    steps.push(step);
-  }
-
-  if (eyeBtn) {
-    if (filterForm) {
-      addStep({ key: 'po_placed_filter', target: modalSafeTarget(filterForm), text: 'Filtra por fecha o estado si buscas un pedido en específico.' });
-    }
-    if (createGroup) {
-      addStep({ key: 'po_placed_create', target: modalSafeTarget(createGroup), text: 'Desde aquí puedes crear una orden manual o una orden instantánea.' });
-    }
-    addStep({ key: 'po_placed_detail', target: modalSafeTarget(eyeBtn), text: 'Toca el ojo para ver el detalle de un pedido.' });
-
-    var actionEl = sendBtn || receiveLink;
-    if (actionEl) {
-      var actionText = 'Si el pedido está aprobado, toca Enviar para mandarlo al proveedor.';
-      if (!sendBtn && receiveLink) {
-        actionText = /Completar/i.test(receiveLink.textContent)
-          ? 'Cuando ya recibiste la mercancía, toca Completar para registrar la entrada al inventario.'
-          : 'Cuando el pedido esté enviado, toca Recibir para registrar lo que llegó.';
+  var guide = new FormGuide({
+    totalSteps: 1,
+    steps: [
+      {
+        key: 'po_receive_select',
+        number: 1,
+        target: '.btn-receive-po',
+        text: 'Selecciona un pedido pendiente por recibir y toca Recibir.',
+        showNext: false
       }
-      addStep({ key: 'po_placed_action', target: modalSafeTarget(actionEl), text: actionText });
-    }
-    if (transferEye) {
-      addStep({ key: 'po_placed_transfer', target: modalSafeTarget(transferEye), text: 'Los pedidos de transferencia entre sucursales aparecen aquí; toca el ojo para verlos.' });
-    }
-  } else if (createGroup) {
-    addStep({ key: 'po_placed_empty', target: modalSafeTarget(createGroup), text: 'Aún no tienes pedidos. Toca aquí para crear una orden manual o una orden instantánea.' });
-  }
-
-  if (!steps.length) return;
-  var guide = new FormGuide({ totalSteps: steps.length, steps: steps });
+    ]
+  });
   window.poPlacedGuide = guide;
   guide.start();
+
+  document.querySelectorAll('.btn-receive-po').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      if (!guide.isActive()) return;
+      e.preventDefault();
+      var href = btn.getAttribute('href') || '';
+      var sep = href.indexOf('?') === -1 ? '?' : '&';
+      window.location.href = href + sep + 'guide=1';
+    });
+  });
 })();
 </script>
 <style>

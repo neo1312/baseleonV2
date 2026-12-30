@@ -1,4 +1,5 @@
 {% extends 'create.html' %}
+{% load static %}
 {% load scm_filters %}
 
 {% block content %}
@@ -167,7 +168,7 @@
                             <input type="hidden" id="action-field" name="action" value="">
                             
                             {% if po.status == 'sent' %}
-                                <button type="button" class="btn btn-success btn-lg" data-toggle="modal" data-target="#confirmReceiveModal">
+                                <button type="button" class="btn btn-success btn-lg" id="markReceivedBtn" data-toggle="modal" data-target="#confirmReceiveModal">
                                     <i class="fas fa-check"></i> Marcar como recibida
                                 </button>
                             {% elif po.status == 'received' %}
@@ -242,7 +243,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-success btn-lg" onclick="submitForm('receive')">
+                <button type="button" class="btn btn-success btn-lg" id="confirmReceiveSubmitBtn" onclick="submitForm('receive')">
                     <i class="fas fa-check"></i> Confirmar recepción
                 </button>
             </div>
@@ -653,6 +654,37 @@ function submitForm(action) {
 })();
 </script>
 
+<link rel="stylesheet" href="{% static 'css/guide.css' %}">
+<script src="{% static 'js/form_guide.js' %}"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  if (params.get('guide') !== '1') return;
+
+  var qtyInput = document.querySelector('.received-qty-input');
+  var costInput = document.querySelector('.received-cost-input');
+  var markReceivedBtn = document.getElementById('markReceivedBtn');
+  var confirmSubmitBtn = document.getElementById('confirmReceiveSubmitBtn');
+  if (!qtyInput || !costInput || !markReceivedBtn || !confirmSubmitBtn) return;
+
+  function confirmTarget() {
+    var modal = document.getElementById('confirmReceiveModal');
+    if (modal && modal.classList.contains('show')) return confirmSubmitBtn;
+    return markReceivedBtn;
+  }
+
+  var guide = new FormGuide({
+    totalSteps: 3,
+    steps: [
+      { key: 'po_receive_qty', number: 1, target: '.received-qty-input', text: 'Revisa las cantidades recibidas: escribe o confirma cuántas piezas llegaron.' },
+      { key: 'po_receive_cost', number: 2, target: '.received-cost-input', text: 'Revisa el costo unitario recibido; si cambió, corrígelo aquí.' },
+      { key: 'po_receive_confirm', number: 3, target: confirmTarget, text: 'Cuando ya esté todo, toca Marcar como recibida y confirma en la ventana.', showNext: false }
+    ]
+  });
+  window.poReceiveGuide = guide;
+  guide.start();
+})();
+</script>
 <style>
 .table-fit {
     width: 100%;
