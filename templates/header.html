@@ -35,6 +35,13 @@
             </ul>
         </div>
         <ul class="order-1 order-md-3 navbar-nav navbar-no-expand ml-auto">
+            {% if user_role == 'Admin' %}
+            <li class="nav-item">
+                <a href="/im/store/settings/" class="nav-link text-white font-weight-500" title="Configuración de la tienda" aria-label="Configuración de la tienda">
+                    <i class="fas fa-cog"></i>
+                </a>
+            </li>
+            {% endif %}
             <li class="nav-item dropdown">
                 <a id="dropdownUserMenu" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
                    class="nav-link text-white font-weight-500">
