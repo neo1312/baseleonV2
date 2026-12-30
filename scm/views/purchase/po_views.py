@@ -551,6 +551,8 @@ def po_receive(request, po_id):
                             descuento = Decimal('0')
                         if descuento > 100:
                             descuento = Decimal('100')
+                        precio = precio.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                        descuento = descuento.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
                         qty_val = po_item.received_quantity or 0
                         total_con_iva = (
@@ -562,7 +564,7 @@ def po_receive(request, po_id):
                             base_total = total_con_iva
                         base_unit = (base_total / Decimal(qty_val)) if qty_val > 0 else Decimal('0')
 
-                        po_item.received_price = precio.quantize(Decimal('0.000001'))
+                        po_item.received_price = precio
                         po_item.received_discount = descuento.quantize(Decimal('0.01'))
                         if qty_val > 0 and base_unit > 0:
                             update_received_cost(
@@ -659,6 +661,8 @@ def po_receive(request, po_id):
                     price = base_cost * Decimal('1.16') if po.has_iva else base_cost
                 price = price.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
                 discount = pp.last_discount if pp and pp.last_discount is not None else Decimal('0')
+            price = price.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            discount = discount.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
             qty = item.received_quantity if item.received_quantity is not None else item.ordered_quantity
             total_con_iva = (

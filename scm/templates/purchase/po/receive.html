@@ -58,7 +58,8 @@
                                                    data-ordered="{{ item.ordered_quantity }}"
                                                    data-skip-init="false"
                                                    oninput="recalcSoniRow('{{ item.id }}')"
-                                                   onchange="recalcSoniRow('{{ item.id }}')">
+                                                   onchange="recalcSoniRow('{{ item.id }}')"
+                                                   onblur="formatSoniNumber(this)">
                                         </td>
                                         <td><small><strong>{{ item.product.compose_name }}</strong></small></td>
                                         <td class="text-center">{{ item.soni_unit_label }}</td>
@@ -68,7 +69,8 @@
                                                    value="{{ item.soni_price|floatformat:2 }}"
                                                    min="0" step="0.01" data-item-id="{{ item.id }}"
                                                    oninput="recalcSoniRow('{{ item.id }}')"
-                                                   onchange="recalcSoniRow('{{ item.id }}')">
+                                                   onchange="recalcSoniRow('{{ item.id }}')"
+                                                   onblur="formatSoniNumber(this)">
                                         </td>
                                         <td class="text-end">
                                             <input type="number" name="soni_discount_{{ item.id }}"
@@ -76,7 +78,8 @@
                                                    value="{{ item.soni_discount|floatformat:2 }}"
                                                    min="0" max="100" step="0.01" data-item-id="{{ item.id }}"
                                                    oninput="recalcSoniRow('{{ item.id }}')"
-                                                   onchange="recalcSoniRow('{{ item.id }}')">
+                                                   onchange="recalcSoniRow('{{ item.id }}')"
+                                                   onblur="formatSoniNumber(this)">
                                         </td>
                                         <td class="text-end fw-bold soni-importe" data-item-id="{{ item.id }}">${{ item.soni_importe|floatformat:2 }}</td>
                                         <td style="display:none">
@@ -731,6 +734,19 @@ function submitForm(action) {
   function round2(value) {
     return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
   }
+
+  window.formatSoniNumber = function (input) {
+    if (!input) return;
+    var value = parseFloat(input.value);
+    if (isNaN(value)) value = 0;
+    if (input.name && input.name.indexOf('soni_discount_') === 0) {
+      value = Math.max(0, Math.min(100, value));
+    } else {
+      value = Math.max(0, value);
+    }
+    input.value = value.toFixed(2);
+    if (input.dataset && input.dataset.itemId) window.recalcSoniRow(input.dataset.itemId);
+  };
 
   window.recalcSoniRow = function (itemId) {
     var form = document.getElementById('receiveForm');
