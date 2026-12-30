@@ -1,4 +1,5 @@
 {% extends 'create.html' %}
+{% load static %}
 {% load scm_filters %}
 
 {% block content %}
@@ -105,7 +106,7 @@
                         </div>
 
                         <div class="mt-4">
-                            <button type="submit" class="btn btn-success btn-lg">
+                            <button type="submit" class="btn btn-success btn-lg" id="poSubmitBtn">
                                 <i class="fas fa-check"></i> Crear y aprobar orden
                             </button>
                             <a href="{% url 'scm:po_create' %}" class="btn btn-secondary btn-lg">
@@ -313,6 +314,31 @@ setTimeout(function() {
 }, 500);
 </script>
 
+<link rel="stylesheet" href="{% static 'css/guide.css' %}">
+<script src="{% static 'js/form_guide.js' %}"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  if (params.get('guide') !== '1') return;
+  var firstQty = document.querySelector('.quantity-input');
+  var iva = document.getElementById('hasIvaCheck');
+  var addSearch = document.getElementById('addSearchInput');
+  var submitBtn = document.getElementById('poSubmitBtn');
+  if (!firstQty || !iva || !addSearch || !submitBtn) return;
+
+  var guide = new FormGuide({
+    totalSteps: 7,
+    steps: [
+      { key: 'po_qty', number: 4, target: '.quantity-input', text: 'Revisa las cantidades: escribe cuántas piezas vas a pedir.' },
+      { key: 'po_iva', number: 5, target: '#hasIvaCheck', text: 'Revisa si el proveedor te factura con IVA: deja marcada la casilla si aplica.' },
+      { key: 'po_add_product', number: 6, target: '#addSearchInput', text: 'Si falta algún producto, búscalo aquí y agrégalo al pedido.' },
+      { key: 'po_submit', number: 7, target: '#poSubmitBtn', text: 'Cuando ya esté todo, toca Crear y aprobar orden.', showNext: false }
+    ]
+  });
+  window.poItemsGuide = guide;
+  guide.start();
+})();
+</script>
 <style>
 .table-fit {
     width: 100%;

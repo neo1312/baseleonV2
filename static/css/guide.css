@@ -1,0 +1,103 @@
+/* === FORM GUIDED HELP (HAND POINTER) === */
+.form-guide-target {
+  outline: 4px solid #ffb300 !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(255, 179, 0, 0.28), 0 0 24px 6px rgba(255, 179, 0, 0.65) !important;
+  border-radius: 10px;
+  animation: form-guide-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes form-guide-pulse {
+  0%, 100% { outline-color: #ffb300; box-shadow: 0 0 0 6px rgba(255, 179, 0, 0.28), 0 0 20px 4px rgba(255, 179, 0, 0.55) !important; }
+  50% { outline-color: #ff6d00; box-shadow: 0 0 0 8px rgba(255, 109, 0, 0.30), 0 0 28px 8px rgba(255, 109, 0, 0.75) !important; }
+}
+
+.form-guide-hand {
+  position: fixed;
+  z-index: 3001;
+  font-size: 46px;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+  animation: form-guide-tap 0.9s ease-in-out infinite;
+}
+
+.form-guide-hand.form-guide-hidden {
+  display: none;
+}
+
+@keyframes form-guide-tap {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.form-guide-tooltip {
+  position: fixed;
+  z-index: 3002;
+  width: min(340px, calc(100vw - 24px));
+  background: #1f2937;
+  color: #ffffff;
+  border: 2px solid #ffb300;
+  border-radius: 14px;
+  padding: 14px 16px 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.form-guide-tooltip.form-guide-hidden {
+  display: none;
+}
+
+.form-guide-tooltip .form-guide-step {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #ffd166;
+  margin-bottom: 4px;
+}
+
+.form-guide-tooltip .form-guide-text {
+  font-weight: 500;
+}
+
+.form-guide-tooltip .form-guide-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.form-guide-tooltip .form-guide-next,
+.form-guide-tooltip .form-guide-skip {
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.form-guide-tooltip .form-guide-next {
+  background: #ffb300;
+  color: #1f2937;
+  border: 1px solid #ffb300;
+}
+
+.form-guide-tooltip .form-guide-next.form-guide-hidden {
+  display: none;
+}
+
+.form-guide-tooltip .form-guide-skip {
+  background: transparent;
+  color: #ffd166;
+  border: 1px solid rgba(255, 209, 102, 0.55);
+}
+
+.form-guide-tooltip .form-guide-next:active,
+.form-guide-tooltip .form-guide-skip:active {
+  opacity: 0.8;
+}

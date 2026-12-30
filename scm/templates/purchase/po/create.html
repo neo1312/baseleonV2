@@ -1,4 +1,5 @@
 {% extends 'create.html' %}
+{% load static %}
 
 {% block content %}
 <div class="container mt-5">
@@ -22,7 +23,7 @@
 
                         <div class="form-group mb-3">
                             <label for="method">Método de pedido:</label>
-                            <div class="btn-group w-100" role="group">
+                            <div class="btn-group w-100" role="group" id="poMethodGroup">
                                 <input type="radio" class="btn-check" id="manual" name="method" value="manual" checked>
                                 <label class="btn btn-outline-primary" for="manual">Manual (edita cantidades)</label>
 
@@ -37,7 +38,7 @@
                         </div>
 
                         <div class="mt-4">
-                            <button type="submit" class="btn btn-success btn-lg w-100">
+                            <button type="submit" class="btn btn-success btn-lg w-100" id="poContinueBtn">
                                 <i class="fas fa-arrow-right"></i> Continuar
                             </button>
                             <a href="{% url 'scm:po_upload_csv' %}" class="btn btn-info w-100 mt-2">
@@ -64,8 +65,44 @@ document.getElementById('poForm').onsubmit = function(e) {
     }
     
     // Redirect to items list
-    window.location.href = `/po/items/${provider_id}/?method=${method}`;
+    var guideParam = (window.poGuide && window.poGuide.isActive()) ? '&guide=1' : '';
+    window.location.href = `/po/items/${provider_id}/?method=${method}${guideParam}`;
     return false;
 };
+</script>
+
+<link rel="stylesheet" href="{% static 'css/guide.css' %}">
+<script src="{% static 'js/form_guide.js' %}"></script>
+<script>
+(function () {
+  var provider = document.getElementById('provider_id');
+  var methodGroup = document.getElementById('poMethodGroup');
+  var continueBtn = document.getElementById('poContinueBtn');
+  if (!provider || !methodGroup || !continueBtn) return;
+
+  var guide = new FormGuide({
+    totalSteps: 7,
+    steps: [
+      { key: 'po_provider', number: 1, target: '#provider_id', text: 'Elige el proveedor al que le vas a hacer el pedido.' },
+      { key: 'po_method', number: 2, target: '#poMethodGroup', text: 'Elige Manual para escribir cantidades o Automático para usar las recomendaciones.' },
+      { key: 'po_continue', number: 3, target: '#poContinueBtn', text: 'Toca Continuar para revisar los productos del pedido.', showNext: false }
+    ]
+  });
+  window.poGuide = guide;
+  guide.start();
+
+  provider.addEventListener('change', function () {
+    if (guide.isActive() && guide.currentStep() && guide.currentStep().key === 'po_provider' && provider.value) {
+      guide.show(1);
+    }
+  });
+  document.querySelectorAll('input[name="method"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      if (guide.isActive() && guide.currentStep() && guide.currentStep().key === 'po_method') {
+        guide.show(2);
+      }
+    });
+  });
+})();
 </script>
 {% endblock %}
