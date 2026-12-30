@@ -1,4 +1,5 @@
 {% extends 'body.html' %}
+{% load static %}
 
 {% block content %}
 <div class="container-fluid mt-4">
@@ -563,6 +564,64 @@ $(document).ready(function() {
         $('#deleteForm').attr('action', '/po/delete/' + poId + '/');
     });
 });
+</script>
+<link rel="stylesheet" href="{% static 'css/guide.css' %}">
+<script src="{% static 'js/form_guide.js' %}"></script>
+<script>
+(function () {
+  function hasOpenModal() {
+    return !!document.querySelector('.modal.show');
+  }
+  function modalSafeTarget(element) {
+    return function () {
+      return hasOpenModal() ? null : element;
+    };
+  }
+
+  var filterForm = document.getElementById('filterForm');
+  var createGroup = document.querySelector('.card-header .btn-group');
+  var eyeBtn = document.querySelector('.btn-view-po');
+  var sendBtn = document.querySelector('button[data-target="#sendModal"]');
+  var receiveLink = document.querySelector('a[href*="/po/receive/"]');
+  var transferEye = document.querySelector('.btn-view-transfer');
+
+  var steps = [];
+  function addStep(step) {
+    step.number = steps.length + 1;
+    steps.push(step);
+  }
+
+  if (eyeBtn) {
+    if (filterForm) {
+      addStep({ key: 'po_placed_filter', target: modalSafeTarget(filterForm), text: 'Filtra por fecha o estado si buscas un pedido en específico.' });
+    }
+    if (createGroup) {
+      addStep({ key: 'po_placed_create', target: modalSafeTarget(createGroup), text: 'Desde aquí puedes crear una orden manual o una orden instantánea.' });
+    }
+    addStep({ key: 'po_placed_detail', target: modalSafeTarget(eyeBtn), text: 'Toca el ojo para ver el detalle de un pedido.' });
+
+    var actionEl = sendBtn || receiveLink;
+    if (actionEl) {
+      var actionText = 'Si el pedido está aprobado, toca Enviar para mandarlo al proveedor.';
+      if (!sendBtn && receiveLink) {
+        actionText = /Completar/i.test(receiveLink.textContent)
+          ? 'Cuando ya recibiste la mercancía, toca Completar para registrar la entrada al inventario.'
+          : 'Cuando el pedido esté enviado, toca Recibir para registrar lo que llegó.';
+      }
+      addStep({ key: 'po_placed_action', target: modalSafeTarget(actionEl), text: actionText });
+    }
+    if (transferEye) {
+      addStep({ key: 'po_placed_transfer', target: modalSafeTarget(transferEye), text: 'Los pedidos de transferencia entre sucursales aparecen aquí; toca el ojo para verlos.' });
+    }
+  } else if (createGroup) {
+    addStep({ key: 'po_placed_empty', target: modalSafeTarget(createGroup), text: 'Aún no tienes pedidos. Toca aquí para crear una orden manual o una orden instantánea.' });
+  }
+
+  if (!steps.length) return;
+  var guide = new FormGuide({ totalSteps: steps.length, steps: steps });
+  window.poPlacedGuide = guide;
+  guide.start();
+})();
 </script>
 <style>
 .table-fit { width: 100%; }
